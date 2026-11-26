@@ -241,6 +241,7 @@ model Product {
   quoteItems          QuoteItem[]
   quotationProducts   QuotationProduct[]
   salesQuotationItems SalesQuotationItem[]
+  catalogItems        ProductCatalogItem[]
   embedding           Unsupported("vector(1024)")?
 
   @@index([categoryId])
@@ -802,6 +803,7 @@ model QuotationProduct {
   sources        QuotationProductSource[]
   costRecords    QuotationProductCostRecord[]
   quotationItems SalesQuotationItem[]
+  catalogItems   ProductCatalogItem[]
 
   @@index([productId])
   @@index([nameZh])
@@ -1210,4 +1212,121 @@ model CaseStudy {
 
   @@index([status, featured, sortOrder, publishedAt])
   @@map("case_studies")
+}
+
+enum CatalogStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CatalogPageLayout {
+  GRID_4
+  GRID_2
+  DETAIL_1
+}
+
+enum CatalogItemSource {
+  STORE_PRODUCT
+  QUOTATION_PRODUCT
+  MANUAL
+}
+
+enum CatalogFileSource {
+  GENERATED
+  UPLOADED
+}
+
+model ProductCatalog {
+  id               String                    @id @default(cuid())
+  slug             String                    @unique
+  title            String
+  subtitle         String?
+  description      String?                   @db.Text
+  language         QuotationDocumentLanguage @default(ENGLISH)
+  status           CatalogStatus             @default(DRAFT)
+  defaultLayout    CatalogPageLayout         @default(GRID_4) @map("default_layout")
+  layoutConfig     Json                      @default("{}") @map("layout_config")
+  coverConfig      Json                      @default("{}") @map("cover_config")
+  introConfig      Json                      @default("{}") @map("intro_config")
+  backCoverConfig  Json                      @default("{}") @map("back_cover_config")
+  currentVersion   Int                       @default(0) @map("current_version")
+  showOnStorefront Boolean                   @default(false) @map("show_on_storefront")
+  createdBy        String                    @map("created_by")
+  createdAt        DateTime                  @default(now()) @map("created_at")
+  updatedAt        DateTime                  @updatedAt @map("updated_at")
+  sections         ProductCatalogSection[]
+  files            ProductCatalogFile[]
+
+  @@index([status, updatedAt])
+  @@map("product_catalogs")
+}
+
+model ProductCatalogSection {
+  id              String               @id @default(cuid())
+  catalogId       String               @map("catalog_id")
+  title           String
+  subtitle        String?
+  description     String?              @db.Text
+  bannerImage     String?              @map("banner_image")
+  layoutOverride  CatalogPageLayout?   @map("layout_override")
+  showDividerPage Boolean              @default(false) @map("show_divider_page")
+  sortOrder       Int                  @default(0) @map("sort_order")
+  catalog         ProductCatalog       @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  items           ProductCatalogItem[]
+
+  @@index([catalogId, sortOrder])
+  @@map("product_catalog_sections")
+}
+
+model ProductCatalogItem {
+  id                 String                @id @default(cuid())
+  sectionId          String                @map("section_id")
+  sourceType         CatalogItemSource     @default(MANUAL) @map("source_type")
+  productId          String?               @map("product_id")
+  quotationProductId String?               @map("quotation_product_id")
+  nameEn             String?               @map("name_en")
+  nameZh             String?               @map("name_zh")
+  model              String?
+  sku                String?
+  summary            String?               @db.Text
+  specifications     Json                  @default("[]")
+  certifications     Json                  @default("[]")
+  moqText            String?               @map("moq_text")
+  priceText          String?               @map("price_text")
+  showPrice          Boolean               @default(false) @map("show_price")
+  productUrl         String?               @map("product_url")
+  images             Json                  @default("[]")
+  sortOrder          Int                   @default(0) @map("sort_order")
+  section            ProductCatalogSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  product            Product?              @relation(fields: [productId], references: [id], onDelete: SetNull)
+  quotationProduct   QuotationProduct?     @relation(fields: [quotationProductId], references: [id], onDelete: SetNull)
+
+  @@index([sectionId, sortOrder])
+  @@index([productId])
+  @@index([quotationProductId])
+  @@map("product_catalog_items")
+}
+
+model ProductCatalogFile {
+  id            String            @id @default(cuid())
+  catalogId     String?           @map("catalog_id")
+  source        CatalogFileSource @default(GENERATED)
+  version       Int?
+  qualityPreset String?           @map("quality_preset")
+  filename      String
+  objectKey     String            @unique @map("object_key")
+  publicUrl     String            @map("public_url")
+  sizeBytes     Int               @map("size_bytes")
+  pageCount     Int?              @map("page_count")
+  sha256        String
+  isLatest      Boolean           @default(false) @map("is_latest")
+  notes         String?
+  createdBy     String            @map("created_by")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  catalog       ProductCatalog?   @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+
+  @@index([catalogId, isLatest])
+  @@index([createdAt])
+  @@map("product_catalog_files")
 }

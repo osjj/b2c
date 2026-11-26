@@ -13,7 +13,7 @@ const id = number => `c${String(number).padStart(24, '0')}`
 const imageId = number => `11111111-1111-4111-8111-${String(number).padStart(12, '0')}`
 const rows = ['Alpha gloves', 'Beta boots', 'Gamma helmets'].map((name, index) => ({
   id: id(index + 101), quotationProductId: id(index + 201), name,
-  description: `Specification ${index + 1}\nPackaging ${index + 1}`, quantity: String(index + 2),
+  description: `Specification ${index + 1}\nPackaging: Legacy note ${index + 1}`, quantity: String(index + 2),
   unit: ['pair', 'pcs', 'set'][index], unitPrice: `${index + 11}.25`, unitCost: `${index + 4}.50`,
   images: [{ id: imageId(index + 1), kind: 'source', name: `Unique image ${index + 1}` }],
 }))
@@ -123,7 +123,7 @@ try {
   const position = index => page.getByLabel(`产品序号 ${index}`, { exact: true })
   const snapshot = () => lineSections().evaluateAll(nodes => nodes.map(node => {
     const field = text => [...node.querySelectorAll('label')].find(label => [...label.childNodes].filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent).join('').trim() === text)?.querySelector('input,textarea')?.value;
-    return { name: field('产品名称'), description: field('规格 / 描述 / 包装'), quantity: field('数量'), unit: field('单位'), unitPrice: field('单价 · USD'), unitCost: field('成本单价 · USD'), images: [...node.querySelectorAll('[data-image-key]')].map(image => image.dataset.imageKey), marker: node.dataset.fixtureIdentity };
+    return { name: field('产品名称'), description: field('规格 / 描述'), quantity: field('数量'), unit: field('单位'), unitPrice: field('单价 · USD'), unitCost: field('成本单价 · USD'), images: [...node.querySelectorAll('[data-image-key]')].map(image => image.dataset.imageKey), marker: node.dataset.fixtureIdentity };
   }))
   const expectedRow = row => ({ name: row.name, description: row.description, quantity: row.quantity, unit: row.unit, unitPrice: row.unitPrice, unitCost: row.unitCost, images: row.images.map(image => `${image.kind}-${image.id}`), marker: row.name })
   const expectOrder = async order => {
@@ -151,6 +151,7 @@ try {
   await page.waitForFunction(() => window.__quoteSaves.length === 1)
   const savedItems = await page.evaluate(() => window.__quoteSaves[0].items)
   assert.deepEqual(savedItems.map(item => ({ sortOrder: item.sortOrder, id: item.id, quotationProductId: item.quotationProductId, name: item.nameEn, quantity: item.quantity, unitPrice: item.unitPrice, unitCost: item.unitCost, imageSourceIds: item.imageSourceIds })), [rows[2], rows[0], rows[1]].map((row, index) => ({ sortOrder: index, id: row.id, quotationProductId: row.quotationProductId, name: row.name, quantity: row.quantity, unitPrice: row.unitPrice, unitCost: row.unitCost, imageSourceIds: row.images.map(image => image.id) })))
+  assert.deepEqual(savedItems.map(item => item.specifications), [rows[2], rows[0], rows[1]].map(row => row.description.split('\n')), 'Existing quotation text survives saving')
   assert.ok(savedItems.every(item => !('category' in item)), 'Grouping metadata never enters customer quote lines')
   await page.evaluate(() => window.__render('new-editor')); await position(3).waitFor()
   await lineSections().evaluateAll(nodes => nodes.forEach(node => { node.dataset.fixtureIdentity = node.querySelector('input[placeholder="填写对客户展示的名称，中英文均可"]').value }))

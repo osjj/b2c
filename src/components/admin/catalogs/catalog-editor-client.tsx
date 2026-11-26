@@ -1,0 +1,1264 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  ChevronUp,
+  CloudUpload,
+  Copy,
+  Download,
+  Eye,
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+} from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { compressCatalogImageForUpload } from '@/lib/catalog-pdf/image-compression-client'
+import type {
+  CatalogDTO,
+  CatalogFileDTO,
+  CatalogItemInput,
+  CatalogLanguage,
+  CatalogPageLayout,
+  CatalogQualityPreset,
+  CatalogSectionInput,
+} from '@/lib/catalog-pdf/types'
+import { CatalogItemEditor } from './catalog-item-editor'
+import { ProductSourcePickerDialog } from './product-source-picker-dialog'
+
+type ActivePanel =
+  | { type: 'general' }
+  | { type: 'cover' }
+  | { type: 'intro' }
+  | { type: 'back' }
+  | { type: 'files' }
+  | { type: 'section'; index: number }
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+async function uploadCompressedImage(file: File): Promise<{
+  url: string
+  objectKey: string
+  sha256: string
+}> {
+  const compressed = await compressCatalogImageForUpload(file)
+  const formData = new FormData()
+  formData.append('file', compressed)
+  const res = await fetch('/api/admin/catalogs/upload-image', {
+    method: 'POST',
+    body: formData,
+  })
+  const json = await res.json()
+  if (!res.ok || !json.success) {
+    throw new Error(json.error || '图片上传失败')
+  }
+  return json.data
+}
+
+export function CatalogEditorClient({ initialCatalog }: { initialCatalog: CatalogDTO }) {
+  const [catalog, setCatalog] = useState<CatalogDTO>(initialCatalog)
+  const [activePanel, setActivePanel] = useState<ActivePanel>(
+    initialCatalog.sections.length > 0 ? { type: 'section', index: 0 } : { type: 'general' },
+  )
+  const [quality, setQuality] = useState<CatalogQualityPreset>('standard')
+  const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewHtml, setPreviewHtml] = useState('')
+  const [previewPages, setPreviewPages] = useState(0)
+
+  function buildPayload() {
+    return {
+      title: catalog.title,
+      slug: catalog.slug,
+      subtitle: catalog.subtitle,
+      description: catalog.description,
+      language: catalog.language,
+      status: catalog.status,
+      defaultLayout: catalog.defaultLayout,
+      showOnStorefront: catalog.showOnStorefront,
+      layoutConfig: catalog.layoutConfig,
+      coverConfig: catalog.coverConfig,
+      introConfig: catalog.introConfig,
+      backCoverConfig: catalog.backCoverConfig,
+      sections: catalog.sections.map((section, sIdx) => ({
+        ...section,
+        sortOrder: sIdx,
+        items: section.items.map((item, iIdx) => ({
+          ...item,
+          specifications: item.specifications.filter((s) => s.label.trim() && s.value.trim()),
+          sortOrder: iIdx,
+        })),
+      })),
+    }
+  }
+
+  async function saveCatalog(silent = false): Promise<CatalogDTO | null> {
+    setSaving(true)
+    try {
+      const res = await fetch(`/api/admin/catalogs/${catalog.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload()),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || '保存失败')
+      }
+      setCatalog(json.data)
+      if (!silent) toast.success('目录已保存')
+      return json.data
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '保存目录失败')
+      return null
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handlePreview() {
+    setPreviewOpen(true)
+    setPreviewLoading(true)
+    try {
+      const res = await fetch(`/api/admin/catalogs/${catalog.id}/preview-html`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload()),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) throw new Error(json.error || '预览渲染失败')
+      setPreviewHtml(json.data.html)
+      setPreviewPages(json.data.pageCount)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '预览失败')
+      setPreviewOpen(false)
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  async function handleExportPdf() {
+    const saved = await saveCatalog(true)
+    if (!saved) return
+    setExporting(true)
+    try {
+      const res = await fetch(`/api/admin/catalogs/${catalog.id}/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quality, watermark: false }),
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(json.error || 'PDF 导出失败')
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${saved.slug || 'catalog'}-${quality}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      toast.success(`PDF 导出成功（${formatBytes(blob.size)}）`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'PDF 导出失败')
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function handlePublishToR2() {
+    const saved = await saveCatalog(true)
+    if (!saved) return
+    setPublishing(true)
+    try {
+      const res = await fetch(`/api/admin/catalogs/${catalog.id}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quality, updateLatest: true }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) throw new Error(json.error || '发布到 R2 失败')
+
+      const newFile: CatalogFileDTO = json.data.file
+      setCatalog((prev) => ({
+        ...prev,
+        status: 'PUBLISHED',
+        currentVersion: json.data.version,
+        files: [newFile, ...prev.files.map((f) => ({ ...f, isLatest: false }))],
+      }))
+      toast.success(
+        `已发布 v${json.data.version} 到 Cloudflare R2（${json.data.pageCount} 页，${formatBytes(newFile.sizeBytes)}）`,
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '发布到 R2 失败')
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  function addSection() {
+    const nextSection: CatalogSectionInput = {
+      title: `Section ${catalog.sections.length + 1}`,
+      subtitle: '',
+      description: '',
+      bannerImage: '',
+      layoutOverride: null,
+      showDividerPage: false,
+      sortOrder: catalog.sections.length,
+      items: [],
+    }
+    setCatalog((prev) => ({
+      ...prev,
+      sections: [...prev.sections, nextSection],
+    }))
+    setActivePanel({ type: 'section', index: catalog.sections.length })
+  }
+
+  function moveSection(index: number, delta: -1 | 1) {
+    const target = index + delta
+    if (target < 0 || target >= catalog.sections.length) return
+    setCatalog((prev) => {
+      const next = [...prev.sections]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return { ...prev, sections: next }
+    })
+    setActivePanel({ type: 'section', index: target })
+  }
+
+  function deleteSection(index: number) {
+    if (!window.confirm('确定删除这个章节及其下所有目录产品条目吗？')) return
+    setCatalog((prev) => ({
+      ...prev,
+      sections: prev.sections.filter((_, i) => i !== index),
+    }))
+    setActivePanel({ type: 'general' })
+  }
+
+  function updateSection(index: number, patch: Partial<CatalogSectionInput>) {
+    setCatalog((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }))
+  }
+
+  function updateItem(sectionIdx: number, itemIdx: number, patch: Partial<CatalogItemInput>) {
+    setCatalog((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s, sI) =>
+        sI !== sectionIdx
+          ? s
+          : {
+              ...s,
+              items: s.items.map((item, iI) => (iI === itemIdx ? { ...item, ...patch } : item)),
+            },
+      ),
+    }))
+  }
+
+  function moveItem(sectionIdx: number, itemIdx: number, delta: -1 | 1) {
+    const section = catalog.sections[sectionIdx]
+    const target = itemIdx + delta
+    if (!section || target < 0 || target >= section.items.length) return
+    const nextItems = [...section.items]
+    const [moved] = nextItems.splice(itemIdx, 1)
+    nextItems.splice(target, 0, moved)
+    updateSection(sectionIdx, { items: nextItems })
+  }
+
+  function removeItem(sectionIdx: number, itemIdx: number) {
+    const section = catalog.sections[sectionIdx]
+    if (!section) return
+    updateSection(sectionIdx, {
+      items: section.items.filter((_, idx) => idx !== itemIdx),
+    })
+  }
+
+  const activeSection =
+    activePanel.type === 'section' ? catalog.sections[activePanel.index] ?? null : null
+
+  return (
+    <div className="space-y-4">
+      {/* Top sticky toolbar */}
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3 shadow-sm">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/admin/catalogs">
+              <ArrowLeft className="mr-1.5 h-4 w-4" />
+              返回
+            </Link>
+          </Button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-base font-bold">{catalog.title}</h1>
+              <Badge variant={catalog.status === 'PUBLISHED' ? 'default' : 'secondary'}>
+                {catalog.status === 'PUBLISHED' ? `v${catalog.currentVersion}` : '草稿'}
+              </Badge>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {catalog.sections.length} 章节 ·{' '}
+              {catalog.sections.reduce((s, sec) => s + sec.items.length, 0)} 个产品
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={quality} onValueChange={(v) => setQuality(v as CatalogQualityPreset)}>
+            <SelectTrigger className="h-9 w-44 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="standard">标准分享版 (150 DPI)</SelectItem>
+              <SelectItem value="print">高清印刷版 (300 DPI)</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button variant="outline" size="sm" disabled={saving} onClick={() => void saveCatalog()}>
+            {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+            保存
+          </Button>
+
+          <Button variant="outline" size="sm" onClick={() => void handlePreview()}>
+            <Eye className="mr-1.5 h-4 w-4" />
+            预览画册
+          </Button>
+
+          <Button variant="secondary" size="sm" disabled={exporting} onClick={() => void handleExportPdf()}>
+            {exporting ? (
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-1.5 h-4 w-4" />
+            )}
+            导出 PDF
+          </Button>
+
+          <Button size="sm" disabled={publishing} onClick={() => void handlePublishToR2()}>
+            {publishing ? (
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <CloudUpload className="mr-1.5 h-4 w-4" />
+            )}
+            发布到 R2
+          </Button>
+        </div>
+      </div>
+
+      {/* Main layout: Left nav + Right editor */}
+      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        {/* Left structure tree */}
+        <Card className="h-fit">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">目录结构</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 p-3 pt-0">
+            {[
+              { key: 'general', label: '基础设置与开关' },
+              { key: 'cover', label: `封面页${catalog.layoutConfig.showCover ? '' : ' (隐藏)'}` },
+              { key: 'intro', label: `公司简介页${catalog.layoutConfig.showIntro ? '' : ' (隐藏)'}` },
+              { key: 'back', label: `封底联系页${catalog.layoutConfig.showBackCover ? '' : ' (隐藏)'}` },
+              { key: 'files', label: `R2 发布记录 (${catalog.files.length})` },
+            ].map((item) => {
+              const active = activePanel.type === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActivePanel({ type: item.key as ActivePanel['type'] } as ActivePanel)}
+                  className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                    active ? 'bg-primary text-primary-foreground font-medium' : 'hover:bg-muted'
+                  }`}
+                >
+                  <span className="truncate">{item.label}</span>
+                </button>
+              )
+            })}
+
+            <div className="mt-4 flex items-center justify-between border-t pt-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                产品章节
+              </span>
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={addSection}>
+                <Plus className="mr-1 h-3.5 w-3.5" />
+                新增
+              </Button>
+            </div>
+
+            <div className="space-y-1">
+              {catalog.sections.map((section, idx) => {
+                const active = activePanel.type === 'section' && activePanel.index === idx
+                return (
+                  <div
+                    key={section.id || `sec-${idx}`}
+                    className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-sm ${
+                      active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 truncate text-left"
+                      onClick={() => setActivePanel({ type: 'section', index: idx })}
+                    >
+                      <span className="mr-1.5 opacity-70">{String(idx + 1).padStart(2, '0')}</span>
+                      {section.title} ({section.items.length})
+                    </button>
+                    <button
+                      type="button"
+                      className="p-0.5 opacity-70 hover:opacity-100"
+                      onClick={() => moveSection(idx, -1)}
+                      title="上移"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      className="p-0.5 opacity-70 hover:opacity-100"
+                      onClick={() => moveSection(idx, 1)}
+                      title="下移"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Right workspace */}
+        <div className="min-w-0 space-y-4">
+          {activePanel.type === 'general' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">基础设置与全局开关</CardTitle>
+                <CardDescription>控制目录语言、品牌主色、默认网格密度与字段显示。</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>目录标题</Label>
+                    <Input
+                      value={catalog.title}
+                      onChange={(e) => setCatalog({ ...catalog, title: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Slug（用于生成 R2 路径 catalogs/slug/latest.pdf）</Label>
+                    <Input
+                      value={catalog.slug}
+                      onChange={(e) => setCatalog({ ...catalog, slug: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>目录语言</Label>
+                    <Select
+                      value={catalog.language}
+                      onValueChange={(v) => setCatalog({ ...catalog, language: v as CatalogLanguage })}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ENGLISH">英文 (English)</SelectItem>
+                        <SelectItem value="BILINGUAL">中英双语 (Bilingual)</SelectItem>
+                        <SelectItem value="CHINESE">中文 (Chinese)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>默认产品页版式</Label>
+                    <Select
+                      value={catalog.defaultLayout}
+                      onValueChange={(v) =>
+                        setCatalog({ ...catalog, defaultLayout: v as CatalogPageLayout })
+                      }
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="GRID_4">4 品/页 (2×2 工业画册)</SelectItem>
+                        <SelectItem value="GRID_2">2 品/页 (重点参数卡)</SelectItem>
+                        <SelectItem value="DETAIL_1">1 品/页 (单品规格书)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>品牌主色 (HEX)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="color"
+                        className="h-9 w-12 p-1"
+                        value={catalog.layoutConfig.primaryColor}
+                        onChange={(e) =>
+                          setCatalog({
+                            ...catalog,
+                            layoutConfig: { ...catalog.layoutConfig, primaryColor: e.target.value },
+                          })
+                        }
+                      />
+                      <Input
+                        value={catalog.layoutConfig.primaryColor}
+                        onChange={(e) =>
+                          setCatalog({
+                            ...catalog,
+                            layoutConfig: { ...catalog.layoutConfig, primaryColor: e.target.value },
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>强调色 (HEX)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="color"
+                        className="h-9 w-12 p-1"
+                        value={catalog.layoutConfig.accentColor}
+                        onChange={(e) =>
+                          setCatalog({
+                            ...catalog,
+                            layoutConfig: { ...catalog.layoutConfig, accentColor: e.target.value },
+                          })
+                        }
+                      />
+                      <Input
+                        value={catalog.layoutConfig.accentColor}
+                        onChange={(e) =>
+                          setCatalog({
+                            ...catalog,
+                            layoutConfig: { ...catalog.layoutConfig, accentColor: e.target.value },
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>页眉左侧文案</Label>
+                    <Input
+                      value={catalog.layoutConfig.headerText}
+                      onChange={(e) =>
+                        setCatalog({
+                          ...catalog,
+                          layoutConfig: { ...catalog.layoutConfig, headerText: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>页脚左侧文案</Label>
+                    <Input
+                      value={catalog.layoutConfig.footerText}
+                      onChange={(e) =>
+                        setCatalog({
+                          ...catalog,
+                          layoutConfig: { ...catalog.layoutConfig, footerText: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 border-t pt-4 sm:grid-cols-2 md:grid-cols-3">
+                  {(
+                    [
+                      ['showCover', '显示封面页'],
+                      ['showIntro', '显示公司简介页'],
+                      ['showBackCover', '显示封底联系页'],
+                      ['showSku', '显示型号 / SKU'],
+                      ['showMoq', '显示 MOQ'],
+                      ['showPrice', '全局显示参考价'],
+                      ['showCertifications', '显示认证徽章'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <label
+                      key={field}
+                      className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                    >
+                      <span>{label}</span>
+                      <Switch
+                        checked={catalog.layoutConfig[field]}
+                        onCheckedChange={(checked) =>
+                          setCatalog({
+                            ...catalog,
+                            layoutConfig: { ...catalog.layoutConfig, [field]: checked },
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activePanel.type === 'cover' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">封面页配置</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>顶部期号/年份标识</Label>
+                    <Input
+                      value={catalog.coverConfig.eyebrow}
+                      onChange={(e) =>
+                        setCatalog({
+                          ...catalog,
+                          coverConfig: { ...catalog.coverConfig, eyebrow: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>右上角版本标签</Label>
+                    <Input
+                      value={catalog.coverConfig.editionLabel}
+                      onChange={(e) =>
+                        setCatalog({
+                          ...catalog,
+                          coverConfig: { ...catalog.coverConfig, editionLabel: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>封面主标题</Label>
+                  <Input
+                    value={catalog.coverConfig.title}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        coverConfig: { ...catalog.coverConfig, title: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>封面副标题</Label>
+                  <Textarea
+                    rows={2}
+                    value={catalog.coverConfig.subtitle}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        coverConfig: { ...catalog.coverConfig, subtitle: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>底部认证徽章（英文逗号分隔）</Label>
+                  <Input
+                    value={catalog.coverConfig.certifications.join(', ')}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        coverConfig: {
+                          ...catalog.coverConfig,
+                          certifications: e.target.value
+                            .split(/[,，]/)
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .slice(0, 8),
+                        },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>封面主图（自动压缩上传至 R2）</Label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Input
+                      className="flex-1"
+                      placeholder="https://... 或点击右侧上传"
+                      value={catalog.coverConfig.coverImage}
+                      onChange={(e) =>
+                        setCatalog({
+                          ...catalog,
+                          coverConfig: { ...catalog.coverConfig, coverImage: e.target.value },
+                        })
+                      }
+                    />
+                    <Button variant="outline" size="sm" asChild disabled={uploadingKey === 'cover'}>
+                      <label className="cursor-pointer">
+                        {uploadingKey === 'cover' ? (
+                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        ) : (
+                          <ImagePlus className="mr-1.5 h-4 w-4" />
+                        )}
+                        上传封面图
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!file) return
+                            setUploadingKey('cover')
+                            try {
+                              const uploaded = await uploadCompressedImage(file)
+                              setCatalog((prev) => ({
+                                ...prev,
+                                coverConfig: { ...prev.coverConfig, coverImage: uploaded.url },
+                              }))
+                              toast.success('封面图已压缩并上传')
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : '上传失败')
+                            } finally {
+                              setUploadingKey(null)
+                            }
+                          }}
+                        />
+                      </label>
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activePanel.type === 'intro' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">公司简介与制造实力页</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label>页面标题</Label>
+                  <Input
+                    value={catalog.introConfig.heading}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        introConfig: { ...catalog.introConfig, heading: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>公司介绍正文</Label>
+                  <Textarea
+                    rows={5}
+                    value={catalog.introConfig.body}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        introConfig: { ...catalog.introConfig, body: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>核心实力指标（最多 4–6 项）</Label>
+                  <div className="grid gap-2 md:grid-cols-2">
+                    {catalog.introConfig.highlights.map((h, i) => (
+                      <div key={i} className="flex gap-2">
+                        <Input
+                          className="w-28"
+                          placeholder="指标值"
+                          value={h.metric}
+                          onChange={(e) => {
+                            const next = catalog.introConfig.highlights.map((item, idx) =>
+                              idx === i ? { ...item, metric: e.target.value } : item,
+                            )
+                            setCatalog({
+                              ...catalog,
+                              introConfig: { ...catalog.introConfig, highlights: next },
+                            })
+                          }}
+                        />
+                        <Input
+                          placeholder="说明文案"
+                          value={h.label}
+                          onChange={(e) => {
+                            const next = catalog.introConfig.highlights.map((item, idx) =>
+                              idx === i ? { ...item, label: e.target.value } : item,
+                            )
+                            setCatalog({
+                              ...catalog,
+                              introConfig: { ...catalog.introConfig, highlights: next },
+                            })
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activePanel.type === 'back' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">封底联系页配置</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1.5 md:col-span-2">
+                  <Label>公司名称</Label>
+                  <Input
+                    value={catalog.backCoverConfig.companyName}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, companyName: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <Label>品牌标语</Label>
+                  <Input
+                    value={catalog.backCoverConfig.tagline}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, tagline: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>联系邮箱</Label>
+                  <Input
+                    value={catalog.backCoverConfig.email}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, email: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>联系电话</Label>
+                  <Input
+                    value={catalog.backCoverConfig.phone}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, phone: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>WhatsApp</Label>
+                  <Input
+                    value={catalog.backCoverConfig.whatsapp}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, whatsapp: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>官网地址</Label>
+                  <Input
+                    value={catalog.backCoverConfig.website}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, website: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <Label>公司/工厂地址</Label>
+                  <Input
+                    value={catalog.backCoverConfig.address}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, address: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <Label>底部声明/备注</Label>
+                  <Textarea
+                    rows={2}
+                    value={catalog.backCoverConfig.note}
+                    onChange={(e) =>
+                      setCatalog({
+                        ...catalog,
+                        backCoverConfig: { ...catalog.backCoverConfig, note: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activePanel.type === 'files' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Cloudflare R2 发布历史</CardTitle>
+                <CardDescription>
+                  点击右上角「发布到 R2」会自动递增版本号并同步更新固定链接{' '}
+                  <code>catalogs/{catalog.slug}/latest.pdf</code>。
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {catalog.files.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    尚未发布过到 R2，点击右上角「发布到 R2」生成首个正式版本。
+                  </p>
+                ) : (
+                  <div className="divide-y">
+                    {catalog.files.map((file) => (
+                      <div
+                        key={file.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2 font-medium">
+                            <span>{file.filename}</span>
+                            {file.isLatest && <Badge>最新</Badge>}
+                            {file.qualityPreset && (
+                              <Badge variant="outline">{file.qualityPreset}</Badge>
+                            )}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {formatBytes(file.sizeBytes)}
+                            {file.pageCount ? ` · ${file.pageCount} 页` : ''} ·{' '}
+                            {new Date(file.createdAt).toLocaleString('zh-CN')}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              void navigator.clipboard.writeText(file.publicUrl)
+                              toast.success('已复制 R2 链接')
+                            }}
+                          >
+                            <Copy className="mr-1.5 h-3.5 w-3.5" />
+                            复制链接
+                          </Button>
+                          <Button size="sm" variant="outline" asChild>
+                            <a href={file.publicUrl} target="_blank" rel="noreferrer">
+                              <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                              打开
+                            </a>
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {activePanel.type === 'section' && activeSection && (
+            <>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                  <div>
+                    <CardTitle className="text-base">
+                      章节 {String(activePanel.index + 1).padStart(2, '0')} 设置
+                    </CardTitle>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive"
+                    onClick={() => deleteSection(activePanel.index)}
+                  >
+                    <Trash2 className="mr-1.5 h-4 w-4" />
+                    删除章节
+                  </Button>
+                </CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>章节标题 *</Label>
+                    <Input
+                      value={activeSection.title}
+                      onChange={(e) => updateSection(activePanel.index, { title: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>章节副标题（可选）</Label>
+                    <Input
+                      value={activeSection.subtitle || ''}
+                      onChange={(e) =>
+                        updateSection(activePanel.index, { subtitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>本章节产品页版式</Label>
+                    <Select
+                      value={activeSection.layoutOverride || 'INHERIT'}
+                      onValueChange={(v) =>
+                        updateSection(activePanel.index, {
+                          layoutOverride: v === 'INHERIT' ? null : (v as CatalogPageLayout),
+                        })
+                      }
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="INHERIT">跟随全局默认 ({catalog.defaultLayout})</SelectItem>
+                        <SelectItem value="GRID_4">4 品/页 (2×2 网格)</SelectItem>
+                        <SelectItem value="GRID_2">2 品/页 (重点参数卡)</SelectItem>
+                        <SelectItem value="DETAIL_1">1 品/页 (单品规格书)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex w-full items-center justify-between rounded-md border px-3 py-2 text-sm">
+                      <span>生成独立章节扉页</span>
+                      <Switch
+                        checked={activeSection.showDividerPage}
+                        onCheckedChange={(checked) =>
+                          updateSection(activePanel.index, { showDividerPage: checked })
+                        }
+                      />
+                    </label>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                  <div>
+                    <CardTitle className="text-base">
+                      章节产品列表 ({activeSection.items.length})
+                    </CardTitle>
+                    <CardDescription>
+                      支持从商城商品、报价产品库导入或手动录入，展开条目即可微调参数与图片。
+                    </CardDescription>
+                  </div>
+                  <Button size="sm" onClick={() => setPickerOpen(true)}>
+                    <Plus className="mr-1.5 h-4 w-4" />
+                    添加产品
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  {activeSection.items.length === 0 ? (
+                    <div className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
+                      该章节暂无产品，点击右上角「添加产品」导入或手动录入。
+                    </div>
+                  ) : (
+                    activeSection.items.map((item, itemIdx) => {
+                      const itemKey = `${activePanel.index}-${itemIdx}`
+                      const expanded = expandedItemKey === itemKey
+                      const thumb = item.images[0]?.url
+                      return (
+                        <div key={itemKey} className="rounded-md border bg-card">
+                          <div className="flex items-center gap-3 p-3">
+                            <button
+                              type="button"
+                              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                              onClick={() => setExpandedItemKey(expanded ? null : itemKey)}
+                            >
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border bg-white">
+                                {thumb ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={thumb} alt="" className="h-full w-full object-contain" />
+                                ) : (
+                                  <span className="text-[10px] text-muted-foreground">无图</span>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="truncate font-medium text-sm">
+                                    {item.nameEn || item.nameZh || '未命名产品'}
+                                  </span>
+                                  <Badge variant="outline" className="text-[10px]">
+                                    {item.sourceType === 'STORE_PRODUCT'
+                                      ? '商城导入'
+                                      : item.sourceType === 'QUOTATION_PRODUCT'
+                                        ? '报价库导入'
+                                        : '手动录入'}
+                                  </Badge>
+                                </div>
+                                <div className="mt-0.5 text-xs text-muted-foreground">
+                                  {[
+                                    item.model,
+                                    item.sku,
+                                    item.moqText && `MOQ ${item.moqText}`,
+                                    `${item.specifications.length} 项规格`,
+                                    `${item.images.length} 张图`,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </div>
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant={expanded ? 'secondary' : 'outline'}
+                                className="h-8 gap-1 px-2.5 text-xs"
+                                onClick={() => setExpandedItemKey(expanded ? null : itemKey)}
+                              >
+                                {expanded ? (
+                                  <>
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                    收起
+                                  </>
+                                ) : (
+                                  <>
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    编辑
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="上移"
+                                onClick={() => moveItem(activePanel.index, itemIdx, -1)}
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="下移"
+                                onClick={() => moveItem(activePanel.index, itemIdx, 1)}
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="移除产品"
+                                onClick={() => removeItem(activePanel.index, itemIdx)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </div>
+
+                          {expanded && (
+                            <CatalogItemEditor
+                              item={item}
+                              uploading={uploadingKey === itemKey}
+                              onChange={(patch) => updateItem(activePanel.index, itemIdx, patch)}
+                              onUploadImage={async (file) => {
+                                setUploadingKey(itemKey)
+                                try {
+                                  const uploaded = await uploadCompressedImage(file)
+                                  updateItem(activePanel.index, itemIdx, {
+                                    images: [
+                                      ...item.images,
+                                      {
+                                        url: uploaded.url,
+                                        objectKey: uploaded.objectKey,
+                                        sha256: uploaded.sha256,
+                                      },
+                                    ],
+                                  })
+                                  toast.success('图片已压缩上传')
+                                } catch (err) {
+                                  toast.error(err instanceof Error ? err.message : '上传失败')
+                                } finally {
+                                  setUploadingKey(null)
+                                }
+                              }}
+                            />
+                          )}
+                        </div>
+                      )
+                    })
+                  )}
+                </CardContent>
+              </Card>
+
+              <ProductSourcePickerDialog
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                onAddItems={(newItems) => {
+                  const firstNewIndex = activeSection.items.length
+                  updateSection(activePanel.index, {
+                    items: [...activeSection.items, ...newItems],
+                  })
+                  if (newItems.length > 0) {
+                    setExpandedItemKey(`${activePanel.index}-${firstNewIndex}`)
+                  }
+                  toast.success(
+                    `已添加 ${newItems.length} 个产品到「${activeSection.title}」，可直接修改其内容（不影响原商品库）`,
+                  )
+                }}
+              />
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Live Preview Dialog */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
+          <DialogHeader>
+            <DialogTitle>画册实时预览 {previewPages ? `（共 ${previewPages} 页）` : ''}</DialogTitle>
+            <DialogDescription>
+              预览与 Playwright 导出 PDF 使用完全一致的 A4 竖版排版模板。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-slate-200">
+            {previewLoading ? (
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                正在渲染画册预览...
+              </div>
+            ) : (
+              <iframe
+                title="Catalog Preview"
+                srcDoc={previewHtml}
+                className="h-full w-full border-0"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

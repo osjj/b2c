@@ -48,7 +48,7 @@ import {defaultWorkbenchSettings} from './src/lib/quotation/workbench-config';
 const root=createRoot(document.getElementById('root'));let visit=0;
 const firstName=${JSON.stringify(firstName)},foreignName=${JSON.stringify(foreignName)},lateName=${JSON.stringify(lateName)},longName=${JSON.stringify(longName)};
 window.__products=Array.from({length:502},(_,i)=>({id:'c'+String(i+1).padStart(24,'0'),name:'Fixture product '+String(i+1).padStart(3,'0'),nameEn:'Fixture product '+String(i+1).padStart(3,'0'),nameZh:'通用产品'+(i+1),internalNumber:'QP-'+String(i+1).padStart(4,'0'),model:'MODEL-'+(i+1),sku:'SKU-'+(i+1),specifications:'Material: Cotton',description:'Customer description',packaging:'10 / bag',unit:'pcs',unitPrice:'12.50',unitCost:'7.25',currency:'USD',active:true,images:[]}));
-Object.assign(window.__products[0],{name:firstName,nameEn:firstName,nameZh:'棉质工作服',internalNumber:'QP-COTTON',model:'CW-MODEL',sku:'COTTON-SKU',images:[{id:'11111111-1111-4111-8111-111111111112',kind:'source',name:'Second image first'},{id:'11111111-1111-4111-8111-111111111111',kind:'source',name:'First image second'}]});
+Object.assign(window.__products[0],{name:firstName,nameEn:firstName,nameZh:'棉质工作服',internalNumber:'QP-COTTON',model:'CW-MODEL',sku:'COTTON-SKU',specifications:'Material: Cotton\\nPacking: Polybag\\nPair Weight: 250 g',images:[{id:'11111111-1111-4111-8111-111111111112',kind:'source',name:'Second image first'},{id:'11111111-1111-4111-8111-111111111111',kind:'source',name:'First image second'}]});
 Object.assign(window.__products[1],{name:foreignName,nameEn:foreignName,currency:'EUR',unitPrice:'25.50',unitCost:'18.50',unit:'pair'});
 Object.assign(window.__products[2],{name:longName,nameEn:longName});
 Object.assign(window.__products[501],{name:lateName,nameEn:lateName,nameZh:'末尾防护用品'});
@@ -160,7 +160,7 @@ try {
   await page.getByLabel('数量', { exact: true }).fill('7')
   await open().click(); await choose(firstName).click(); await panel().waitFor({ state: 'hidden' })
   assert.equal(await page.getByLabel('产品名称', { exact: true }).inputValue(), firstName)
-  assert.equal(await page.getByLabel(/^规格 \/ 描述 \/ 包装/).inputValue(), 'Material: Cotton\nCustomer description\nPackaging: 10 / bag')
+  assert.equal(await page.getByLabel(/^规格 \/ 描述(?! \/ 包装)/).inputValue(), 'Material: Cotton\nPair Weight: 250 g\nCustomer description')
   assert.equal(await page.getByLabel('数量', { exact: true }).inputValue(), '7', 'Choosing a product preserves quantity')
   assert.equal(await page.getByLabel('单位', { exact: true }).inputValue(), 'pcs')
   assert.equal(await page.getByLabel('单价 · USD', { exact: true }).inputValue(), '12.50')

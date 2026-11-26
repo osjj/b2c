@@ -31,12 +31,19 @@ test('customer directory requires only name, validates optional email, preserves
   const row = directoryCustomer({ id: 'cmockcustomer0000000000000', companyName: 'Jordan', countryCode: '中国', email: null, phone: null, notes: null, isActive: true, updatedAt: new Date() }, { company: 'Sample Company', gender: 'FEMALE' })
   assert.equal(row.name, 'Jordan'); assert.equal(row.company, 'Sample Company'); assert.equal(row.country, '中国'); assert.equal(row.gender, 'FEMALE')
 })
-test('common products preserve separate fields; only internal DTO carries cost', () => {
-  const product = commonProductSchema.parse({ name: 'Sample', description: 'Customer description', specifications: 'Material: Cotton', packaging: '10 pcs / bag', unit: 'pcs', unitPrice: '3.50', unitCost: '1.125', currency: 'USD', active: true })
+test('common product packaging stays separate from quotation specifications', () => {
+  const product = commonProductSchema.parse({
+    name: 'Sample',
+    description: 'Customer description\n装箱数量：100 件',
+    specifications: 'Material: Cotton\nPacking: Polybag\nPackage Size: 45 × 30 cm\nPair Weight: 250 g',
+    packaging: '10 pcs / bag',
+    unit: 'pcs', unitPrice: '3.50', unitCost: '1.125', currency: 'USD', active: true,
+  })
   const value = blankQuotation(defaultWorkbenchSettings); value.customerName = 'Sample'
   value.items[0] = { ...product, description: commonProductDescription(product), quantity: '2', images: [] }
   const input = toQuotationInput(value)
-  assert.deepEqual(input.items[0].specifications, ['Material: Cotton', 'Customer description', 'Packaging: 10 pcs / bag'])
+  assert.equal(product.packaging, '10 pcs / bag')
+  assert.deepEqual(input.items[0].specifications, ['Material: Cotton', 'Pair Weight: 250 g', 'Customer description'])
   assert.equal(input.items[0].unitCost, '1.125'); assert.equal(input.items[0].costCurrency, 'USD')
   assert.equal(commonProductSchema.safeParse({ ...product, unitCost: '-1' }).success, false)
 })

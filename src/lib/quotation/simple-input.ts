@@ -89,8 +89,13 @@ export const commonProductDefaultsSchema = z.object({
   unitCost: quotationItemInputSchema.shape.unitCost.optional(),
   description: z.string().max(30000).optional(), packaging: z.string().max(5000).optional(),
 })
-export function commonProductDescription(product: Pick<CommonProductInput, 'description' | 'specifications' | 'packaging'>): string {
-  return [product.specifications, product.description, product.packaging ? `Packaging: ${product.packaging}` : ''].filter(Boolean).join('\n')
+export function commonProductDescription(product: Pick<CommonProductInput, 'description' | 'specifications'>): string {
+  // Catalog imports may store labeled packaging details in the specification text.
+  const packagingLabel = /^\s*(?:packing|packaging|package size|package gross weight|carton weight|包装(?:信息)?|装箱数量|箱规)\s*[:：]/i
+  return [product.specifications, product.description].filter(Boolean).join('\n')
+    .split(/\r?\n/)
+    .filter((line) => !packagingLabel.test(line))
+    .join('\n')
 }
 
 export function simpleTotals(value: SimpleQuotation): { lines: string[]; total: string } | null {

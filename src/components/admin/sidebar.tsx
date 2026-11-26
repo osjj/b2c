@@ -24,6 +24,7 @@ import {
   Newspaper,
   ReceiptText,
   BriefcaseBusiness,
+  BookOpen,
 } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -31,6 +32,7 @@ import { Button } from "@/components/ui/button"
 const menuItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "Products", icon: Package },
+  { href: "/admin/catalogs", label: "PDF Catalogs", icon: BookOpen },
   { href: "/admin/solutions", label: "Solutions", icon: Lightbulb },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
   { href: "/admin/cases", label: "Procurement Cases", icon: BriefcaseBusiness },
