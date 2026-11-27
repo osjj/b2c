@@ -1,7 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Plus, Star, Trash2, X, ZoomIn } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Star,
+  Trash2,
+  X,
+  ZoomIn,
+} from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -114,6 +125,15 @@ export function CatalogItemEditor({
     toast.success('已设为主图')
   }
 
+  const trimmedProductUrl = item.productUrl?.trim() || ''
+  const previewDetailHref = /^https?:\/\//i.test(trimmedProductUrl)
+    ? trimmedProductUrl
+    : trimmedProductUrl.startsWith('/')
+      ? trimmedProductUrl
+      : /^www\./i.test(trimmedProductUrl)
+        ? `https://${trimmedProductUrl}`
+        : null
+
   return (
     <div className="space-y-4 border-t bg-muted/20 p-4">
       <div className="grid gap-3 md:grid-cols-2">
@@ -182,12 +202,44 @@ export function CatalogItemEditor({
         </div>
         <div className="flex flex-col justify-between gap-2">
           <div className="space-y-1">
-            <Label className="text-xs">产品链接（可选，用于后续二维码跳转）</Label>
-            <Input
-              value={item.productUrl || ''}
-              placeholder="https://www.laifappe.com/products/..."
-              onChange={(e) => onChange({ productUrl: e.target.value })}
-            />
+            <Label className="text-xs">
+              商品详情页跳转链接（可选，配置后画册将显示跳转按钮，留空不显示）
+            </Label>
+            <div className="flex items-center gap-1.5">
+              <Input
+                value={item.productUrl || ''}
+                placeholder="https://www.laifappe.com/products/... 或 /products/..."
+                onChange={(e) => onChange({ productUrl: e.target.value })}
+              />
+              {trimmedProductUrl && (
+                <>
+                  {previewDetailHref && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="h-9 w-9 shrink-0"
+                      title="测试打开详情页链接"
+                      asChild
+                    >
+                      <a href={previewDetailHref} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9 shrink-0"
+                    title="清空链接（隐藏详情页按钮）"
+                    onClick={() => onChange({ productUrl: null })}
+                  >
+                    <X className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           <label className="flex items-center justify-between rounded-md border bg-background px-3 py-2 text-xs">
             <span>在画册中单独显示此产品的参考价</span>

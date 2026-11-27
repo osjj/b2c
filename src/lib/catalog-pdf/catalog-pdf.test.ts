@@ -171,3 +171,119 @@ test('renderCatalogHtml and Playwright generate a valid multi-page A4 PDF', asyn
     await closeCatalogPdfBrowser()
   }
 })
+
+test('renderCatalogHtml supports all 3 theme presets, embedded fonts, and optional dedicated TOC', () => {
+  const sampleCatalog = buildSampleCatalog('')
+
+  // 1. Default theme includes embedded industrial font-face & inline directory on intro page
+  const navy = renderCatalogHtml(sampleCatalog)
+  assert.match(navy.html, /body class="theme-industrial_navy"/)
+  assert.match(navy.html, /Catalog Barlow Condensed/)
+  assert.match(navy.html, /edge-index-tab/)
+  assert.match(navy.html, /intro-directory/)
+  assert.match(navy.html, /P\.03/) // Section 1 starts on page 3 (Cover=1, Intro=2, Divider=3)
+
+  // 2. Editorial orange with dedicated TOC page increments pageCount by 1 & shifts section start pages
+  const orangeCatalog: CatalogDTO = {
+    ...sampleCatalog,
+    layoutConfig: parseLayoutConfig({
+      ...sampleCatalog.layoutConfig,
+      themePreset: 'editorial_orange',
+      primaryColor: '#1B1714',
+      accentColor: '#C83A06',
+      showToc: true,
+    }),
+  }
+  const orange = renderCatalogHtml(orangeCatalog)
+  assert.equal(orange.pageCount, 7)
+  assert.match(orange.html, /body class="theme-editorial_orange"/)
+  assert.match(orange.html, /toc-page/)
+  assert.match(orange.html, /--accent: #c83a06/i)
+  assert.doesNotMatch(orange.html, /#6CE5DE/i)
+
+  // 3. Minimal Swiss light cover + DETAIL_1 + Chinese language
+  const swissCatalog: CatalogDTO = {
+    ...sampleCatalog,
+    language: 'CHINESE',
+    defaultLayout: 'DETAIL_1',
+    layoutConfig: parseLayoutConfig({
+      ...sampleCatalog.layoutConfig,
+      themePreset: 'minimal_swiss',
+      primaryColor: '#111827',
+      accentColor: '#1D4ED8',
+      showToc: false,
+    }),
+    sections: sampleCatalog.sections.map((s) => ({ ...s, layoutOverride: 'DETAIL_1' })),
+  }
+  const swiss = renderCatalogHtml(swissCatalog)
+  assert.equal(swiss.pageCount, 6)
+  assert.match(swiss.html, /body class="theme-minimal_swiss"/)
+  assert.match(swiss.html, /card-detail1/)
+  assert.match(swiss.html, /技术规格与关键参数/)
+})
+
+test('product detail button renders only when productUrl is configured and valid across all layouts', () => {
+  const baseCatalog = buildSampleCatalog('')
+
+  // Default sample items have productUrl: null -> no button rendered anywhere
+  const withoutLinks = renderCatalogHtml(baseCatalog)
+  assert.doesNotMatch(withoutLinks.html, /class="detail-link-btn/)
+  assert.doesNotMatch(withoutLinks.html, /class="detail-link-cta"/)
+
+  // Configure valid full URL, relative path, and unsafe scheme across GRID_4 / GRID_2 / DETAIL_1
+  const withLinksCatalog: CatalogDTO = {
+    ...baseCatalog,
+    sections: [
+      {
+        ...baseCatalog.sections[0],
+        layoutOverride: 'GRID_4',
+        items: [
+          {
+            ...baseCatalog.sections[0].items[0],
+            productUrl: 'https://www.laifappe.com/products/steel-toe-s3',
+          },
+          {
+            ...baseCatalog.sections[0].items[0],
+            nameEn: 'Unsafe Link Item',
+            productUrl: 'javascript:alert(1)',
+          },
+        ],
+      },
+      {
+        ...baseCatalog.sections[1],
+        layoutOverride: 'GRID_2',
+        items: [
+          {
+            ...baseCatalog.sections[1].items[0],
+            productUrl: '/products/cut-resistant-glove',
+          },
+        ],
+      },
+      {
+        ...baseCatalog.sections[0],
+        title: 'Flagship Detail',
+        layoutOverride: 'DETAIL_1',
+        showDividerPage: false,
+        items: [
+          {
+            ...baseCatalog.sections[0].items[0],
+            productUrl: 'www.laifappe.com/products/flagship-boot',
+          },
+        ],
+      },
+    ],
+  }
+
+  const renderedEn = renderCatalogHtml(withLinksCatalog)
+  assert.match(renderedEn.html, /href="https:\/\/www\.laifappe\.com\/products\/steel-toe-s3"/)
+  assert.match(renderedEn.html, /href="https:\/\/www\.laifappe\.com\/products\/cut-resistant-glove"/)
+  assert.match(renderedEn.html, /href="https:\/\/www\.laifappe\.com\/products\/flagship-boot"/)
+  assert.match(renderedEn.html, /VIEW DETAILS/)
+  assert.doesNotMatch(renderedEn.html, /javascript:alert/)
+  // Exactly 2 .detail-link-btn (GRID_4 item 1 + GRID_2 item 1) and 1 .detail-link-cta (DETAIL_1)
+  assert.equal((renderedEn.html.match(/class="detail-link-btn/g) || []).length, 2)
+  assert.equal((renderedEn.html.match(/class="detail-link-cta"/g) || []).length, 1)
+
+  const renderedZh = renderCatalogHtml({ ...withLinksCatalog, language: 'CHINESE' })
+  assert.match(renderedZh.html, /查看详情/)
+})

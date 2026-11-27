@@ -43,6 +43,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { compressCatalogImageForUpload } from '@/lib/catalog-pdf/image-compression-client'
+import { CATALOG_THEME_PRESETS } from '@/lib/catalog-pdf/themes'
 import type {
   CatalogDTO,
   CatalogFileDTO,
@@ -51,6 +52,7 @@ import type {
   CatalogPageLayout,
   CatalogQualityPreset,
   CatalogSectionInput,
+  CatalogThemePreset,
 } from '@/lib/catalog-pdf/types'
 import { CatalogItemEditor } from './catalog-item-editor'
 import { ProductSourcePickerDialog } from './product-source-picker-dialog'
@@ -105,21 +107,21 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewPages, setPreviewPages] = useState(0)
 
-  function buildPayload() {
+  function buildPayload(overrideCatalog: CatalogDTO = catalog) {
     return {
-      title: catalog.title,
-      slug: catalog.slug,
-      subtitle: catalog.subtitle,
-      description: catalog.description,
-      language: catalog.language,
-      status: catalog.status,
-      defaultLayout: catalog.defaultLayout,
-      showOnStorefront: catalog.showOnStorefront,
-      layoutConfig: catalog.layoutConfig,
-      coverConfig: catalog.coverConfig,
-      introConfig: catalog.introConfig,
-      backCoverConfig: catalog.backCoverConfig,
-      sections: catalog.sections.map((section, sIdx) => ({
+      title: overrideCatalog.title,
+      slug: overrideCatalog.slug,
+      subtitle: overrideCatalog.subtitle,
+      description: overrideCatalog.description,
+      language: overrideCatalog.language,
+      status: overrideCatalog.status,
+      defaultLayout: overrideCatalog.defaultLayout,
+      showOnStorefront: overrideCatalog.showOnStorefront,
+      layoutConfig: overrideCatalog.layoutConfig,
+      coverConfig: overrideCatalog.coverConfig,
+      introConfig: overrideCatalog.introConfig,
+      backCoverConfig: overrideCatalog.backCoverConfig,
+      sections: overrideCatalog.sections.map((section, sIdx) => ({
         ...section,
         sortOrder: sIdx,
         items: section.items.map((item, iIdx) => ({
@@ -129,6 +131,21 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
         })),
       })),
     }
+  }
+
+  function applyThemePreset(presetId: CatalogThemePreset): CatalogDTO {
+    const preset = CATALOG_THEME_PRESETS.find((t) => t.id === presetId) ?? CATALOG_THEME_PRESETS[0]
+    const nextCatalog: CatalogDTO = {
+      ...catalog,
+      layoutConfig: {
+        ...catalog.layoutConfig,
+        themePreset: preset.id,
+        primaryColor: preset.primaryColor,
+        accentColor: preset.accentColor,
+      },
+    }
+    setCatalog(nextCatalog)
+    return nextCatalog
   }
 
   async function saveCatalog(silent = false): Promise<CatalogDTO | null> {
@@ -154,14 +171,14 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     }
   }
 
-  async function handlePreview() {
+  async function handlePreview(overrideCatalog?: CatalogDTO) {
     setPreviewOpen(true)
     setPreviewLoading(true)
     try {
       const res = await fetch(`/api/admin/catalogs/${catalog.id}/preview-html`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload()),
+        body: JSON.stringify(buildPayload(overrideCatalog ?? catalog)),
       })
       const json = await res.json()
       if (!res.ok || !json.success) throw new Error(json.error || '预览渲染失败')
@@ -473,7 +490,66 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                 <CardDescription>控制目录语言、品牌主色、默认网格密度与字段显示。</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
-                <div className="grid gap-4 md:grid-cols-2">
+                {/* Curated Visual Theme Presets */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>画册视觉风格模板</Label>
+                    <span className="text-xs text-muted-foreground">
+                      切换风格会自动同步推荐配色，也可在下方微调 HEX
+                    </span>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {CATALOG_THEME_PRESETS.map((preset) => {
+                      const selected =
+                        (catalog.layoutConfig.themePreset || 'industrial_navy') === preset.id
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => applyThemePreset(preset.id)}
+                          className={`group flex flex-col gap-2 rounded-lg border p-3 text-left transition-all ${
+                            selected
+                              ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
+                              : 'border-border bg-card hover:border-primary/40 hover:bg-muted/40'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="h-4 w-4 rounded-sm border border-black/15"
+                                style={{ backgroundColor: preset.primaryColor }}
+                              />
+                              <span
+                                className="h-4 w-4 rounded-sm border border-black/15"
+                                style={{ backgroundColor: preset.accentColor }}
+                              />
+                              <span
+                                className="h-4 w-4 rounded-sm border border-black/15"
+                                style={{ backgroundColor: preset.paperColor }}
+                              />
+                            </div>
+                            {selected && (
+                              <Badge variant="default" className="h-5 px-1.5 text-[10px]">
+                                当前使用
+                              </Badge>
+                            )}
+                          </div>
+                          <div>
+                            <div className="text-sm font-semibold">{preset.name}</div>
+                            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                              {preset.tagline}
+                            </div>
+                          </div>
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            {preset.description}
+                          </p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 border-t pt-4 md:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>目录标题</Label>
                     <Input
@@ -599,6 +675,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     [
                       ['showCover', '显示封面页'],
                       ['showIntro', '显示公司简介页'],
+                      ['showToc', '显示独立目录页 (TOC)'],
                       ['showBackCover', '显示封底联系页'],
                       ['showSku', '显示型号 / SKU'],
                       ['showMoq', '显示 MOQ'],
@@ -1124,6 +1201,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                     item.model,
                                     item.sku,
                                     item.moqText && `MOQ ${item.moqText}`,
+                                    item.productUrl?.trim() && '已配置详情页按钮',
                                     `${item.specifications.length} 项规格`,
                                     `${item.images.length} 张图`,
                                   ]
@@ -1236,12 +1314,40 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
 
       {/* Live Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
-          <DialogHeader>
-            <DialogTitle>画册实时预览 {previewPages ? `（共 ${previewPages} 页）` : ''}</DialogTitle>
-            <DialogDescription>
-              预览与 Playwright 导出 PDF 使用完全一致的 A4 竖版排版模板。
-            </DialogDescription>
+        <DialogContent className="flex h-[92vh] max-w-6xl flex-col">
+          <DialogHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pr-8">
+            <div>
+              <DialogTitle>画册实时预览 {previewPages ? `（共 ${previewPages} 页）` : ''}</DialogTitle>
+              <DialogDescription>
+                预览与 Playwright 导出 PDF 使用完全一致的 A4 竖版排版模板，可直接切换风格对比。
+              </DialogDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {CATALOG_THEME_PRESETS.map((preset) => {
+                const active =
+                  (catalog.layoutConfig.themePreset || 'industrial_navy') === preset.id
+                return (
+                  <Button
+                    key={preset.id}
+                    type="button"
+                    size="sm"
+                    variant={active ? 'default' : 'outline'}
+                    className="h-8 gap-1.5 px-2.5 text-xs"
+                    disabled={previewLoading}
+                    onClick={() => {
+                      const next = applyThemePreset(preset.id)
+                      void handlePreview(next)
+                    }}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full border border-white/40"
+                      style={{ backgroundColor: preset.accentColor }}
+                    />
+                    {preset.name}
+                  </Button>
+                )
+              })}
+            </div>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-slate-200">
             {previewLoading ? (

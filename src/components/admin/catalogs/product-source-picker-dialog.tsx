@@ -65,6 +65,7 @@ export function ProductSourcePickerDialog({
   const [priceText, setPriceText] = useState('')
   const [certsText, setCertsText] = useState('')
   const [summary, setSummary] = useState('')
+  const [productUrl, setProductUrl] = useState('')
   const [specsText, setSpecsText] = useState('')
   const [manualImages, setManualImages] = useState<CatalogImageRef[]>([])
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -195,7 +196,7 @@ export function ProductSourcePickerDialog({
       moqText: moqText.trim() || null,
       priceText: priceText.trim() || null,
       showPrice: Boolean(priceText.trim()),
-      productUrl: null,
+      productUrl: productUrl.trim() || null,
       images: manualImages,
       sortOrder: 0,
     }
@@ -209,6 +210,7 @@ export function ProductSourcePickerDialog({
     setPriceText('')
     setCertsText('')
     setSummary('')
+    setProductUrl('')
     setSpecsText('')
     setManualImages([])
     onOpenChange(false)
@@ -398,6 +400,15 @@ export function ProductSourcePickerDialog({
                     placeholder="Heavy-duty leather upper with 200J steel toe cap and Kevlar midsole"
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label>商品详情页跳转链接（可选，配置后画册将显示跳转按钮）</Label>
+                  <Input
+                    placeholder="https://www.laifappe.com/products/... 或 /products/..."
+                    value={productUrl}
+                    onChange={(e) => setProductUrl(e.target.value)}
                   />
                 </div>
 

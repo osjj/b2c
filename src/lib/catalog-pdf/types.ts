@@ -34,11 +34,20 @@ export const catalogImageRefSchema = z.object({
 })
 export type CatalogImageRef = z.infer<typeof catalogImageRefSchema>
 
+export const catalogThemePresetSchema = z.enum([
+  'industrial_navy',
+  'editorial_orange',
+  'minimal_swiss',
+])
+export type CatalogThemePreset = z.infer<typeof catalogThemePresetSchema>
+
 export const catalogLayoutConfigSchema = z.object({
-  primaryColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#183547'),
-  accentColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#138B86'),
+  themePreset: catalogThemePresetSchema.default('industrial_navy'),
+  primaryColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#132A3A'),
+  accentColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#0E918C'),
   showCover: z.boolean().default(true),
   showIntro: z.boolean().default(true),
+  showToc: z.boolean().default(false),
   showBackCover: z.boolean().default(true),
   showPrice: z.boolean().default(false),
   showMoq: z.boolean().default(true),
