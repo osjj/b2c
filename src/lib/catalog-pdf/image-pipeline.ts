@@ -24,18 +24,20 @@ export type OptimizedUploadImage = {
   height: number
 }
 
-export type PdfImageRole = 'cover' | 'banner' | 'card' | 'detail'
+export type PdfImageRole = 'cover' | 'banner' | 'compact' | 'card' | 'detail'
 
 const PDF_PROFILES: Record<CatalogQualityPreset, Record<PdfImageRole, { maxEdge: number; quality: number }>> = {
   standard: {
     cover: { maxEdge: 1400, quality: 82 },
     banner: { maxEdge: 1200, quality: 80 },
+    compact: { maxEdge: 560, quality: 76 },
     card: { maxEdge: 800, quality: 78 },
     detail: { maxEdge: 1100, quality: 82 },
   },
   print: {
     cover: { maxEdge: 2400, quality: 90 },
     banner: { maxEdge: 2000, quality: 88 },
+    compact: { maxEdge: 960, quality: 86 },
     card: { maxEdge: 1400, quality: 88 },
     detail: { maxEdge: 1800, quality: 90 },
   },

@@ -287,3 +287,67 @@ test('product detail button renders only when productUrl is configured and valid
   const renderedZh = renderCatalogHtml({ ...withLinksCatalog, language: 'CHINESE' })
   assert.match(renderedZh.html, /查看详情/)
 })
+
+test('GRID_6 and GRID_9 compact layouts paginate densely and trim card specs/certifications', () => {
+  const baseCatalog = buildSampleCatalog('')
+  const baseItem = {
+    ...baseCatalog.sections[0].items[0],
+    productUrl: 'https://www.laifappe.com/products/compact-boot',
+    specifications: [
+      { label: 'Upper', value: 'Full Grain Leather' },
+      { label: 'Toe Cap', value: '200J Steel Toe' },
+      { label: 'Outsole', value: 'Dual-Density PU' },
+      { label: 'Lining', value: 'Breathable Mesh' },
+    ],
+    certifications: ['EN ISO 20345', 'S3 SRC', 'CE', 'ISO 9001'],
+  }
+
+  const tenItems = Array.from({ length: 10 }, (_, idx) => ({
+    ...baseItem,
+    nameEn: `Compact Safety Item ${idx + 1}`,
+    model: `LF-C${idx + 1}`,
+    sortOrder: idx,
+  }))
+
+  const compactCatalog: CatalogDTO = {
+    ...baseCatalog,
+    layoutConfig: parseLayoutConfig({
+      ...baseCatalog.layoutConfig,
+      showCover: false,
+      showIntro: false,
+      showToc: false,
+      showBackCover: false,
+    }),
+    sections: [
+      {
+        ...baseCatalog.sections[0],
+        title: 'Six Per Page',
+        showDividerPage: false,
+        layoutOverride: 'GRID_6',
+        items: tenItems,
+      },
+      {
+        ...baseCatalog.sections[0],
+        title: 'Nine Per Page',
+        showDividerPage: false,
+        layoutOverride: 'GRID_9',
+        items: tenItems,
+      },
+    ],
+  }
+
+  const rendered = renderCatalogHtml(compactCatalog)
+  // 10 items in GRID_6 -> 2 pages; 10 items in GRID_9 -> 2 pages => 4 pages total
+  assert.equal(rendered.pageCount, 4)
+  assert.match(rendered.html, /layout-grid_6/)
+  assert.match(rendered.html, /layout-grid_9/)
+  assert.equal((rendered.html.match(/<article class="card-grid6">/g) || []).length, 10)
+  assert.equal((rendered.html.match(/<article class="card-grid9">/g) || []).length, 10)
+  assert.match(rendered.html, /has-inline-banner/)
+  assert.match(rendered.html, /class="detail-link-btn compact"/)
+  assert.match(rendered.html, />DETAILS</)
+  // 4th spec ('Lining') is trimmed in both GRID_6 (max 3) and GRID_9 (max 2)
+  assert.doesNotMatch(rendered.html, /Breathable Mesh/)
+  // 4th cert ('ISO 9001') is trimmed in both GRID_6 (max 3) and GRID_9 (max 2)
+  assert.doesNotMatch(rendered.html, /ISO 9001/)
+})

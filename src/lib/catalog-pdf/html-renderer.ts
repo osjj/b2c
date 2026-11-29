@@ -38,6 +38,7 @@ interface CatalogLabels {
   moqLabel: string
   refPriceLabel: string
   viewDetailsLabel: string
+  viewDetailsShortLabel: string
   contactKicker: string
   emailLabel: string
   phoneLabel: string
@@ -66,6 +67,7 @@ function getLabels(language: CatalogLanguage): CatalogLabels {
       moqLabel: '起订量',
       refPriceLabel: '参考价',
       viewDetailsLabel: '查看详情',
+      viewDetailsShortLabel: '详情',
       contactKicker: '商务合作与询盘联系',
       emailLabel: '业务邮箱',
       phoneLabel: '联系电话',
@@ -98,6 +100,7 @@ function getLabels(language: CatalogLanguage): CatalogLabels {
     moqLabel: 'MOQ',
     refPriceLabel: 'REF. PRICE',
     viewDetailsLabel: 'VIEW DETAILS',
+    viewDetailsShortLabel: 'DETAILS',
     contactKicker: 'GLOBAL SALES & OEM INQUIRIES',
     emailLabel: 'EMAIL',
     phoneLabel: 'PHONE',
@@ -223,6 +226,8 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 function itemsPerPage(layout: CatalogPageLayout): number {
   if (layout === 'DETAIL_1') return 1
   if (layout === 'GRID_2') return 2
+  if (layout === 'GRID_6') return 6
+  if (layout === 'GRID_9') return 9
   return 4
 }
 
@@ -320,6 +325,104 @@ function renderCardGrid4(
       </div>
     </article>
   `
+}
+
+function renderCardCompactGrid(
+  item: CatalogItemInput,
+  catalog: CatalogDTO,
+  labels: CatalogLabels,
+  variant: 'grid6' | 'grid9',
+  resolvedImages?: ResolvedImageMap,
+): string {
+  const isGrid9 = variant === 'grid9'
+  const { primary, secondary } = displayItemName(item, catalog.language)
+  const firstImage = item.images[0]
+  const imgSrc = firstImage ? resolveImg(firstImage.url, firstImage.privateQuotationKey, resolvedImages) : ''
+  const layoutCfg = catalog.layoutConfig
+  const specs = item.specifications.slice(0, isGrid9 ? 2 : 3)
+  const certs = layoutCfg.showCertifications ? item.certifications.slice(0, isGrid9 ? 2 : 3) : []
+  const showPrice = (layoutCfg.showPrice || item.showPrice) && Boolean(item.priceText)
+  const detailHref = resolveProductDetailUrl(item.productUrl, catalog.backCoverConfig.website)
+  const modelCode = layoutCfg.showSku ? item.model || item.sku || '' : ''
+  const secondaryCode =
+    !isGrid9 && layoutCfg.showSku && item.model && item.sku && item.model !== item.sku ? item.sku : ''
+  const detailLabel = isGrid9 ? labels.viewDetailsShortLabel : labels.viewDetailsLabel
+
+  return `
+    <article class="card-${variant}">
+      <div class="card-${variant}-topbar">
+        <span class="card-code-badge">${modelCode ? escapeHtml(modelCode) : '&nbsp;'}</span>
+        ${secondaryCode ? `<span class="card-sku-sub">${escapeHtml(secondaryCode)}</span>` : '<span class="card-topbar-dot"></span>'}
+      </div>
+      <div class="card-${variant}-media">
+        <span class="stage-corner tl"></span>
+        <span class="stage-corner br"></span>
+        ${
+          imgSrc
+            ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(primary)}" />`
+            : `<div class="img-placeholder">${escapeHtml(labels.noImage)}</div>`
+        }
+      </div>
+      <div class="card-${variant}-body">
+        <div class="card-title-group">
+          <h3 class="card-title">${escapeHtml(primary)}</h3>
+          ${secondary ? `<p class="card-subtitle">${escapeHtml(secondary)}</p>` : ''}
+        </div>
+        ${
+          certs.length
+            ? `<div class="cert-row">${certs
+                .map((c) => `<span class="cert-badge">${escapeHtml(c)}</span>`)
+                .join('')}</div>`
+            : ''
+        }
+        ${
+          specs.length
+            ? `<dl class="spec-list-compact">${specs
+                .map(
+                  (s) =>
+                    `<div class="spec-row"><dt>${escapeHtml(s.label)}</dt><dd>${escapeHtml(s.value)}</dd></div>`,
+                )
+                .join('')}</dl>`
+            : item.summary
+              ? `<p class="card-summary">${escapeHtml(item.summary)}</p>`
+              : ''
+        }
+        <div class="card-footer-bar">
+          ${
+            layoutCfg.showMoq && item.moqText
+              ? `<span class="meta-chip"><span class="meta-label">${escapeHtml(labels.moqLabel)}</span><strong>${escapeHtml(item.moqText)}</strong></span>`
+              : `<span></span>`
+          }
+          <div class="card-footer-actions">
+            ${showPrice ? `<span class="price-chip">${escapeHtml(item.priceText)}</span>` : ''}
+            ${
+              detailHref
+                ? `<a class="detail-link-btn${isGrid9 ? ' compact' : ''}" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(detailLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
+                : ''
+            }
+          </div>
+        </div>
+      </div>
+    </article>
+  `
+}
+
+function renderCardGrid6(
+  item: CatalogItemInput,
+  catalog: CatalogDTO,
+  labels: CatalogLabels,
+  resolvedImages?: ResolvedImageMap,
+): string {
+  return renderCardCompactGrid(item, catalog, labels, 'grid6', resolvedImages)
+}
+
+function renderCardGrid9(
+  item: CatalogItemInput,
+  catalog: CatalogDTO,
+  labels: CatalogLabels,
+  resolvedImages?: ResolvedImageMap,
+): string {
+  return renderCardCompactGrid(item, catalog, labels, 'grid9', resolvedImages)
 }
 
 function renderCardGrid2(
@@ -835,16 +938,19 @@ export function renderCatalogHtml(
     const chunks = chunkArray(section.items, perPage)
 
     chunks.forEach((chunk, pageIdx) => {
+      const hasInlineBanner = pageIdx === 0 && !section.showDividerPage
       const cardsHtml = chunk
         .map((item) => {
           if (effectiveLayout === 'DETAIL_1') return renderCardDetail1(item, catalog, labels, resolved)
           if (effectiveLayout === 'GRID_2') return renderCardGrid2(item, catalog, labels, resolved)
+          if (effectiveLayout === 'GRID_6') return renderCardGrid6(item, catalog, labels, resolved)
+          if (effectiveLayout === 'GRID_9') return renderCardGrid9(item, catalog, labels, resolved)
           return renderCardGrid4(item, catalog, labels, resolved)
         })
         .join('')
 
       pages.push(`
-        <section class="catalog-page content-page product-page">
+        <section class="catalog-page content-page product-page${hasInlineBanner ? ' has-inline-banner' : ''}">
           <div class="edge-index-tab" style="top: ${30 + tabSlot * 21}mm;">
             <span>${sectionNo}</span>
           </div>
@@ -853,7 +959,7 @@ export function renderCatalogHtml(
             <span class="header-right"><span class="header-sec-pill">${sectionNo}</span>${escapeHtml(section.title)}</span>
           </header>
           ${
-            pageIdx === 0 && !section.showDividerPage
+            hasInlineBanner
               ? `<div class="section-inline-banner">
                    <div class="section-inline-no">${sectionNo}</div>
                    <div class="section-inline-copy">
@@ -1963,6 +2069,18 @@ ${embeddedFontsCss}
     gap: 4.2mm;
     min-height: 0;
   }
+  .items-stage.layout-grid_9 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2.6mm;
+    padding: 3mm 0;
+  }
+  .items-stage.layout-grid_6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 3.2mm;
+    padding: 3mm 0;
+  }
   .items-stage.layout-grid_4 {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(2, 1fr);
@@ -2253,6 +2371,284 @@ ${embeddedFontsCss}
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  /* ============================
+     GRID_6 (2x3) & GRID_9 (3x3) COMPACT CARDS
+     ============================ */
+  .card-grid6,
+  .card-grid9 {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    min-width: 0;
+    min-height: 0;
+  }
+  .card-grid6-topbar {
+    height: 5.4mm;
+    padding: 0 2.6mm;
+    background: var(--paper-alt);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5mm;
+    flex-shrink: 0;
+  }
+  .card-grid6-topbar .card-code-badge {
+    font-size: 7.3pt;
+    letter-spacing: 0.6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .card-grid6-topbar .card-sku-sub {
+    font-size: 6.5pt;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .card-grid6-media {
+    height: 29mm;
+    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2mm;
+    flex-shrink: 0;
+  }
+  .product-page.has-inline-banner .card-grid6-media {
+    height: 25.5mm;
+  }
+  .card-grid6-media .stage-corner {
+    width: 2.3mm;
+    height: 2.3mm;
+  }
+  .card-grid6-media .stage-corner.tl { top: 1.5mm; left: 1.5mm; }
+  .card-grid6-media .stage-corner.br { bottom: 1.5mm; right: 1.5mm; }
+  .card-grid6-media img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .card-grid6-body {
+    flex: 1;
+    padding: 2mm 2.8mm 1.8mm;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15mm;
+    background: var(--card-bg);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-grid6 .card-title {
+    font-size: 8.4pt;
+    line-height: 1.2;
+  }
+  .card-grid6 .card-subtitle {
+    font-size: 6.9pt;
+    margin-top: 0.35mm;
+  }
+  .card-grid6 .cert-row {
+    gap: 2.5px;
+  }
+  .card-grid6 .cert-badge {
+    font-size: 6.1pt;
+    padding: 1px 4.5px;
+    letter-spacing: 0.3px;
+  }
+  .card-grid6 .spec-list-compact {
+    gap: 0.45mm;
+    margin-top: 0.2mm;
+  }
+  .card-grid6 .spec-list-compact .spec-row {
+    font-size: 6.7pt;
+    line-height: 1.26;
+    gap: 2mm;
+    padding-bottom: 0.45mm;
+  }
+  .card-grid6 .card-summary {
+    font-size: 6.8pt;
+    line-height: 1.38;
+    -webkit-line-clamp: 2;
+  }
+  .card-grid6 .card-footer-bar {
+    padding-top: 1.3mm;
+    gap: 1.5mm;
+    font-size: 6.9pt;
+  }
+  .card-grid6 .meta-chip {
+    gap: 1mm;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .card-grid6 .meta-chip strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-grid6 .meta-label {
+    font-size: 6.3pt;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .card-grid6 .price-chip {
+    font-size: 7.6pt;
+    padding: 1px 5px;
+  }
+  .card-grid6 .detail-link-btn {
+    font-size: 6.5pt;
+    padding: 1px 5px;
+    letter-spacing: 0.4px;
+  }
+  .card-grid6 .detail-link-ico {
+    width: 8.5px;
+    height: 8.5px;
+  }
+
+  .card-grid9-topbar {
+    height: 4.8mm;
+    padding: 0 2.1mm;
+    background: var(--paper-alt);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1mm;
+    flex-shrink: 0;
+  }
+  .card-grid9-topbar .card-code-badge {
+    font-size: 6.7pt;
+    letter-spacing: 0.45px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .card-grid9-topbar .card-topbar-dot {
+    width: 3.8px;
+    height: 3.8px;
+    flex-shrink: 0;
+  }
+  .card-grid9-media {
+    height: 27mm;
+    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.8mm;
+    flex-shrink: 0;
+  }
+  .product-page.has-inline-banner .card-grid9-media {
+    height: 23.5mm;
+  }
+  .card-grid9-media .stage-corner {
+    width: 2mm;
+    height: 2mm;
+  }
+  .card-grid9-media .stage-corner.tl { top: 1.2mm; left: 1.2mm; }
+  .card-grid9-media .stage-corner.br { bottom: 1.2mm; right: 1.2mm; }
+  .card-grid9-media img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .card-grid9-body {
+    flex: 1;
+    padding: 1.7mm 2.1mm 1.5mm;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95mm;
+    background: var(--card-bg);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-grid9 .card-title {
+    font-size: 7.7pt;
+    line-height: 1.18;
+  }
+  .card-grid9 .card-subtitle {
+    font-size: 6.4pt;
+    margin-top: 0.25mm;
+  }
+  .card-grid9 .cert-row {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    gap: 2px;
+  }
+  .card-grid9 .cert-badge {
+    font-size: 5.7pt;
+    padding: 0.8px 3.6px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-grid9 .spec-list-compact {
+    gap: 0.4mm;
+    margin-top: 0.15mm;
+  }
+  .card-grid9 .spec-list-compact .spec-row {
+    font-size: 6.2pt;
+    line-height: 1.22;
+    gap: 1.4mm;
+    padding-bottom: 0.4mm;
+  }
+  .card-grid9 .spec-list-compact dt {
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-grid9 .card-summary {
+    font-size: 6.3pt;
+    line-height: 1.32;
+    -webkit-line-clamp: 2;
+  }
+  .card-grid9 .card-footer-bar {
+    padding-top: 1.1mm;
+    gap: 1mm;
+    font-size: 6.2pt;
+  }
+  .card-grid9 .meta-chip {
+    gap: 0.8mm;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .card-grid9 .meta-chip strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-grid9 .meta-label {
+    font-size: 5.8pt;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .card-grid9 .card-footer-actions {
+    gap: 1mm;
+  }
+  .card-grid9 .price-chip {
+    font-size: 6.8pt;
+    padding: 0.8px 4px;
+  }
+  .detail-link-btn.compact {
+    gap: 0.6mm;
+    padding: 0.8px 4px;
+    font-size: 5.9pt;
+    letter-spacing: 0.3px;
+  }
+  .detail-link-btn.compact .detail-link-ico {
+    width: 7.5px;
+    height: 7.5px;
   }
 
   /* ============================
@@ -2746,6 +3142,8 @@ ${embeddedFontsCss}
   body.theme-editorial_orange .page-header {
     border-bottom-width: 2px;
   }
+  body.theme-editorial_orange .card-grid9,
+  body.theme-editorial_orange .card-grid6,
   body.theme-editorial_orange .card-grid4,
   body.theme-editorial_orange .card-grid2,
   body.theme-editorial_orange .card-detail1 {

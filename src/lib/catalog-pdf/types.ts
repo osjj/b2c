@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const catalogQualityPresetSchema = z.enum(['standard', 'print'])
 export type CatalogQualityPreset = z.infer<typeof catalogQualityPresetSchema>
 
-export const catalogPageLayoutSchema = z.enum(['GRID_4', 'GRID_2', 'DETAIL_1'])
+export const catalogPageLayoutSchema = z.enum(['GRID_9', 'GRID_6', 'GRID_4', 'GRID_2', 'DETAIL_1'])
 export type CatalogPageLayout = z.infer<typeof catalogPageLayoutSchema>
 
 export const catalogLanguageSchema = z.enum(['ENGLISH', 'CHINESE', 'BILINGUAL'])

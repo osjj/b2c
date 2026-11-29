@@ -588,6 +588,8 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     >
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="GRID_9">9 品/页 (3×3 高密度画册)</SelectItem>
+                        <SelectItem value="GRID_6">6 品/页 (2×3 紧凑画册)</SelectItem>
                         <SelectItem value="GRID_4">4 品/页 (2×2 工业画册)</SelectItem>
                         <SelectItem value="GRID_2">2 品/页 (重点参数卡)</SelectItem>
                         <SelectItem value="DETAIL_1">1 品/页 (单品规格书)</SelectItem>
@@ -1122,6 +1124,8 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="INHERIT">跟随全局默认 ({catalog.defaultLayout})</SelectItem>
+                        <SelectItem value="GRID_9">9 品/页 (3×3 高密度)</SelectItem>
+                        <SelectItem value="GRID_6">6 品/页 (2×3 紧凑网格)</SelectItem>
                         <SelectItem value="GRID_4">4 品/页 (2×2 网格)</SelectItem>
                         <SelectItem value="GRID_2">2 品/页 (重点参数卡)</SelectItem>
                         <SelectItem value="DETAIL_1">1 品/页 (单品规格书)</SelectItem>

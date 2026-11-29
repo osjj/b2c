@@ -1221,6 +1221,8 @@ enum CatalogStatus {
 }
 
 enum CatalogPageLayout {
+  GRID_9
+  GRID_6
   GRID_4
   GRID_2
   DETAIL_1

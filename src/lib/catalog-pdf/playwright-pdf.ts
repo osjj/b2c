@@ -122,10 +122,17 @@ async function resolveAllCatalogImages(
     if (section.showDividerPage && section.bannerImage) {
       enqueue(section.bannerImage, undefined, 'banner')
     }
+    const effectiveLayout = section.layoutOverride || catalog.defaultLayout
     const role: PdfImageRole =
-      (section.layoutOverride || catalog.defaultLayout) === 'DETAIL_1' ? 'detail' : 'card'
+      effectiveLayout === 'DETAIL_1'
+        ? 'detail'
+        : effectiveLayout === 'GRID_6' || effectiveLayout === 'GRID_9'
+          ? 'compact'
+          : 'card'
+    const maxImagesPerItem =
+      effectiveLayout === 'DETAIL_1' ? 4 : effectiveLayout === 'GRID_2' ? 3 : 1
     for (const item of section.items) {
-      for (const img of item.images) {
+      for (const img of item.images.slice(0, maxImagesPerItem)) {
         enqueue(img.url, img.privateQuotationKey, role)
       }
     }
@@ -186,7 +193,7 @@ export async function generateCatalogPdfBuffer(
     const context = await browser.newContext({ viewport: { width: 794, height: 1123 } })
     try {
       const page = await context.newPage()
-      await page.setContent(html, { waitUntil: 'load', timeout: 30_000 })
+      await page.setContent(html, { waitUntil: 'load', timeout: 90_000 })
       const rawPdf = await page.pdf({
         format: 'A4',
         printBackground: true,
