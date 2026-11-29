@@ -126,7 +126,7 @@ async function resolveAllCatalogImages(
     const role: PdfImageRole =
       effectiveLayout === 'DETAIL_1'
         ? 'detail'
-        : effectiveLayout === 'GRID_6' || effectiveLayout === 'GRID_9'
+        : effectiveLayout === 'GRID_6' || effectiveLayout === 'GRID_9' || effectiveLayout === 'GRID_12'
           ? 'compact'
           : 'card'
     const maxImagesPerItem =

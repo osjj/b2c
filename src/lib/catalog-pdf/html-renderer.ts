@@ -228,6 +228,7 @@ function itemsPerPage(layout: CatalogPageLayout): number {
   if (layout === 'GRID_2') return 2
   if (layout === 'GRID_6') return 6
   if (layout === 'GRID_9') return 9
+  if (layout === 'GRID_12') return 12
   return 4
 }
 
@@ -331,22 +332,22 @@ function renderCardCompactGrid(
   item: CatalogItemInput,
   catalog: CatalogDTO,
   labels: CatalogLabels,
-  variant: 'grid6' | 'grid9',
+  variant: 'grid6' | 'grid9' | 'grid12',
   resolvedImages?: ResolvedImageMap,
 ): string {
-  const isGrid9 = variant === 'grid9'
+  const isThreeCol = variant === 'grid9' || variant === 'grid12'
   const { primary, secondary } = displayItemName(item, catalog.language)
   const firstImage = item.images[0]
   const imgSrc = firstImage ? resolveImg(firstImage.url, firstImage.privateQuotationKey, resolvedImages) : ''
   const layoutCfg = catalog.layoutConfig
-  const specs = item.specifications.slice(0, isGrid9 ? 2 : 3)
-  const certs = layoutCfg.showCertifications ? item.certifications.slice(0, isGrid9 ? 2 : 3) : []
+  const specs = item.specifications.slice(0, isThreeCol ? 2 : 3)
+  const certs = layoutCfg.showCertifications ? item.certifications.slice(0, isThreeCol ? 2 : 3) : []
   const showPrice = (layoutCfg.showPrice || item.showPrice) && Boolean(item.priceText)
   const detailHref = resolveProductDetailUrl(item.productUrl, catalog.backCoverConfig.website)
   const modelCode = layoutCfg.showSku ? item.model || item.sku || '' : ''
   const secondaryCode =
-    !isGrid9 && layoutCfg.showSku && item.model && item.sku && item.model !== item.sku ? item.sku : ''
-  const detailLabel = isGrid9 ? labels.viewDetailsShortLabel : labels.viewDetailsLabel
+    !isThreeCol && layoutCfg.showSku && item.model && item.sku && item.model !== item.sku ? item.sku : ''
+  const detailLabel = isThreeCol ? labels.viewDetailsShortLabel : labels.viewDetailsLabel
 
   return `
     <article class="card-${variant}">
@@ -397,7 +398,7 @@ function renderCardCompactGrid(
             ${showPrice ? `<span class="price-chip">${escapeHtml(item.priceText)}</span>` : ''}
             ${
               detailHref
-                ? `<a class="detail-link-btn${isGrid9 ? ' compact' : ''}" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(detailLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
+                ? `<a class="detail-link-btn${isThreeCol ? ' compact' : ''}" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(detailLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
                 : ''
             }
           </div>
@@ -423,6 +424,15 @@ function renderCardGrid9(
   resolvedImages?: ResolvedImageMap,
 ): string {
   return renderCardCompactGrid(item, catalog, labels, 'grid9', resolvedImages)
+}
+
+function renderCardGrid12(
+  item: CatalogItemInput,
+  catalog: CatalogDTO,
+  labels: CatalogLabels,
+  resolvedImages?: ResolvedImageMap,
+): string {
+  return renderCardCompactGrid(item, catalog, labels, 'grid12', resolvedImages)
 }
 
 function renderCardGrid2(
@@ -945,6 +955,7 @@ export function renderCatalogHtml(
           if (effectiveLayout === 'GRID_2') return renderCardGrid2(item, catalog, labels, resolved)
           if (effectiveLayout === 'GRID_6') return renderCardGrid6(item, catalog, labels, resolved)
           if (effectiveLayout === 'GRID_9') return renderCardGrid9(item, catalog, labels, resolved)
+          if (effectiveLayout === 'GRID_12') return renderCardGrid12(item, catalog, labels, resolved)
           return renderCardGrid4(item, catalog, labels, resolved)
         })
         .join('')
@@ -2069,6 +2080,12 @@ ${embeddedFontsCss}
     gap: 4.2mm;
     min-height: 0;
   }
+  .items-stage.layout-grid_12 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 2.2mm;
+    padding: 2.4mm 0;
+  }
   .items-stage.layout-grid_9 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(0, 1fr));
@@ -2374,10 +2391,11 @@ ${embeddedFontsCss}
   }
 
   /* ============================
-     GRID_6 (2x3) & GRID_9 (3x3) COMPACT CARDS
+     GRID_6 (2x3), GRID_9 (3x3) & GRID_12 (3x4) COMPACT CARDS
      ============================ */
   .card-grid6,
-  .card-grid9 {
+  .card-grid9,
+  .card-grid12 {
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
     overflow: hidden;
@@ -2649,6 +2667,145 @@ ${embeddedFontsCss}
   .detail-link-btn.compact .detail-link-ico {
     width: 7.5px;
     height: 7.5px;
+  }
+
+  .card-grid12-topbar {
+    height: 4.2mm;
+    padding: 0 1.8mm;
+    background: var(--paper-alt);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1mm;
+    flex-shrink: 0;
+  }
+  .card-grid12-topbar .card-code-badge {
+    font-size: 6.2pt;
+    letter-spacing: 0.35px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .card-grid12-topbar .card-topbar-dot {
+    width: 3.2px;
+    height: 3.2px;
+    flex-shrink: 0;
+  }
+  .card-grid12-media {
+    height: 20.5mm;
+    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.4mm;
+    flex-shrink: 0;
+  }
+  .product-page.has-inline-banner .card-grid12-media {
+    height: 17.5mm;
+  }
+  .card-grid12-media .stage-corner {
+    width: 1.6mm;
+    height: 1.6mm;
+  }
+  .card-grid12-media .stage-corner.tl { top: 1mm; left: 1mm; }
+  .card-grid12-media .stage-corner.br { bottom: 1mm; right: 1mm; }
+  .card-grid12-media img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .card-grid12-body {
+    flex: 1;
+    padding: 1.25mm 1.8mm 1.15mm;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65mm;
+    background: var(--card-bg);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-grid12 .card-title {
+    font-size: 6.9pt;
+    line-height: 1.16;
+  }
+  .card-grid12 .card-subtitle {
+    font-size: 5.8pt;
+    margin-top: 0.2mm;
+  }
+  .card-grid12 .cert-row {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    gap: 1.5px;
+  }
+  .card-grid12 .cert-badge {
+    font-size: 5.2pt;
+    padding: 0.5px 3px;
+    letter-spacing: 0.15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-grid12 .spec-list-compact {
+    gap: 0.3mm;
+    margin-top: 0.1mm;
+  }
+  .card-grid12 .spec-list-compact .spec-row {
+    font-size: 5.7pt;
+    line-height: 1.18;
+    gap: 1.2mm;
+    padding-bottom: 0.28mm;
+  }
+  .card-grid12 .spec-list-compact dt {
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-grid12 .card-summary {
+    font-size: 5.7pt;
+    line-height: 1.26;
+    -webkit-line-clamp: 2;
+  }
+  .card-grid12 .card-footer-bar {
+    padding-top: 0.8mm;
+    gap: 0.8mm;
+    font-size: 5.7pt;
+  }
+  .card-grid12 .meta-chip {
+    gap: 0.6mm;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .card-grid12 .meta-chip strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-grid12 .meta-label {
+    font-size: 5.3pt;
+    letter-spacing: 0.2px;
+    flex-shrink: 0;
+  }
+  .card-grid12 .card-footer-actions {
+    gap: 0.8mm;
+  }
+  .card-grid12 .price-chip {
+    font-size: 6.2pt;
+    padding: 0.6px 3.4px;
+  }
+  .card-grid12 .detail-link-btn.compact {
+    gap: 0.5mm;
+    padding: 0.6px 3.4px;
+    font-size: 5.4pt;
+    letter-spacing: 0.2px;
+  }
+  .card-grid12 .detail-link-btn.compact .detail-link-ico {
+    width: 6.8px;
+    height: 6.8px;
   }
 
   /* ============================
@@ -3142,6 +3299,7 @@ ${embeddedFontsCss}
   body.theme-editorial_orange .page-header {
     border-bottom-width: 2px;
   }
+  body.theme-editorial_orange .card-grid12,
   body.theme-editorial_orange .card-grid9,
   body.theme-editorial_orange .card-grid6,
   body.theme-editorial_orange .card-grid4,

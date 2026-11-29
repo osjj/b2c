@@ -65,6 +65,15 @@ type ActivePanel =
   | { type: 'files' }
   | { type: 'section'; index: number }
 
+const LAYOUT_SHORT_LABELS: Record<CatalogPageLayout, string> = {
+  GRID_12: '12品',
+  GRID_9: '9品',
+  GRID_6: '6品',
+  GRID_4: '4品',
+  GRID_2: '2品',
+  DETAIL_1: '1品',
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -458,6 +467,18 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                       <span className="mr-1.5 opacity-70">{String(idx + 1).padStart(2, '0')}</span>
                       {section.title} ({section.items.length})
                     </button>
+                    {section.layoutOverride && (
+                      <span
+                        className={`shrink-0 rounded px-1 py-0.5 text-[10px] font-medium leading-none ${
+                          active
+                            ? 'bg-primary-foreground/20 text-primary-foreground'
+                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                        }`}
+                        title={`该章节单独锁定为 ${LAYOUT_SHORT_LABELS[section.layoutOverride]}，不跟随全局默认版式`}
+                      >
+                        {LAYOUT_SHORT_LABELS[section.layoutOverride]}
+                      </span>
+                    )}
                     <button
                       type="button"
                       className="p-0.5 opacity-70 hover:opacity-100"
@@ -582,12 +603,23 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     <Label>默认产品页版式</Label>
                     <Select
                       value={catalog.defaultLayout}
-                      onValueChange={(v) =>
-                        setCatalog({ ...catalog, defaultLayout: v as CatalogPageLayout })
-                      }
+                      onValueChange={(v) => {
+                        const nextLayout = v as CatalogPageLayout
+                        const prevLayout = catalog.defaultLayout
+                        setCatalog((prev) => ({
+                          ...prev,
+                          defaultLayout: nextLayout,
+                          sections: prev.sections.map((section) =>
+                            section.layoutOverride === prevLayout
+                              ? { ...section, layoutOverride: null }
+                              : section,
+                          ),
+                        }))
+                      }}
                     >
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="GRID_12">12 品/页 (3×4 极密画册)</SelectItem>
                         <SelectItem value="GRID_9">9 品/页 (3×3 高密度画册)</SelectItem>
                         <SelectItem value="GRID_6">6 品/页 (2×3 紧凑画册)</SelectItem>
                         <SelectItem value="GRID_4">4 品/页 (2×2 工业画册)</SelectItem>
@@ -595,6 +627,34 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                         <SelectItem value="DETAIL_1">1 品/页 (单品规格书)</SelectItem>
                       </SelectContent>
                     </Select>
+                    {(() => {
+                      const overriddenCount = catalog.sections.filter((s) => Boolean(s.layoutOverride)).length
+                      if (overriddenCount === 0) return null
+                      return (
+                        <div className="flex items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                          <span>
+                            有 {overriddenCount} 个章节单独锁定了版式，不会跟随全局切换
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-6 shrink-0 border-amber-300 bg-white px-2 text-[11px] text-amber-900 hover:bg-amber-100 dark:bg-transparent dark:text-amber-100"
+                            onClick={() => {
+                              setCatalog((prev) => ({
+                                ...prev,
+                                sections: prev.sections.map((s) => ({ ...s, layoutOverride: null })),
+                              }))
+                              toast.success(
+                                `已将全部 ${catalog.sections.length} 个章节统一为「${LAYOUT_SHORT_LABELS[catalog.defaultLayout]}/页」，请点击保存生效`,
+                              )
+                            }}
+                          >
+                            全部统一为此版式
+                          </Button>
+                        </div>
+                      )
+                    })()}
                   </div>
                   <div className="space-y-1.5">
                     <Label>品牌主色 (HEX)</Label>
@@ -1123,7 +1183,10 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     >
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="INHERIT">跟随全局默认 ({catalog.defaultLayout})</SelectItem>
+                        <SelectItem value="INHERIT">
+                          跟随全局默认 ({LAYOUT_SHORT_LABELS[catalog.defaultLayout]}/页)
+                        </SelectItem>
+                        <SelectItem value="GRID_12">12 品/页 (3×4 极密画册)</SelectItem>
                         <SelectItem value="GRID_9">9 品/页 (3×3 高密度)</SelectItem>
                         <SelectItem value="GRID_6">6 品/页 (2×3 紧凑网格)</SelectItem>
                         <SelectItem value="GRID_4">4 品/页 (2×2 网格)</SelectItem>

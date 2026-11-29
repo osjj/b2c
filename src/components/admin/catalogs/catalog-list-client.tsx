@@ -497,6 +497,7 @@ export function CatalogListClient({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="GRID_12">12 品/页 (3×4 极密画册)</SelectItem>
                     <SelectItem value="GRID_9">9 品/页 (3×3 高密度画册)</SelectItem>
                     <SelectItem value="GRID_6">6 品/页 (2×3 紧凑画册)</SelectItem>
                     <SelectItem value="GRID_4">4 品/页 (工业画册主力)</SelectItem>

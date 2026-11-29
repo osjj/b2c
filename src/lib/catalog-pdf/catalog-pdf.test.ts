@@ -288,7 +288,7 @@ test('product detail button renders only when productUrl is configured and valid
   assert.match(renderedZh.html, /查看详情/)
 })
 
-test('GRID_6 and GRID_9 compact layouts paginate densely and trim card specs/certifications', () => {
+test('GRID_6, GRID_9, and GRID_12 compact layouts paginate densely and trim card specs/certifications', () => {
   const baseCatalog = buildSampleCatalog('')
   const baseItem = {
     ...baseCatalog.sections[0].items[0],
@@ -306,6 +306,13 @@ test('GRID_6 and GRID_9 compact layouts paginate densely and trim card specs/cer
     ...baseItem,
     nameEn: `Compact Safety Item ${idx + 1}`,
     model: `LF-C${idx + 1}`,
+    sortOrder: idx,
+  }))
+
+  const thirteenItems = Array.from({ length: 13 }, (_, idx) => ({
+    ...baseItem,
+    nameEn: `Ultra Compact Item ${idx + 1}`,
+    model: `LF-U${idx + 1}`,
     sortOrder: idx,
   }))
 
@@ -333,21 +340,30 @@ test('GRID_6 and GRID_9 compact layouts paginate densely and trim card specs/cer
         layoutOverride: 'GRID_9',
         items: tenItems,
       },
+      {
+        ...baseCatalog.sections[0],
+        title: 'Twelve Per Page',
+        showDividerPage: false,
+        layoutOverride: 'GRID_12',
+        items: thirteenItems,
+      },
     ],
   }
 
   const rendered = renderCatalogHtml(compactCatalog)
-  // 10 items in GRID_6 -> 2 pages; 10 items in GRID_9 -> 2 pages => 4 pages total
-  assert.equal(rendered.pageCount, 4)
+  // 10 items in GRID_6 -> 2 pages; 10 items in GRID_9 -> 2 pages; 13 items in GRID_12 -> 2 pages => 6 pages total
+  assert.equal(rendered.pageCount, 6)
   assert.match(rendered.html, /layout-grid_6/)
   assert.match(rendered.html, /layout-grid_9/)
+  assert.match(rendered.html, /layout-grid_12/)
   assert.equal((rendered.html.match(/<article class="card-grid6">/g) || []).length, 10)
   assert.equal((rendered.html.match(/<article class="card-grid9">/g) || []).length, 10)
+  assert.equal((rendered.html.match(/<article class="card-grid12">/g) || []).length, 13)
   assert.match(rendered.html, /has-inline-banner/)
   assert.match(rendered.html, /class="detail-link-btn compact"/)
   assert.match(rendered.html, />DETAILS</)
-  // 4th spec ('Lining') is trimmed in both GRID_6 (max 3) and GRID_9 (max 2)
+  // 4th spec ('Lining') is trimmed in GRID_6 (max 3), GRID_9 (max 2), and GRID_12 (max 2)
   assert.doesNotMatch(rendered.html, /Breathable Mesh/)
-  // 4th cert ('ISO 9001') is trimmed in both GRID_6 (max 3) and GRID_9 (max 2)
+  // 4th cert ('ISO 9001') is trimmed in GRID_6 (max 3), GRID_9 (max 2), and GRID_12 (max 2)
   assert.doesNotMatch(rendered.html, /ISO 9001/)
 })
