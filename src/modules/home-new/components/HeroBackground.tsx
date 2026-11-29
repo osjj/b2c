@@ -4,6 +4,7 @@ import Image from "next/image"
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react"
 import styles from "./home-new.module.css"
 import industrial from "./industrial-home.module.css"
+import motionStyles from "./home-motion.module.css"
 
 type HeroBackgroundProps = {
   images: string[]
@@ -19,11 +20,14 @@ export function HeroBackground(props: HeroBackgroundProps) {
 
 function HeroSlides({ images, firstSlide }: HeroBackgroundProps) {
   const [activeIndex, setActiveIndex] = useState(0)
+  const [prevIndex, setPrevIndex] = useState<number | null>(null)
+  const [shutterTick, setShutterTick] = useState(0)
   const [mountedIndexes, setMountedIndexes] = useState([0])
   const [unavailableIndexes, setUnavailableIndexes] = useState<number[]>([])
   const [useFirstSlideFallback, setUseFirstSlideFallback] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
+  const edgeRef = useRef<HTMLSpanElement>(null)
   const readyIndexes = useRef(new Set<number>())
   const failedIndexes = useRef(new Set<number>())
   const onImageSettled = useRef<(index: number) => void>(() => {})
@@ -97,7 +101,12 @@ function HeroSlides({ images, firstSlide }: HeroBackgroundProps) {
     }
 
     function showSlide(index: number) {
+      const previous = currentIndex
       currentIndex = index
+      if (previous !== index) {
+        setPrevIndex(previous)
+        setShutterTick((tick) => tick + 1)
+      }
       setActiveIndex(index)
       scheduleCycle()
     }
@@ -180,12 +189,59 @@ function HeroSlides({ images, firstSlide }: HeroBackgroundProps) {
     }
   }, [images.length])
 
+  useEffect(() => {
+    if (shutterTick === 0) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+
+    const container = containerRef.current
+    if (!container) return
+
+    const slideEl = container.querySelector<HTMLElement>(`[data-slide-index="${activeIndex}"]`)
+    const edgeEl = edgeRef.current
+    const timing: KeyframeAnimationOptions = {
+      duration: 920,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      fill: "both",
+    }
+
+    const slideAnim = slideEl?.animate?.(
+      [
+        { clipPath: "polygon(0 0, 0 0, -32% 100%, -32% 100%)" },
+        { clipPath: "polygon(0 0, 132% 0, 100% 100%, -32% 100%)" },
+      ],
+      timing,
+    )
+
+    const edgeAnim = edgeEl?.animate?.(
+      [
+        { transform: "translateX(-118%)" },
+        { transform: "translateX(36%)" },
+      ],
+      timing,
+    )
+
+    return () => {
+      slideAnim?.cancel()
+      edgeAnim?.cancel()
+    }
+  }, [activeIndex, shutterTick])
+
   return (
     <>
       <div ref={containerRef} className={styles.heroMedia} aria-hidden="true">
         {images.map((image, index) => {
           if (!mountedIndexes.includes(index)) return null
-          const className = `${styles.heroSlide} ${index === activeIndex ? styles.heroSlideActive : ""}`
+          const isCurrent = index === activeIndex
+          const isPrev = index === prevIndex && !isCurrent
+          const className = [
+            styles.heroSlide,
+            isCurrent ? styles.heroSlideActive : "",
+            isCurrent ? motionStyles.heroSlideCurrent : "",
+            isCurrent ? motionStyles.heroSlideKenBurns : "",
+            isPrev ? motionStyles.heroSlidePrev : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
 
           if (index === 0 && !useFirstSlideFallback) {
             return (
@@ -224,6 +280,7 @@ function HeroSlides({ images, firstSlide }: HeroBackgroundProps) {
             />
           )
         })}
+        <span ref={edgeRef} className={motionStyles.heroShutterEdge} aria-hidden="true" />
         <div className={styles.heroOverlay} />
         <div className={styles.heroOverlay2} />
       </div>

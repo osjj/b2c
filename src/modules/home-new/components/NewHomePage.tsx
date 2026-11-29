@@ -3,7 +3,7 @@ import Link from "next/link"
 import { getCategories } from "@/actions/categories"
 import { ViewportImage } from "@/components/ui/viewport-image"
 import { buildCategoryPagePath } from "@/lib/category-pagination"
-import { Suspense, type ReactNode } from "react"
+import { Suspense, type CSSProperties, type ReactNode } from "react"
 import { ArrowDown, CheckCircle2, Clock3, Globe, Mail, MapPin, Monitor, MoveRight, Phone, Shield } from "lucide-react"
 import { getHomeFeaturedProducts, getHomeSolutions } from "../lib/home-data"
 import { formatUsageSceneLabel, USAGE_SCENES, type UsageScene } from "@/types/solution"
@@ -12,6 +12,7 @@ import { BackToTop } from "./BackToTop"
 import { DeferredBackgroundSection } from "./DeferredBackgroundSection"
 import { FactoryTourDialog } from "./FactoryTourDialog"
 import { HeroBackground } from "./HeroBackground"
+import { HomeMotion } from "./HomeMotion"
 import { StorefrontNav } from "./StorefrontNav"
 import { QuoteDrawer, QuoteRequestForm } from "./QuoteRequestForm"
 import { SectionHeader } from "./SectionHeader"
@@ -21,6 +22,7 @@ import industrial from "./industrial-home.module.css"
 import manufacturing from "./home-manufacturing.module.css"
 import footer from "./storefront-footer.module.css"
 import quality from "./home-quality.module.css"
+import motionStyles from "./home-motion.module.css"
 
 type FeaturedProductsData = NonNullable<Awaited<ReturnType<typeof getHomeFeaturedProducts>>>
 type FeaturedProduct = FeaturedProductsData["products"][number]
@@ -82,14 +84,22 @@ export function NewHomePage() {
       <NewHomeTopBar />
       <StorefrontNav categoryData={categoryData} />
       <main className={industrial.home}>
+        <HomeMotion />
         <HeroSection />
         <div className={industrial.container}>
-          <ul className={industrial.capabilities} aria-label="PPE sourcing capabilities">
-            <li>Product sourcing</li>
-            <li>OEM &amp; branding</li>
-            <li>Quality documentation</li>
-            <li>Export coordination</li>
-          </ul>
+          <div className={motionStyles.hazardTapeWrap} data-motion-tape-wrap="true">
+            <div className={motionStyles.hazardTape} aria-hidden="true" />
+            <ul
+              className={`${industrial.capabilities} ${motionStyles.capabilitiesStriped}`}
+              aria-label="PPE sourcing capabilities"
+            >
+              <li>Product sourcing</li>
+              <li>OEM &amp; branding</li>
+              <li>Quality documentation</li>
+              <li>Export coordination</li>
+            </ul>
+            <div className={`${motionStyles.hazardTape} ${motionStyles.hazardTapeReverse}`} aria-hidden="true" />
+          </div>
         </div>
         <CategorySection categoryData={categoryData} />
         <FactoryProcurementSection />
@@ -166,24 +176,34 @@ function HeroSection() {
 
   return (
     <section className={industrial.hero} aria-labelledby="home-title">
-      <div className={industrial.heroPhoto}>
+      <div className={`${industrial.heroPhoto} ${motionStyles.heroPhotoMotion}`}>
         <HeroBackground images={heroImages} firstSlide={firstSlide} />
       </div>
       <div className={`${industrial.container} ${industrial.heroInner}`}>
         <div className={industrial.heroCopy}>
-          <span className={industrial.heroMark} aria-hidden="true">
+          <span className={`${industrial.heroMark} ${motionStyles.heroMarkMotion}`} aria-hidden="true">
             <span /><span /><span />
           </span>
-          <h1 id="home-title">PPE Built{" "}<br />for Work</h1>
-          <p>PPE manufacturer and OEM/ODM supplier for industrial buyers sourcing safety equipment in bulk.</p>
-          <div className={industrial.heroActions}>
-            <Link className={`${industrial.action} ${industrial.actionSolid}`} href="/products">
+          <h1 id="home-title">
+            <span className={motionStyles.heroLine}>
+              <span className={motionStyles.heroLineText}>PPE Built</span>
+            </span>{" "}
+            <br />
+            <span className={`${motionStyles.heroLine} ${motionStyles.heroLineSecond}`}>
+              <span className={motionStyles.heroLineText}>for Work</span>
+            </span>
+          </h1>
+          <p className={motionStyles.heroSubMotion}>
+            PPE manufacturer and OEM/ODM supplier for industrial buyers sourcing safety equipment in bulk.
+          </p>
+          <div className={`${industrial.heroActions} ${motionStyles.heroActionsMotion}`}>
+            <Link className={`${industrial.action} ${industrial.actionSolid} ${motionStyles.actionSheen}`} href="/products">
               Browse Products <MoveRight aria-hidden="true" size={18} />
             </Link>
             <QuoteDrawer
               source="Hero Get Instant Quote"
               trigger={
-                <button className={industrial.action} type="button">
+                <button className={`${industrial.action} ${motionStyles.actionSheen}`} type="button">
                   Request Quote <MoveRight aria-hidden="true" size={18} />
                 </button>
               }
@@ -198,8 +218,8 @@ function HeroSection() {
 function HomeBuyerProof() {
   return (
     <section className={`${industrial.container} ${manufacturing.section}`} aria-labelledby="home-buyer-proof">
-      <header className={manufacturing.heading}>
-        <p className={manufacturing.kicker}>Trusted by 500+ buyers across 50+ countries</p>
+      <header className={`${manufacturing.heading} ${motionStyles.headingReveal}`} data-motion-reveal="true">
+        <p className={`${manufacturing.kicker} ${motionStyles.kickerBar}`}>Trusted by 500+ buyers across 50+ countries</p>
         <h2 id="home-buyer-proof">Professional PPE Manufacturing Solutions</h2>
       </header>
       <div className={manufacturing.buyerBody}>
@@ -241,17 +261,23 @@ function HomeBuyerProof() {
         </div>
         <QuoteRequestForm className={`${industrial.buyerForm} ${manufacturing.form}`} compact source="Hero FAST RFQ" />
       </div>
-      <dl className={manufacturing.metrics}>
+      <dl className={`${manufacturing.metrics} ${motionStyles.gaugeMetrics}`} data-motion-reveal="true">
         {[
-          { value: "20+", unit: "yr", label: "Years Experience" },
-          { value: "50+", label: "Export Countries" },
-          { value: "1M+", label: "Units / Year" },
-          { value: "100+", label: "Skilled Workers" },
-          { value: "24", unit: "h", label: "Quote Response" },
-        ].map(({ value, unit, label }) => (
+          { value: "20+", unit: "yr", label: "Years Experience", gauge: 0.82 },
+          { value: "50+", label: "Export Countries", gauge: 0.74 },
+          { value: "1M+", label: "Units / Year", gauge: 0.96 },
+          { value: "100+", label: "Skilled Workers", gauge: 0.68 },
+          { value: "24", unit: "h", label: "Quote Response", gauge: 1 },
+        ].map(({ value, unit, label, gauge }) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}{unit ? <span>{unit}</span> : null}</dd>
+            <span className={motionStyles.gaugeTrack} aria-hidden="true">
+              <span
+                className={motionStyles.gaugeFill}
+                style={{ "--gauge-value": gauge } as CSSProperties}
+              />
+            </span>
           </div>
         ))}
       </dl>
@@ -295,7 +321,7 @@ function ProtectionCard({ category, activeSubcategories }: {
   ].slice(0, 3)
 
   return (
-    <article className={industrial.category}>
+    <article className={`${industrial.category} ${motionStyles.hazardCard}`}>
       <div className={industrial.categoryImage}>
         <Image src={`${CATEGORY_CARD_ASSETS}/${category.slug}.webp`} alt="" fill loading="lazy" unoptimized />
       </div>
@@ -341,7 +367,7 @@ async function CategorySection({ categoryData }: { categoryData: ReturnType<type
               activeSubcategories={roots.get(category.slug)?.children ?? []}
             />
           ))}
-          <Link className={industrial.category} href="/about#oem-odm">
+          <Link className={`${industrial.category} ${motionStyles.hazardCard}`} href="/about#oem-odm">
             <div className={`${industrial.categoryImage} ${industrial.categoryShowroom}`}>
               <Image
                 src={`${CATEGORY_CARD_ASSETS}/oem-odm.webp`}
@@ -377,8 +403,8 @@ function FactoryProcurementSection() {
   return (
     <section className={`${industrial.container} ${industrial.editorialSection}`} aria-labelledby="home-factory-procurement">
       <div className={industrial.procurementLead}>
-        <div className={industrial.editorialHeading}>
-          <p className={industrial.editorialLabel}>Supplier overview</p>
+        <div className={`${industrial.editorialHeading} ${motionStyles.headingReveal}`} data-motion-reveal="true">
+          <p className={`${industrial.editorialLabel} ${motionStyles.kickerBar}`}>Supplier overview</p>
           <h2 id="home-factory-procurement">Factory &amp; Procurement</h2>
           <p className={industrial.procurementIntro}>
             Explore our production facilities, compliance documents, OEM services, and completed sourcing projects.
@@ -423,7 +449,7 @@ function WhyUsSection() {
 
   return (
     <section className={`${industrial.container} ${manufacturing.section}`} aria-labelledby="home-manufacturing-advantages">
-      <header className={manufacturing.heading}>
+      <header className={`${manufacturing.heading} ${motionStyles.headingReveal}`} data-motion-reveal="true">
         <p className={manufacturing.kicker}>{"\u2014"} Why global buyers work with us</p>
         <h2 id="home-manufacturing-advantages">Direct from factory. <em>Built for procurement.</em></h2>
       </header>
@@ -466,7 +492,7 @@ function FeaturedProductsSection({ data }: { data: FeaturedProductsData | null }
   return (
     <DeferredBackgroundSection className={`${editorial.section} ${editorial.productSection}`}>
       <div className={industrial.container}>
-        <header className={editorial.header}>
+        <header className={`${editorial.header} ${motionStyles.headingReveal}`} data-motion-reveal="true">
           <div>
             <p className={editorial.eyebrow}>{"\u2014"} {data.collection.name}</p>
             <h2>Best-selling SKUs <em>shipping</em> this quarter.</h2>
@@ -477,7 +503,7 @@ function FeaturedProductsSection({ data }: { data: FeaturedProductsData | null }
         </header>
         <div className={editorial.productSheets}>
           {data.products.map((product, index) => (
-            <Link className={editorial.productSheet} href={`/products/${product.slug}`} key={product.id}>
+            <Link className={`${editorial.productSheet} ${motionStyles.hazardCard}`} href={`/products/${product.slug}`} key={product.id}>
               <div className={editorial.productVisual}>
                 <span className={editorial.productTag}>{getProductTag(product, index)}</span>
                 <div className={editorial.productPhoto}>
@@ -499,7 +525,7 @@ function FeaturedProductsSection({ data }: { data: FeaturedProductsData | null }
               </div>
             </Link>
           ))}
-          <Link className={editorial.productSheet} href="/products">
+          <Link className={`${editorial.productSheet} ${motionStyles.hazardCard}`} href="/products">
             <div className={editorial.catalogStamp}>
               <strong>ALL</strong>
               <span>PRODUCTS</span>
@@ -523,16 +549,23 @@ function FactoryFullSection() {
     <section className={`${industrial.container} ${manufacturing.section}`} aria-labelledby="home-factory-tour">
       <div className={manufacturing.factoryPanel}>
         <div className={manufacturing.factoryBody}>
-          <div className={manufacturing.factoryImage}>
+          <div className={`${manufacturing.factoryImage} ${motionStyles.scanFrame}`} data-motion-reveal="true">
             <Image
               src="https://shop.laifappe.com/homepage/productionfloor-6e9249f950.webp"
               alt="Laifappe production floor"
               fill
               sizes="(max-width: 760px) 94vw, 49vw"
             />
+            <span className={motionStyles.scanGrid} aria-hidden="true" />
+            <span className={motionStyles.scanLaser} aria-hidden="true" />
+            <span className={`${motionStyles.scanCorner} ${motionStyles.scanCornerTL}`} aria-hidden="true" />
+            <span className={`${motionStyles.scanCorner} ${motionStyles.scanCornerTR}`} aria-hidden="true" />
+            <span className={`${motionStyles.scanCorner} ${motionStyles.scanCornerBL}`} aria-hidden="true" />
+            <span className={`${motionStyles.scanCorner} ${motionStyles.scanCornerBR}`} aria-hidden="true" />
+            <span className={motionStyles.scanBadge} aria-hidden="true">QC PASS &#10003;</span>
           </div>
-          <div className={manufacturing.factoryContent}>
-            <p className={manufacturing.kicker}>Our factory - Foshan, China</p>
+          <div className={`${manufacturing.factoryContent} ${motionStyles.headingReveal}`} data-motion-reveal="true">
+            <p className={`${manufacturing.kicker} ${motionStyles.kickerBar}`}>Our factory - Foshan, China</p>
             <h2 id="home-factory-tour">
               Factory-backed PPE supply, <em>organized for repeat orders.</em>
             </h2>
@@ -544,16 +577,22 @@ function FactoryFullSection() {
             </div>
           </div>
         </div>
-        <dl className={manufacturing.metrics}>
+        <dl className={`${manufacturing.metrics} ${motionStyles.gaugeMetrics}`} data-motion-reveal="true">
           {[
-            ["7", "Production Lines"],
-            ["500+", "OEM MOQ"],
-            ["100+", "Technicians"],
-            ["22 yr", "In Operation"],
-          ].map(([value, label]) => (
+            { value: "7", label: "Production Lines", gauge: 0.78 },
+            { value: "500+", label: "OEM MOQ", gauge: 0.66 },
+            { value: "100+", label: "Technicians", gauge: 0.84 },
+            { value: "22 yr", label: "In Operation", gauge: 0.94 },
+          ].map(({ value, label, gauge }) => (
             <div key={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>
+              <span className={`${motionStyles.gaugeTrack} ${motionStyles.gaugeTrackDark}`} aria-hidden="true">
+                <span
+                  className={motionStyles.gaugeFill}
+                  style={{ "--gauge-value": gauge } as CSSProperties}
+                />
+              </span>
             </div>
           ))}
         </dl>
@@ -596,7 +635,7 @@ function HowToOrderSection() {
   return (
     <DeferredBackgroundSection className={`${editorial.section} ${editorial.orderSection}`}>
       <div className={industrial.container}>
-        <header className={editorial.header}>
+        <header className={`${editorial.header} ${motionStyles.headingReveal}`} data-motion-reveal="true">
           <div>
             <p className={editorial.eyebrow}>- How to order</p>
             <h2>From inquiry to delivery, <em>three clear steps.</em></h2>
@@ -605,15 +644,25 @@ function HowToOrderSection() {
             Contact Us <MoveRight aria-hidden="true" size={20} />
           </Link>
         </header>
-        <ol className={editorial.orderStations}>
-          {steps.map(({ step, title, description }) => (
-            <li key={step}>
-              <small>{step}</small>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </li>
-          ))}
-        </ol>
+        <div data-motion-order="true">
+          <div className={motionStyles.orderPipeline} aria-hidden="true">
+            <div className={motionStyles.orderRail}>
+              <div className={motionStyles.orderRailFill} />
+            </div>
+            <div className={motionStyles.orderCargoTrack}>
+              <div className={motionStyles.orderCargo} />
+            </div>
+          </div>
+          <ol className={editorial.orderStations}>
+            {steps.map(({ step, title, description }) => (
+              <li key={step} className={motionStyles.orderStationMotion} data-motion-station="true">
+                <small>{step}</small>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
         <div className={editorial.shippingPanel}>
           <div className={editorial.mapFrame}>
             <OrderWorldMap />
@@ -652,7 +701,7 @@ function IndustriesSection({ data }: { data: HomeSolutionsData | null }) {
   return (
     <section className={`${editorial.section} ${editorial.directory}`}>
       <div className={industrial.container}>
-        <header className={editorial.header}>
+        <header className={`${editorial.header} ${motionStyles.headingReveal}`} data-motion-reveal="true">
           <div>
             <p className={editorial.eyebrow}>{"\u2014"} Industry solutions</p>
             <h2>Find your <em>industry</em> solution.</h2>
@@ -810,7 +859,7 @@ function CertificationsSection() {
   return (
     <section className={quality.certifications} aria-labelledby="home-certifications-title">
       <div className={industrial.container}>
-        <header className={quality.heading}>
+        <header className={`${quality.heading} ${motionStyles.headingReveal}`} data-motion-reveal="true">
           <p className={quality.kicker}>{"\u2014"} Certifications</p>
           <h2 id="home-certifications-title">
             Our products meet <em>international</em> standards.
@@ -849,19 +898,43 @@ function CertificationsSection() {
             ))}
           </dl>
         </div>
-        <dl className={quality.metrics}>
+        <ul
+          className={motionStyles.certSeals}
+          data-motion-reveal="true"
+          aria-label="Verified international certification seals"
+        >
           {[
-            ["20+", "yr", "Experience"],
-            ["50+", "", "Countries"],
-            ["1M+", "", "Units / Year"],
-            ["100+", "", "Technicians"],
-          ].map(([value, unit, label]) => (
+            ["CE", "EN STD"],
+            ["ISO", "9001:2015"],
+            ["ANSI", "ISEA"],
+            ["EN", "388 / 397"],
+            ["BSCI", "AUDITED"],
+          ].map(([code, sub]) => (
+            <li className={motionStyles.certSeal} key={code}>
+              <strong>{code}</strong>
+              <span>{sub}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className={`${quality.metrics} ${motionStyles.gaugeMetrics}`} data-motion-reveal="true">
+          {[
+            { value: "20+", unit: "yr", label: "Experience", gauge: 0.84 },
+            { value: "50+", unit: "", label: "Countries", gauge: 0.76 },
+            { value: "1M+", unit: "", label: "Units / Year", gauge: 0.96 },
+            { value: "100+", unit: "", label: "Technicians", gauge: 0.72 },
+          ].map(({ value, unit, label, gauge }) => (
             <div key={label}>
               <dt>{label}</dt>
               <dd>
                 {value}
                 {unit ? <em>{unit}</em> : null}
               </dd>
+              <span className={`${motionStyles.gaugeTrack} ${motionStyles.gaugeTrackDark} ${motionStyles.gaugeTrackReverse}`} aria-hidden="true">
+                <span
+                  className={motionStyles.gaugeFill}
+                  style={{ "--gauge-value": gauge } as CSSProperties}
+                />
+              </span>
             </div>
           ))}
         </dl>
@@ -874,7 +947,7 @@ function FacilitySection() {
   return (
     <DeferredBackgroundSection className={`${styles.facilitySection} ${quality.facility}`}>
       <div className={industrial.container}>
-        <header className={quality.heading}>
+        <header className={`${quality.heading} ${motionStyles.headingReveal}`} data-motion-reveal="true">
           <p className={quality.kicker}>{"\u2014"} Inside our facility</p>
           <div className={quality.headingRow}>
             <h2>See the <em>production floor</em> yourself.</h2>
@@ -958,15 +1031,23 @@ function TestimonialsSection() {
 
 function QuoteBand() {
   return (
-    <section className={industrial.quoteBand} aria-labelledby="home-quote-title">
+    <section
+      className={`${industrial.quoteBand} ${motionStyles.quoteBandMotion}`}
+      data-motion-continuous="true"
+      aria-labelledby="home-quote-title"
+    >
+      <span className={motionStyles.quoteBandBelt} aria-hidden="true" />
       <div className={`${industrial.container} ${industrial.quoteBandInner}`}>
         <h2 id="home-quote-title">Bulk orders &amp; OEM inquiries</h2>
         <div className={industrial.quoteBandActions}>
-          <a className={`${industrial.action} ${industrial.quoteBandPrimary}`} href="#home-quote-form">
+          <a
+            className={`${industrial.action} ${industrial.quoteBandPrimary} ${motionStyles.actionSheen}`}
+            href="#home-quote-form"
+          >
             Request a Quote <MoveRight aria-hidden="true" size={18} />
           </a>
           <Link
-            className={`${industrial.action} ${industrial.quoteBandSecondary}`}
+            className={`${industrial.action} ${industrial.quoteBandSecondary} ${motionStyles.actionSheen}`}
             href="https://shop.laifappe.com/LAIFA_PPE_catalog.pdf"
             rel="noopener noreferrer"
             target="_blank"
@@ -983,7 +1064,7 @@ function QuoteSection() {
   return (
     <section className={`${industrial.container} ${industrial.quoteDossier}`} aria-labelledby="home-quote-details">
       <div className={industrial.quoteDetails}>
-        <div className={industrial.quoteDetailsCopy}>
+        <div className={`${industrial.quoteDetailsCopy} ${motionStyles.headingReveal}`} data-motion-reveal="true">
           <p className={industrial.editorialLabel}>{"\u2014"} Request a quote</p>
           <h2 id="home-quote-details">Ready to source <em>quality PPE?</em></h2>
           <p>
@@ -1056,7 +1137,7 @@ function OemOdmSection() {
 
   return (
     <section className={`${industrial.container} ${manufacturing.section}`} aria-labelledby="home-oem-capabilities">
-      <header className={manufacturing.heading}>
+      <header className={`${manufacturing.heading} ${motionStyles.headingReveal}`} data-motion-reveal="true">
         <p className={manufacturing.kicker}>{"\u2014"} OEM / ODM Capabilities</p>
         <h2 id="home-oem-capabilities">Custom PPE programs, built around <em>your market.</em></h2>
         <p className={manufacturing.intro}>
