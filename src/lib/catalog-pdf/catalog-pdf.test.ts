@@ -3,6 +3,12 @@ import test from 'node:test'
 
 import sharp from 'sharp'
 
+import {
+  buildOpenAiResponsesUrl,
+  DEFAULT_CATALOG_AI_IMAGE_MODEL,
+  extractGeneratedImagesFromResponsesPayload,
+  generateCatalogAiEditedImages,
+} from './ai-image-edit'
 import { renderCatalogHtml } from './html-renderer'
 import { optimizeCatalogUploadImage, prepareCatalogPdfImage } from './image-pipeline'
 import { closeCatalogPdfBrowser, generateCatalogPdfBuffer } from './playwright-pdf'
@@ -366,4 +372,86 @@ test('GRID_6, GRID_9, and GRID_12 compact layouts paginate densely and trim card
   assert.doesNotMatch(rendered.html, /Breathable Mesh/)
   // 4th cert ('ISO 9001') is trimmed in GRID_6 (max 3), GRID_9 (max 2), and GRID_12 (max 2)
   assert.doesNotMatch(rendered.html, /ISO 9001/)
+})
+
+test('catalog AI image edit calls /v1/responses with gpt-6.2-sol and reference image context', async () => {
+  assert.equal(
+    buildOpenAiResponsesUrl('https://chat.glarivoglass.com'),
+    'https://chat.glarivoglass.com/v1/responses',
+  )
+  assert.equal(
+    buildOpenAiResponsesUrl('https://chat.glarivoglass.com/v1/chat/completions'),
+    'https://chat.glarivoglass.com/v1/responses',
+  )
+
+  const refPng = await sharp({
+    create: { width: 120, height: 120, channels: 3, background: { r: 240, g: 180, b: 20 } },
+  })
+    .png()
+    .toBuffer()
+  const refDataUrl = `data:image/png;base64,${refPng.toString('base64')}`
+
+  const fakeOutB64 = refPng.toString('base64')
+  let capturedUrl = ''
+  let capturedBody: Record<string, unknown> | null = null
+
+  const mockFetch: typeof fetch = async (input, init) => {
+    capturedUrl = String(input)
+    capturedBody = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>
+    return new Response(
+      JSON.stringify({
+        id: 'resp_test_1',
+        status: 'completed',
+        model: DEFAULT_CATALOG_AI_IMAGE_MODEL,
+        output: [
+          {
+            id: 'ig_1',
+            type: 'image_generation_call',
+            status: 'completed',
+            result: fakeOutB64,
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }
+
+  const result = await generateCatalogAiEditedImages(
+    {
+      prompt: 'Pure white background product photo',
+      productName: 'ABS Safety Helmet',
+      referenceImages: [{ url: refDataUrl }],
+      aspectRatio: '1:1',
+      count: 1,
+    },
+    {
+      env: {
+        OPENAI_API_ENDPOINT: 'https://chat.glarivoglass.com',
+        OPENAI_API_KEY: 'sk-test-key',
+      },
+      fetchImpl: mockFetch,
+    },
+  )
+
+  assert.equal(capturedUrl, 'https://chat.glarivoglass.com/v1/responses')
+  assert.equal(result.model, 'gpt-6.2-sol')
+  assert.equal(result.referenceCount, 1)
+  assert.equal(result.images.length, 1)
+  assert.ok(result.images[0].startsWith('data:image/png;base64,'))
+
+  assert.ok(capturedBody)
+  const body = capturedBody as {
+    model: string
+    input: Array<{ content: Array<{ type: string; image_url?: string; text?: string }> }>
+    tools: Array<{ type: string; size?: string }>
+  }
+  assert.equal(body.model, 'gpt-6.2-sol')
+  assert.equal(body.tools[0].type, 'image_generation')
+  assert.equal(body.tools[0].size, '1024x1024')
+  assert.equal(body.input[0].content.filter((c) => c.type === 'input_image').length, 1)
+
+  const extracted = extractGeneratedImagesFromResponsesPayload({
+    output: [{ type: 'image_generation_call', result: fakeOutB64 }],
+  })
+  assert.equal(extracted.length, 1)
 })

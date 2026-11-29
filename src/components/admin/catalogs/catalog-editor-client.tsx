@@ -1328,21 +1328,40 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                               item={item}
                               uploading={uploadingKey === itemKey}
                               onChange={(patch) => updateItem(activePanel.index, itemIdx, patch)}
-                              onUploadImage={async (file) => {
+                              onUploadImage={async (file, replaceIndex = null) => {
                                 setUploadingKey(itemKey)
                                 try {
                                   const uploaded = await uploadCompressedImage(file)
-                                  updateItem(activePanel.index, itemIdx, {
-                                    images: [
-                                      ...item.images,
-                                      {
-                                        url: uploaded.url,
-                                        objectKey: uploaded.objectKey,
-                                        sha256: uploaded.sha256,
-                                      },
-                                    ],
-                                  })
-                                  toast.success('图片已压缩上传')
+                                  if (
+                                    typeof replaceIndex === 'number' &&
+                                    replaceIndex >= 0 &&
+                                    replaceIndex < item.images.length
+                                  ) {
+                                    const nextImages = item.images.map((existing, idx) =>
+                                      idx === replaceIndex
+                                        ? {
+                                            url: uploaded.url,
+                                            objectKey: uploaded.objectKey,
+                                            sha256: uploaded.sha256,
+                                            alt: existing.alt,
+                                          }
+                                        : existing,
+                                    )
+                                    updateItem(activePanel.index, itemIdx, { images: nextImages })
+                                    toast.success('AI 图片已压缩上传并替换原图')
+                                  } else {
+                                    updateItem(activePanel.index, itemIdx, {
+                                      images: [
+                                        ...item.images,
+                                        {
+                                          url: uploaded.url,
+                                          objectKey: uploaded.objectKey,
+                                          sha256: uploaded.sha256,
+                                        },
+                                      ],
+                                    })
+                                    toast.success('图片已压缩上传')
+                                  }
                                 } catch (err) {
                                   toast.error(err instanceof Error ? err.message : '上传失败')
                                 } finally {

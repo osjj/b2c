@@ -8,8 +8,10 @@ import {
   ImagePlus,
   Loader2,
   Plus,
+  Sparkles,
   Star,
   Trash2,
+  Wand2,
   X,
   ZoomIn,
 } from 'lucide-react'
@@ -29,12 +31,13 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { CatalogItemInput, CatalogSpecRow } from '@/lib/catalog-pdf/types'
+import { CatalogAiImageDialog } from './catalog-ai-image-dialog'
 
 interface CatalogItemEditorProps {
   item: CatalogItemInput
   uploading: boolean
   onChange: (patch: Partial<CatalogItemInput>) => void
-  onUploadImage: (file: File) => Promise<void>
+  onUploadImage: (file: File, replaceIndex?: number | null) => Promise<void>
 }
 
 export function CatalogItemEditor({
@@ -47,6 +50,13 @@ export function CatalogItemEditor({
   const [bulkSpecOpen, setBulkSpecOpen] = useState(false)
   const [bulkSpecText, setBulkSpecText] = useState('')
   const [zoomIndex, setZoomIndex] = useState<number | null>(null)
+  const [aiDialogOpen, setAiDialogOpen] = useState(false)
+  const [aiTargetIndex, setAiTargetIndex] = useState<number | null>(null)
+
+  function openAiEdit(index: number | null) {
+    setAiTargetIndex(index)
+    setAiDialogOpen(true)
+  }
 
   function addCert() {
     const trimmed = newCert.trim()
@@ -377,11 +387,26 @@ export function CatalogItemEditor({
         )}
       </div>
 
-      {/* Images editor with primary image selector and zoom lightbox */}
+      {/* Images editor with primary image selector, AI edit, and zoom lightbox */}
       <div className="space-y-1.5">
-        <Label className="text-xs">
-          产品图片（最多 4 张，第 1 张为主图，点击放大镜可弹框查看大图，点击星标切换主图，上传自动压缩至 R2）
-        </Label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label className="text-xs">
+            产品图片（最多 4 张，第 1 张为主图，点击紫色魔棒可 AI 改图/生白底图，上传自动压缩至 R2）
+          </Label>
+          {item.images.length < 4 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={uploading}
+              onClick={() => openAiEdit(null)}
+              className="h-7 gap-1.5 border-purple-200 px-2.5 text-xs text-purple-700 hover:bg-purple-50 hover:text-purple-800"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              AI 生成图片
+            </Button>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {item.images.map((img, imgIdx) => (
             <div
@@ -407,6 +432,16 @@ export function CatalogItemEditor({
                 className="absolute left-0.5 top-0.5 rounded bg-black/70 p-1 text-white transition-opacity hover:bg-black"
               >
                 <ZoomIn className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title="AI 编辑 / 重新生成"
+                aria-label="AI 编辑图片"
+                disabled={uploading}
+                onClick={() => openAiEdit(imgIdx)}
+                className="absolute left-6 top-0.5 rounded bg-purple-600 p-1 text-white shadow-sm transition-colors hover:bg-purple-700 disabled:opacity-50"
+              >
+                <Wand2 className="h-3 w-3" />
               </button>
               {imgIdx === 0 ? (
                 <span className="absolute bottom-0.5 left-0.5 rounded bg-primary px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground">
@@ -458,7 +493,7 @@ export function CatalogItemEditor({
                   const file = e.target.files?.[0]
                   e.target.value = ''
                   if (!file) return
-                  await onUploadImage(file)
+                  await onUploadImage(file, null)
                 }}
               />
             </label>
@@ -529,6 +564,20 @@ export function CatalogItemEditor({
                   {item.images[zoomIndex].alt || item.images[zoomIndex].url}
                 </span>
                 <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800"
+                    onClick={() => {
+                      const target = zoomIndex
+                      setZoomIndex(null)
+                      openAiEdit(target)
+                    }}
+                  >
+                    <Wand2 className="mr-1.5 h-3.5 w-3.5" />
+                    AI 编辑此图
+                  </Button>
                   {zoomIndex > 0 && (
                     <Button
                       type="button"
@@ -552,6 +601,18 @@ export function CatalogItemEditor({
           )}
         </DialogContent>
       </Dialog>
+
+      <CatalogAiImageDialog
+        open={aiDialogOpen}
+        onOpenChange={(nextOpen) => {
+          setAiDialogOpen(nextOpen)
+          if (!nextOpen) setAiTargetIndex(null)
+        }}
+        productName={item.nameEn || item.nameZh || ''}
+        itemImages={item.images}
+        targetIndex={aiTargetIndex}
+        onApplyImage={(file, replaceIndex) => onUploadImage(file, replaceIndex)}
+      />
     </div>
   )
 }
