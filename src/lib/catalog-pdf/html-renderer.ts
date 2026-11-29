@@ -269,12 +269,21 @@ function renderCardGrid4(
   const modelCode = layoutCfg.showSku ? item.model || item.sku || '' : ''
   const secondaryCode = layoutCfg.showSku && item.model && item.sku && item.model !== item.sku ? item.sku : ''
 
+  const hasTopbar = Boolean(modelCode || secondaryCode)
+  const hasMoq = layoutCfg.showMoq && Boolean(item.moqText)
+  const hasFooter = hasMoq || showPrice || Boolean(detailHref)
+  const soloDetail = !hasMoq && !showPrice && Boolean(detailHref)
+
   return `
     <article class="card-grid4">
-      <div class="card-grid4-topbar">
-        <span class="card-code-badge">${modelCode ? escapeHtml(modelCode) : '&nbsp;'}</span>
-        ${secondaryCode ? `<span class="card-sku-sub">${escapeHtml(secondaryCode)}</span>` : '<span class="card-topbar-dot"></span>'}
-      </div>
+      ${
+        hasTopbar
+          ? `<div class="card-grid4-topbar">
+               <span class="card-code-badge">${escapeHtml(modelCode)}</span>
+               ${secondaryCode ? `<span class="card-sku-sub">${escapeHtml(secondaryCode)}</span>` : '<span class="card-topbar-dot"></span>'}
+             </div>`
+          : `<div class="card-accent-strip"></div>`
+      }
       <div class="card-grid4-media">
         <span class="stage-corner tl"></span>
         <span class="stage-corner br"></span>
@@ -308,21 +317,27 @@ function renderCardGrid4(
               ? `<p class="card-summary">${escapeHtml(item.summary)}</p>`
               : ''
         }
-        <div class="card-footer-bar">
-          ${
-            layoutCfg.showMoq && item.moqText
-              ? `<span class="meta-chip"><span class="meta-label">${escapeHtml(labels.moqLabel)}</span><strong>${escapeHtml(item.moqText)}</strong></span>`
-              : `<span></span>`
-          }
-          <div class="card-footer-actions">
-            ${showPrice ? `<span class="price-chip">${escapeHtml(item.priceText)}</span>` : ''}
-            ${
-              detailHref
-                ? `<a class="detail-link-btn" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(labels.viewDetailsLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
-                : ''
-            }
-          </div>
-        </div>
+        ${
+          hasFooter
+            ? `<div class="card-footer-bar${soloDetail ? ' solo-action' : ''}">
+                 ${
+                   hasMoq
+                     ? `<span class="meta-chip"><span class="meta-label">${escapeHtml(labels.moqLabel)}</span><strong>${escapeHtml(item.moqText)}</strong></span>`
+                     : soloDetail
+                       ? ''
+                       : `<span></span>`
+                 }
+                 <div class="card-footer-actions">
+                   ${showPrice ? `<span class="price-chip">${escapeHtml(item.priceText)}</span>` : ''}
+                   ${
+                     detailHref
+                       ? `<a class="detail-link-btn" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(labels.viewDetailsLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
+                       : ''
+                   }
+                 </div>
+               </div>`
+            : ''
+        }
       </div>
     </article>
   `
@@ -348,13 +363,21 @@ function renderCardCompactGrid(
   const secondaryCode =
     !isThreeCol && layoutCfg.showSku && item.model && item.sku && item.model !== item.sku ? item.sku : ''
   const detailLabel = isThreeCol ? labels.viewDetailsShortLabel : labels.viewDetailsLabel
+  const hasTopbar = Boolean(modelCode || secondaryCode)
+  const hasMoq = layoutCfg.showMoq && Boolean(item.moqText)
+  const hasFooter = hasMoq || showPrice || Boolean(detailHref)
+  const soloDetail = !hasMoq && !showPrice && Boolean(detailHref)
 
   return `
     <article class="card-${variant}">
-      <div class="card-${variant}-topbar">
-        <span class="card-code-badge">${modelCode ? escapeHtml(modelCode) : '&nbsp;'}</span>
-        ${secondaryCode ? `<span class="card-sku-sub">${escapeHtml(secondaryCode)}</span>` : '<span class="card-topbar-dot"></span>'}
-      </div>
+      ${
+        hasTopbar
+          ? `<div class="card-${variant}-topbar">
+               <span class="card-code-badge">${escapeHtml(modelCode)}</span>
+               ${secondaryCode ? `<span class="card-sku-sub">${escapeHtml(secondaryCode)}</span>` : '<span class="card-topbar-dot"></span>'}
+             </div>`
+          : `<div class="card-accent-strip"></div>`
+      }
       <div class="card-${variant}-media">
         <span class="stage-corner tl"></span>
         <span class="stage-corner br"></span>
@@ -388,21 +411,27 @@ function renderCardCompactGrid(
               ? `<p class="card-summary">${escapeHtml(item.summary)}</p>`
               : ''
         }
-        <div class="card-footer-bar">
-          ${
-            layoutCfg.showMoq && item.moqText
-              ? `<span class="meta-chip"><span class="meta-label">${escapeHtml(labels.moqLabel)}</span><strong>${escapeHtml(item.moqText)}</strong></span>`
-              : `<span></span>`
-          }
-          <div class="card-footer-actions">
-            ${showPrice ? `<span class="price-chip">${escapeHtml(item.priceText)}</span>` : ''}
-            ${
-              detailHref
-                ? `<a class="detail-link-btn${isThreeCol ? ' compact' : ''}" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(detailLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
-                : ''
-            }
-          </div>
-        </div>
+        ${
+          hasFooter
+            ? `<div class="card-footer-bar${soloDetail ? ' solo-action' : ''}">
+                 ${
+                   hasMoq
+                     ? `<span class="meta-chip"><span class="meta-label">${escapeHtml(labels.moqLabel)}</span><strong>${escapeHtml(item.moqText)}</strong></span>`
+                     : soloDetail
+                       ? ''
+                       : `<span></span>`
+                 }
+                 <div class="card-footer-actions">
+                   ${showPrice ? `<span class="price-chip">${escapeHtml(item.priceText)}</span>` : ''}
+                   ${
+                     detailHref
+                       ? `<a class="detail-link-btn${isThreeCol ? ' compact' : ''}" href="${escapeHtml(detailHref)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(detailLabel)}</span><span class="detail-link-ico">${ICONS.arrowUpRight}</span></a>`
+                       : ''
+                   }
+                 </div>
+               </div>`
+            : ''
+        }
       </div>
     </article>
   `
@@ -2198,41 +2227,58 @@ ${embeddedFontsCss}
     gap: 1.8mm;
     flex-shrink: 0;
   }
+  .card-footer-bar.solo-action {
+    justify-content: stretch;
+  }
+  .card-footer-bar.solo-action .card-footer-actions {
+    width: 100%;
+  }
+  .card-footer-bar.solo-action .detail-link-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .card-accent-strip {
+    height: 2px;
+    background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+    flex-shrink: 0;
+  }
   .detail-link-btn {
     display: inline-flex;
     align-items: center;
-    gap: 1mm;
-    padding: 1.5px 6px;
+    justify-content: center;
+    gap: 1.2mm;
+    padding: 3px 10px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--primary);
-    background: var(--paper-alt);
-    color: var(--primary);
+    background: var(--primary);
+    color: #FFFFFF;
     font-family: var(--font-condensed);
-    font-size: 7.2pt;
+    font-size: 8.2pt;
     font-weight: 700;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.7px;
     text-decoration: none;
     white-space: nowrap;
     line-height: 1.2;
   }
   .detail-link-btn.medium {
-    padding: 2.5px 8.5px;
+    padding: 3px 10px;
     background: var(--primary);
     border-color: var(--primary);
     color: #FFFFFF;
-    font-size: 8.2pt;
+    font-size: 8.4pt;
     letter-spacing: 0.8px;
   }
+  .detail-link-btn .detail-link-ico,
   .detail-link-btn.medium .detail-link-ico {
     color: var(--accent-bright);
   }
   .detail-link-ico {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--accent);
+    color: var(--accent-bright);
     flex-shrink: 0;
   }
   .detail-link-ico svg {
@@ -2304,29 +2350,34 @@ ${embeddedFontsCss}
     background: var(--accent);
   }
   .card-grid4-media {
-    height: 44mm;
-    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    flex: 1 1 0;
+    min-height: 36mm;
+    background: #FFFFFF;
     border-bottom: 1px solid var(--border);
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 3mm;
-    flex-shrink: 0;
+    padding: 2mm;
+    overflow: hidden;
   }
   .card-grid4-media img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
   }
   .card-grid4-body {
-    flex: 1;
-    padding: 2.8mm 3.4mm 2.6mm;
+    flex: 0 0 auto;
+    padding: 2.2mm 3mm 2.2mm;
     display: flex;
     flex-direction: column;
-    gap: 1.8mm;
+    gap: 1.3mm;
     background: var(--card-bg);
     min-height: 0;
+  }
+  .card-grid4 .card-footer-bar {
+    margin-top: 0.6mm;
+    padding-top: 1.6mm;
   }
   .card-title {
     font-size: 9.4pt;
@@ -2430,76 +2481,74 @@ ${embeddedFontsCss}
     flex-shrink: 0;
   }
   .card-grid6-media {
-    height: 29mm;
-    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    flex: 1 1 0;
+    min-height: 22mm;
+    background: #FFFFFF;
     border-bottom: 1px solid var(--border);
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2mm;
-    flex-shrink: 0;
-  }
-  .product-page.has-inline-banner .card-grid6-media {
-    height: 25.5mm;
+    padding: 1.6mm;
+    overflow: hidden;
   }
   .card-grid6-media .stage-corner {
-    width: 2.3mm;
-    height: 2.3mm;
+    width: 2.1mm;
+    height: 2.1mm;
   }
-  .card-grid6-media .stage-corner.tl { top: 1.5mm; left: 1.5mm; }
-  .card-grid6-media .stage-corner.br { bottom: 1.5mm; right: 1.5mm; }
+  .card-grid6-media .stage-corner.tl { top: 1.2mm; left: 1.2mm; }
+  .card-grid6-media .stage-corner.br { bottom: 1.2mm; right: 1.2mm; }
   .card-grid6-media img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
   }
   .card-grid6-body {
-    flex: 1;
-    padding: 2mm 2.8mm 1.8mm;
+    flex: 0 0 auto;
+    padding: 1.6mm 2.4mm 1.8mm;
     display: flex;
     flex-direction: column;
-    gap: 1.15mm;
+    gap: 0.9mm;
     background: var(--card-bg);
     min-width: 0;
-    min-height: 0;
     overflow: hidden;
   }
   .card-grid6 .card-title {
-    font-size: 8.4pt;
-    line-height: 1.2;
+    font-size: 8.3pt;
+    line-height: 1.18;
   }
   .card-grid6 .card-subtitle {
-    font-size: 6.9pt;
-    margin-top: 0.35mm;
+    font-size: 6.8pt;
+    margin-top: 0.25mm;
   }
   .card-grid6 .cert-row {
     gap: 2.5px;
   }
   .card-grid6 .cert-badge {
-    font-size: 6.1pt;
-    padding: 1px 4.5px;
-    letter-spacing: 0.3px;
+    font-size: 6pt;
+    padding: 0.8px 4.2px;
+    letter-spacing: 0.25px;
   }
   .card-grid6 .spec-list-compact {
-    gap: 0.45mm;
-    margin-top: 0.2mm;
+    gap: 0.35mm;
+    margin-top: 0.1mm;
   }
   .card-grid6 .spec-list-compact .spec-row {
-    font-size: 6.7pt;
-    line-height: 1.26;
+    font-size: 6.6pt;
+    line-height: 1.22;
     gap: 2mm;
-    padding-bottom: 0.45mm;
+    padding-bottom: 0.35mm;
   }
   .card-grid6 .card-summary {
-    font-size: 6.8pt;
-    line-height: 1.38;
+    font-size: 6.7pt;
+    line-height: 1.32;
     -webkit-line-clamp: 2;
   }
   .card-grid6 .card-footer-bar {
-    padding-top: 1.3mm;
+    margin-top: 0.5mm;
+    padding-top: 1.2mm;
     gap: 1.5mm;
-    font-size: 6.9pt;
+    font-size: 7pt;
   }
   .card-grid6 .meta-chip {
     gap: 1mm;
@@ -2517,22 +2566,22 @@ ${embeddedFontsCss}
     flex-shrink: 0;
   }
   .card-grid6 .price-chip {
-    font-size: 7.6pt;
-    padding: 1px 5px;
+    font-size: 7.8pt;
+    padding: 1.5px 6px;
   }
   .card-grid6 .detail-link-btn {
-    font-size: 6.5pt;
-    padding: 1px 5px;
-    letter-spacing: 0.4px;
+    font-size: 7.6pt;
+    padding: 2.6px 9px;
+    letter-spacing: 0.5px;
   }
   .card-grid6 .detail-link-ico {
-    width: 8.5px;
-    height: 8.5px;
+    width: 10px;
+    height: 10px;
   }
 
   .card-grid9-topbar {
-    height: 4.8mm;
-    padding: 0 2.1mm;
+    height: 4.5mm;
+    padding: 0 2mm;
     background: var(--paper-alt);
     border-bottom: 1px solid var(--border);
     display: flex;
@@ -2550,53 +2599,50 @@ ${embeddedFontsCss}
     min-width: 0;
   }
   .card-grid9-topbar .card-topbar-dot {
-    width: 3.8px;
-    height: 3.8px;
+    width: 3.6px;
+    height: 3.6px;
     flex-shrink: 0;
   }
   .card-grid9-media {
-    height: 27mm;
-    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    flex: 1 1 0;
+    min-height: 24mm;
+    background: #FFFFFF;
     border-bottom: 1px solid var(--border);
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1.8mm;
-    flex-shrink: 0;
-  }
-  .product-page.has-inline-banner .card-grid9-media {
-    height: 23.5mm;
+    padding: 1.2mm;
+    overflow: hidden;
   }
   .card-grid9-media .stage-corner {
-    width: 2mm;
-    height: 2mm;
+    width: 1.8mm;
+    height: 1.8mm;
   }
-  .card-grid9-media .stage-corner.tl { top: 1.2mm; left: 1.2mm; }
-  .card-grid9-media .stage-corner.br { bottom: 1.2mm; right: 1.2mm; }
+  .card-grid9-media .stage-corner.tl { top: 1mm; left: 1mm; }
+  .card-grid9-media .stage-corner.br { bottom: 1mm; right: 1mm; }
   .card-grid9-media img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
   }
   .card-grid9-body {
-    flex: 1;
-    padding: 1.7mm 2.1mm 1.5mm;
+    flex: 0 0 auto;
+    padding: 1.4mm 2mm 1.5mm;
     display: flex;
     flex-direction: column;
-    gap: 0.95mm;
+    gap: 0.75mm;
     background: var(--card-bg);
     min-width: 0;
-    min-height: 0;
     overflow: hidden;
   }
   .card-grid9 .card-title {
     font-size: 7.7pt;
-    line-height: 1.18;
+    line-height: 1.16;
   }
   .card-grid9 .card-subtitle {
-    font-size: 6.4pt;
-    margin-top: 0.25mm;
+    font-size: 6.3pt;
+    margin-top: 0.2mm;
   }
   .card-grid9 .cert-row {
     flex-wrap: nowrap;
@@ -2605,21 +2651,21 @@ ${embeddedFontsCss}
   }
   .card-grid9 .cert-badge {
     font-size: 5.7pt;
-    padding: 0.8px 3.6px;
+    padding: 0.7px 3.6px;
     letter-spacing: 0.2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .card-grid9 .spec-list-compact {
-    gap: 0.4mm;
-    margin-top: 0.15mm;
+    gap: 0.3mm;
+    margin-top: 0.1mm;
   }
   .card-grid9 .spec-list-compact .spec-row {
     font-size: 6.2pt;
-    line-height: 1.22;
-    gap: 1.4mm;
-    padding-bottom: 0.4mm;
+    line-height: 1.2;
+    gap: 1.2mm;
+    padding-bottom: 0.3mm;
   }
   .card-grid9 .spec-list-compact dt {
     max-width: 46%;
@@ -2627,14 +2673,15 @@ ${embeddedFontsCss}
     text-overflow: ellipsis;
   }
   .card-grid9 .card-summary {
-    font-size: 6.3pt;
-    line-height: 1.32;
+    font-size: 6.2pt;
+    line-height: 1.28;
     -webkit-line-clamp: 2;
   }
   .card-grid9 .card-footer-bar {
+    margin-top: 0.45mm;
     padding-top: 1.1mm;
     gap: 1mm;
-    font-size: 6.2pt;
+    font-size: 6.3pt;
   }
   .card-grid9 .meta-chip {
     gap: 0.8mm;
@@ -2655,23 +2702,23 @@ ${embeddedFontsCss}
     gap: 1mm;
   }
   .card-grid9 .price-chip {
-    font-size: 6.8pt;
-    padding: 0.8px 4px;
+    font-size: 7.2pt;
+    padding: 1.2px 5px;
   }
   .detail-link-btn.compact {
-    gap: 0.6mm;
-    padding: 0.8px 4px;
-    font-size: 5.9pt;
-    letter-spacing: 0.3px;
+    gap: 0.8mm;
+    padding: 2.3px 8.5px;
+    font-size: 7.3pt;
+    letter-spacing: 0.45px;
   }
   .detail-link-btn.compact .detail-link-ico {
-    width: 7.5px;
-    height: 7.5px;
+    width: 9.5px;
+    height: 9.5px;
   }
 
   .card-grid12-topbar {
-    height: 4.2mm;
-    padding: 0 1.8mm;
+    height: 4mm;
+    padding: 0 1.6mm;
     background: var(--paper-alt);
     border-bottom: 1px solid var(--border);
     display: flex;
@@ -2681,61 +2728,58 @@ ${embeddedFontsCss}
     flex-shrink: 0;
   }
   .card-grid12-topbar .card-code-badge {
-    font-size: 6.2pt;
-    letter-spacing: 0.35px;
+    font-size: 6.1pt;
+    letter-spacing: 0.3px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
   }
   .card-grid12-topbar .card-topbar-dot {
-    width: 3.2px;
-    height: 3.2px;
+    width: 3px;
+    height: 3px;
     flex-shrink: 0;
   }
   .card-grid12-media {
-    height: 20.5mm;
-    background: radial-gradient(circle at 50% 45%, #FFFFFF 35%, var(--stage-bg) 100%);
+    flex: 1 1 0;
+    min-height: 17mm;
+    background: #FFFFFF;
     border-bottom: 1px solid var(--border);
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1.4mm;
-    flex-shrink: 0;
-  }
-  .product-page.has-inline-banner .card-grid12-media {
-    height: 17.5mm;
+    padding: 0.9mm;
+    overflow: hidden;
   }
   .card-grid12-media .stage-corner {
-    width: 1.6mm;
-    height: 1.6mm;
+    width: 1.5mm;
+    height: 1.5mm;
   }
-  .card-grid12-media .stage-corner.tl { top: 1mm; left: 1mm; }
-  .card-grid12-media .stage-corner.br { bottom: 1mm; right: 1mm; }
+  .card-grid12-media .stage-corner.tl { top: 0.8mm; left: 0.8mm; }
+  .card-grid12-media .stage-corner.br { bottom: 0.8mm; right: 0.8mm; }
   .card-grid12-media img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
   }
   .card-grid12-body {
-    flex: 1;
-    padding: 1.25mm 1.8mm 1.15mm;
+    flex: 0 0 auto;
+    padding: 1.1mm 1.6mm 1.2mm;
     display: flex;
     flex-direction: column;
-    gap: 0.65mm;
+    gap: 0.55mm;
     background: var(--card-bg);
     min-width: 0;
-    min-height: 0;
     overflow: hidden;
   }
   .card-grid12 .card-title {
     font-size: 6.9pt;
-    line-height: 1.16;
+    line-height: 1.14;
   }
   .card-grid12 .card-subtitle {
-    font-size: 5.8pt;
-    margin-top: 0.2mm;
+    font-size: 5.7pt;
+    margin-top: 0.15mm;
   }
   .card-grid12 .cert-row {
     flex-wrap: nowrap;
@@ -2743,7 +2787,7 @@ ${embeddedFontsCss}
     gap: 1.5px;
   }
   .card-grid12 .cert-badge {
-    font-size: 5.2pt;
+    font-size: 5.1pt;
     padding: 0.5px 3px;
     letter-spacing: 0.15px;
     white-space: nowrap;
@@ -2751,14 +2795,14 @@ ${embeddedFontsCss}
     text-overflow: ellipsis;
   }
   .card-grid12 .spec-list-compact {
-    gap: 0.3mm;
-    margin-top: 0.1mm;
+    gap: 0.25mm;
+    margin-top: 0.08mm;
   }
   .card-grid12 .spec-list-compact .spec-row {
     font-size: 5.7pt;
-    line-height: 1.18;
-    gap: 1.2mm;
-    padding-bottom: 0.28mm;
+    line-height: 1.16;
+    gap: 1mm;
+    padding-bottom: 0.22mm;
   }
   .card-grid12 .spec-list-compact dt {
     max-width: 46%;
@@ -2767,13 +2811,14 @@ ${embeddedFontsCss}
   }
   .card-grid12 .card-summary {
     font-size: 5.7pt;
-    line-height: 1.26;
+    line-height: 1.24;
     -webkit-line-clamp: 2;
   }
   .card-grid12 .card-footer-bar {
-    padding-top: 0.8mm;
+    margin-top: 0.35mm;
+    padding-top: 0.85mm;
     gap: 0.8mm;
-    font-size: 5.7pt;
+    font-size: 5.8pt;
   }
   .card-grid12 .meta-chip {
     gap: 0.6mm;
@@ -2794,18 +2839,18 @@ ${embeddedFontsCss}
     gap: 0.8mm;
   }
   .card-grid12 .price-chip {
-    font-size: 6.2pt;
-    padding: 0.6px 3.4px;
+    font-size: 6.5pt;
+    padding: 0.9px 4.2px;
   }
   .card-grid12 .detail-link-btn.compact {
-    gap: 0.5mm;
-    padding: 0.6px 3.4px;
-    font-size: 5.4pt;
-    letter-spacing: 0.2px;
+    gap: 0.7mm;
+    padding: 1.9px 7px;
+    font-size: 6.7pt;
+    letter-spacing: 0.35px;
   }
   .card-grid12 .detail-link-btn.compact .detail-link-ico {
-    width: 6.8px;
-    height: 6.8px;
+    width: 8.5px;
+    height: 8.5px;
   }
 
   /* ============================
