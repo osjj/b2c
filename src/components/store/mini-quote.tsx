@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { FileText, X, Send, Loader2, Check } from 'lucide-react'
@@ -18,7 +18,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { createQuote } from '@/actions/quotes'
-import { pushDataLayerEvent } from '@/lib/analytics-events'
+import { trackBusinessEvent } from '@/lib/analytics-events'
 import { cn, formatPrice } from '@/lib/utils'
 import type { QuoteItem } from '@/hooks/use-quote'
 import styles from './mini-quote.module.css'
@@ -151,12 +151,16 @@ async function sendQuoteListEmail({
   formData,
   items,
   quoteNumber,
+  submissionId,
+  trackingContext,
   totalItems,
 }: {
   expectedPrice?: number
   formData: MiniQuoteFormData
   items: QuoteItem[]
   quoteNumber: string
+  submissionId: string
+  trackingContext: ReturnType<typeof getQuoteTrackingContext>
   totalItems: number
 }): Promise<QuoteEmailResponse> {
   const response = await fetch('/api/quote-email', {
@@ -167,7 +171,8 @@ async function sendQuoteListEmail({
     body: JSON.stringify({
       companyName: formData.companyName,
       email: formData.email,
-      ...getQuoteTrackingContext(),
+      ...trackingContext,
+      submissionId,
       message: buildQuoteListEmailMessage({
         expectedPrice,
         formData,
@@ -208,6 +213,13 @@ export function MiniQuote({
   const { items, isHydrated, isOpen, openQuote, closeQuote, removeItem, totalItems, clearQuote } = useQuote()
   const [showForm, setShowForm] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitting = useRef(false)
+  const savedQuote = useRef<{
+    fingerprint: string
+    quoteNumber: string
+    submissionId: string
+    trackingContext: ReturnType<typeof getQuoteTrackingContext>
+  } | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [quoteNumber, setQuoteNumber] = useState('')
@@ -268,8 +280,9 @@ export function MiniQuote({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (items.length === 0) return
+    if (items.length === 0 || submitting.current) return
 
+    submitting.current = true
     setIsSubmitting(true)
     setErrors({})
 
@@ -284,7 +297,7 @@ export function MiniQuote({
         return
       }
 
-      const result = await createQuote({
+      const quote = {
         ...normalizedFormData,
         expectedPrice,
         items: items.map((item) => ({
@@ -295,63 +308,63 @@ export function MiniQuote({
           image: item.image,
           quantity: item.quantity,
         })),
-      })
-
-      if (result.errors) {
-        setErrors(result.errors)
-        return
       }
 
-      if (result.error) {
-        setErrors({ form: [result.error] })
-        return
-      }
-
-      if (result.success) {
-        const createdQuoteNumber = result.quoteNumber || ''
-        const emailResult = await sendQuoteListEmail({
-          expectedPrice,
-          formData: normalizedFormData,
-          items,
-          quoteNumber: createdQuoteNumber,
-          totalItems,
-        })
-
-        if (!emailResult.success) {
-          setErrors({
-            form: [
-              `Quote ${createdQuoteNumber || 'request'} was saved, but email sending failed: ${emailResult.reason || 'Unknown email error'}`,
-            ],
-          })
+      const fingerprint = JSON.stringify({ quote, items })
+      if (savedQuote.current?.fingerprint !== fingerprint) {
+        const submissionId = crypto.randomUUID()
+        const trackingContext = getQuoteTrackingContext()
+        const result = await createQuote(quote)
+        if (!result.success || !result.quoteNumber) {
+          setErrors(result.errors ?? { form: [result.error || 'Failed to submit quote request'] })
           return
         }
 
-        setSubmitSuccess(true)
-        setQuoteNumber(createdQuoteNumber)
-        pushDataLayerEvent({
+        savedQuote.current = { fingerprint, quoteNumber: result.quoteNumber, submissionId, trackingContext }
+        trackBusinessEvent({
           event: 'quote_submit',
           form_id: 'quote_list',
           has_file: Boolean(normalizedFormData.fileUrl),
           item_count: totalItems,
           quote_type: 'quote_list',
         })
-        clearQuote()
-        setFormData({
-          name: '',
-          email: '',
-          contact: '',
-          companyName: '',
-          remark: '',
-          expectedPrice: '',
-          fileUrl: '',
-          fileName: '',
-        })
       }
+
+      const receipt = savedQuote.current
+      const emailResult = await sendQuoteListEmail({
+        expectedPrice,
+        formData: normalizedFormData,
+        items,
+        quoteNumber: receipt.quoteNumber,
+        submissionId: receipt.submissionId,
+        trackingContext: receipt.trackingContext,
+        totalItems,
+      })
+      if (!emailResult.success) {
+        setErrors({ form: [`Quote ${receipt.quoteNumber} was saved, but email sending failed: ${emailResult.reason || 'Unknown email error'}`] })
+        return
+      }
+
+      savedQuote.current = null
+      setSubmitSuccess(true)
+      setQuoteNumber(receipt.quoteNumber)
+      clearQuote()
+      setFormData({
+        name: '',
+        email: '',
+        contact: '',
+        companyName: '',
+        remark: '',
+        expectedPrice: '',
+        fileUrl: '',
+        fileName: '',
+      })
     } catch (error) {
       setErrors({
         form: [error instanceof Error ? error.message : 'Failed to submit quote request'],
       })
     } finally {
+      submitting.current = false
       setIsSubmitting(false)
     }
   }

@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog"
 import type { ChangeEvent, FormEvent, KeyboardEvent, ReactElement, ReactNode } from "react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
-import { pushDataLayerEvent } from "@/lib/analytics-events"
+import { trackBusinessEvent } from "@/lib/analytics-events"
 import {
   clearRecentAttributionSource,
   readRecentAttributionSource,
@@ -397,17 +397,13 @@ export function QuoteRequestForm({
       setValues(initialValues)
       pendingSubmission.current = null
       setStatus("Your request has been received. Our team will follow up with you.")
-      try {
-        pushDataLayerEvent({
-          event: "quote_submit",
-          form_id: "quote_request_form",
-          quote_type: "fast_rfq",
-          source: submissionSource,
-          inquiry_id: payload.inquiryId || submissionId,
-        })
-      } catch {
-        // Analytics failure must not turn a saved inquiry into a failed submission.
-      }
+      trackBusinessEvent({
+        event: "rfq_form_submit",
+        form_id: "quote_request_form",
+        quote_type: "fast_rfq",
+        inquiry_id: payload.inquiryId || submissionId,
+        source: submissionSource,
+      })
       clearRecentAttributionSource()
     } catch {
       setErrors({

@@ -29,7 +29,6 @@ const mocks = {
   react: 'const r=require("rfq-test-state").react; export const useId=r.useId,useState=r.useState,useRef=r.useRef,useEffect=r.useEffect,useMemo=r.useMemo;',
   'react/jsx-runtime': 'export const jsx=require("rfq-test-state").jsx,jsxs=jsx,Fragment="fragment";',
   '@radix-ui/react-dialog': 'export const Root="dialog",Trigger="trigger",Portal="portal",Overlay="overlay",Content="content",Title="title",Description="description",Close="close";',
-  '@/lib/analytics-events': 'export function pushDataLayerEvent(event){const state=require("rfq-test-state").state;if(state.analyticsError)throw new Error("Broken dataLayer");state.events.push(event)}',
   '@/lib/seo-links': 'export function readRecentAttributionSource(){return "procurement-checklist"}; export function clearRecentAttributionSource(){}',
   './useAnimatedDialog': 'export function useAnimatedDialog(){return {}}',
   './pointerPress': 'export const pointerPressHandlers={}',
@@ -38,7 +37,16 @@ const mocks = {
   '@/lib/quote-email-outbox': 'require("rfq-test-state").state.outboxLoads++; export async function deliverQuoteEmail(id,options){const state=require("rfq-test-state").state;state.deliveries.push({id,options});if(state.deliveryError)throw new Error("SECRET database/provider detail");return {id,status:state.deliveryStatus}}',
   'next/cache': 'export function revalidatePath(){const state=require("rfq-test-state").state;state.revalidations++;if(state.cacheFailure)throw new Error("SECRET cache detail")}',
   'next/navigation': 'export function useRouter(){return {refresh(){}}}',
-  'lucide-react': 'export const Eye="eye",RefreshCw="refresh";',
+  'next/link': 'export default "a";',
+  'next/image': 'export default "img";',
+  '@/actions/quotes': 'export const createQuote=(data)=>require("rfq-test-state").state.createQuote(data);',
+  '@/hooks/use-quote': 'export const useQuote=()=>require("rfq-test-state").state.quoteStore;',
+  '@/lib/utils': 'export const cn=()=>"",formatPrice=String;',
+  '@/components/ui/sheet': 'export const Sheet="sheet",SheetContent="content",SheetDescription="description",SheetHeader="header",SheetTitle="title",SheetTrigger="trigger";',
+  '@/components/ui/input': 'export const Input="input";',
+  '@/components/ui/label': 'export const Label="label";',
+  '@/components/ui/textarea': 'export const Textarea="textarea";',
+  'lucide-react': 'export const Eye="eye",RefreshCw="refresh",FileText="file",X="close",Send="send",Loader2="loader",Check="check";',
   '@/components/ui/badge': 'export const Badge="badge";',
   '@/components/ui/button': 'export const Button="button";',
   '@/components/ui/card': 'export const Card="card",CardContent="card-content",CardDescription="card-description",CardHeader="card-header",CardTitle="card-title";',
@@ -47,7 +55,7 @@ const mocks = {
   '@/components/ui/tabs': 'export const Tabs="tabs",TabsContent="tabs-content",TabsList="tabs-list",TabsTrigger="tabs-trigger";',
 }
 const built = await build({
-  stdin: { contents: 'export { QuoteRequestForm } from "./src/modules/home-new/components/QuoteRequestForm";export * from "./src/actions/admin/quote-email-history";export { canRetryQuoteEmailNotification, quoteEmailNotificationLabel } from "./src/components/admin/quote-email-history-table";', resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: 'export { QuoteRequestForm } from "./src/modules/home-new/components/QuoteRequestForm";export { MiniQuote } from "./src/components/store/mini-quote";export * from "./src/actions/admin/quote-email-history";export { canRetryQuoteEmailNotification, quoteEmailNotificationLabel } from "./src/components/admin/quote-email-history-table";', resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', external: ['rfq-test-state'], jsx: 'automatic',
   plugins: [{ name: 'rfq-isolation', setup(plugin) {
     plugin.onResolve({ filter: /.*/ }, ({ path }) => path in mocks ? { path, namespace: 'mock' } : path.endsWith('.css') ? { path: 'css', namespace: 'mock' } : undefined)
@@ -56,12 +64,21 @@ const built = await build({
 })
 const fixtureModule = { exports: {} }
 new Function('require', 'module', 'exports', built.outputFiles[0].text)((name) => name === 'rfq-test-state' ? { state, react, jsx } : nodeRequire(name), fixtureModule, fixtureModule.exports)
-const { QuoteRequestForm, getQuoteEmailHistory, retryQuoteEmailNotification, canRetryQuoteEmailNotification, quoteEmailNotificationLabel } = fixtureModule.exports
-globalThis.window = { location: { href: 'https://www.laifappe.com/quote' } }
-globalThis.document = { referrer: 'https://www.laifappe.com/blog/procurement-checklist' }
+const { QuoteRequestForm, MiniQuote, getQuoteEmailHistory, retryQuoteEmailNotification, canRetryQuoteEmailNotification, quoteEmailNotificationLabel } = fixtureModule.exports
+globalThis.window = {
+  location: new URL('https://www.laifappe.com/quote?source=buyer@example.test'),
+  dataLayer: {
+    push(payload) {
+      if (state.analyticsError) throw new Error('Analytics blocked')
+      state.events.push(payload)
+    },
+  },
+}
+globalThis.document = { referrer: 'https://www.laifappe.com/blog/procurement-checklist?source=buyer@example.test' }
 Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { randomUUID } })
 
-function render() { hookIndex = 0; return QuoteRequestForm({ source: 'Quote page' }) }
+let formSource = 'Quote page'
+function render() { hookIndex = 0; return QuoteRequestForm({ source: formSource }) }
 function find(tree, predicate) {
   if (Array.isArray(tree)) return tree.flatMap((child) => find(child, predicate))
   if (!tree || typeof tree !== 'object') return []
@@ -103,10 +120,13 @@ assert.equal(calls[4].submissionId, calls[3].submissionId, 'Explicit error still
 nextResponse = 'success'
 await submit()
 assert.equal(calls[5].submissionId, calls[3].submissionId)
-assert.equal(state.events.length, 1, 'Persisted acceptance emits the existing successful inquiry event')
-assert.equal(state.events[0].event, 'quote_submit')
+assert.equal(state.events.length, 1, 'Only a confirmed fast RFQ is counted')
+assert.equal(state.events[0].event, 'rfq_form_submit')
 assert.equal(state.events[0].inquiry_id, calls[5].submissionId)
-assert.equal(state.events[0].source, 'procurement-checklist', 'Existing internal attribution is preserved')
+assert.equal(state.events[0].source, 'other')
+assert.equal(calls[5].source, 'procurement-checklist', 'The saved record retains internal attribution')
+assert.equal(state.events[0].page_location, 'https://www.laifappe.com/quote')
+assert.doesNotMatch(JSON.stringify(state.events[0]), /buyer@example|Please quote|procurement-checklist/)
 assert.ok(find(render(), (node) => node.props.children === 'Your request has been received. Our team will follow up with you.').length)
 change('email', 'buyer@example.test')
 change('message', 'Please quote 1,000 pairs of gloves.')
@@ -135,6 +155,53 @@ await submit()
 assert.equal(calls.length, previousCalls + 1)
 release()
 await pending
+
+globalThis.fetch = async (_url, options) => {
+  const { submissionId } = JSON.parse(options.body)
+  return { ok: true, json: async () => ({ success: true, inquiryId: submissionId }) }
+}
+for (const source of ['tool-size-guide', 'tool-footwear-size-allocation', 'tool-glove-marking-decoder', 'tool-size-guide?buyer=private@example.test']) {
+  formSource = source
+  change('email', 'buyer@example.test')
+  change('message', 'Please quote gloves.')
+  await submit()
+  const event = state.events.at(-1)
+  assert.equal(event.source, source.includes('?') ? 'other' : source)
+  assert.doesNotMatch(JSON.stringify(event), /private@example|Please quote/)
+}
+
+slots = []
+const savedQuotes = []
+state.quoteStore = {
+  items: [{ productId: 'glove', name: 'Glove', quantity: 8, price: 10 }],
+  totalItems: 8, isHydrated: true, isOpen: true, clearQuote() {},
+}
+state.createQuote = async (quote) => {
+  if (!quote.email) return { errors: { email: ['Email required'] } }
+  savedQuotes.push(quote)
+  return { success: true, quoteNumber: 'QT-TEST' }
+}
+function renderList() { hookIndex = 0; return MiniQuote() }
+find(renderList(), (node) => Array.isArray(node.props.children) && node.props.children.includes('Request Quote'))[0].props.onClick()
+const submitList = () => find(renderList(), (node) => node.type === 'form')[0].props.onSubmit({ preventDefault() {} })
+const listEvents = () => state.events.filter((event) => event.event === 'quote_submit')
+await submitList()
+assert.equal(listEvents().length, 0)
+find(renderList(), (node) => node.props.name === 'email')[0].props.onChange({ target: { name: 'email', value: 'buyer@example.test' } })
+const notifications = []
+globalThis.fetch = async (_url, options) => {
+  notifications.push(JSON.parse(options.body))
+  return { ok: notifications.length > 1, json: async () => ({ success: notifications.length > 1 }) }
+}
+await Promise.all([submitList(), submitList()])
+assert.equal(savedQuotes.length, 1)
+assert.equal(notifications.length, 1)
+assert.equal(listEvents().length, 1, 'A persisted list counts even when its notification fails')
+assert.equal(listEvents()[0].item_count, 8)
+await submitList()
+assert.equal(savedQuotes.length, 1, 'Notification retry reuses the saved quote')
+assert.deepEqual(notifications[1], notifications[0])
+assert.equal(listEvents().length, 1)
 
 const inquiryId = randomUUID()
 state.authorized = false
@@ -169,4 +236,4 @@ assert.equal(canRetryQuoteEmailNotification({}, checkedAt), false, 'Legacy recor
 assert.equal(canRetryQuoteEmailNotification({ notificationStatus: 'sending', leaseUntil: '2026-11-12T04:05:00.000Z' }, checkedAt), false, 'An active notification lease cannot be manually interrupted')
 assert.equal(canRetryQuoteEmailNotification({ notificationStatus: 'sending', leaseUntil: '2026-11-12T03:55:00.000Z' }, checkedAt), true, 'An expired notification lease permits explicit ADMIN retry')
 assert.equal(canRetryQuoteEmailNotification({ notificationStatus: 'sending', leaseUntil: 'invalid' }, checkedAt), false)
-process.stdout.write('Fast RFQ UI/action checks passed: replay identity, saved acceptance, duplicate-click protection, ADMIN authorization, safe manual retries and expired-lease controls.\n')
+process.stdout.write('Fast RFQ and quote-list UI/action checks passed, including single-count analytics, notification replay, ADMIN authorization and manual retries.\n')

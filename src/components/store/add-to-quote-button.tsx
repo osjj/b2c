@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { FileText, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { pushDataLayerEvent } from '@/lib/analytics-events'
+import { trackBusinessEvent } from '@/lib/analytics-events'
 import { useQuoteStore } from '@/stores/quote'
 
 interface AddToQuoteButtonProps extends Omit<React.ComponentProps<typeof Button>, 'onClick'> {
@@ -46,7 +46,7 @@ export function AddToQuoteButton({
         tierLabel,
       })
       openQuote()
-      pushDataLayerEvent({
+      trackBusinessEvent({
         event: 'add_to_quote',
         item_id: productId,
         item_name: productName,
