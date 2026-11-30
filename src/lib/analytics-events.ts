@@ -13,6 +13,8 @@ type WindowWithDataLayer = Window & {
 // Public form placements and tool attribution labels emitted by the storefront.
 // The /quote source query can also contain arbitrary customer-supplied text.
 const rfqSources = new Set([
+  'construction-footwear-guide', 'mining-quarry-solution', 'demolition-crew-kit', 'bulk-ppe-document-request',
+  'frp-helmet-spec-request',
   'FAST RFQ', 'Quote drawer', 'Quote page', 'Header Request Quote',
   'Hero Get Instant Quote', 'Hero FAST RFQ', 'Quote section form',
   'About hero supplier inquiry', 'About new supplier inquiry form',

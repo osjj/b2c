@@ -1,0 +1,81 @@
+.brief {
+  margin-block-start: 0.85rem;
+  max-width: 66ch;
+  color: #24201b;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.brief h2,
+.brief h3 {
+  font-family: inherit;
+  font-weight: 750;
+  font-size: 1em;
+  line-height: 1.35;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.checks {
+  margin: 0.25rem 0 0.6rem;
+  padding-inline-start: 1.15rem;
+  list-style: disc;
+}
+
+.checks li::marker { color: #aa320b; }
+
+.shortlist ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8rem;
+}
+
+.shortlist a,
+.case a {
+  color: #80310e;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+
+.quote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding-inline: 1rem;
+  background: #262119;
+  color: #fffaf2;
+  font-weight: 750;
+}
+
+.quote:hover { background: #80310e; }
+
+.case {
+  margin-block-start: 0.9rem;
+  border-top: 1px solid #cbbdaf;
+  padding-block-start: 0.65rem;
+  font-size: 0.91rem;
+}
+
+.case svg { display: inline; margin-inline-start: 0.2rem; }
+.case p { margin-block-start: 0.2rem; }
+
+@media (max-width: 420px) {
+  .brief { font-size: 0.9375rem; line-height: 1.4; }
+  .heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .quote {
+    gap: 0.4rem;
+    padding-inline: 0.7rem;
+    white-space: nowrap;
+  }
+}

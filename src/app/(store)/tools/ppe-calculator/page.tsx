@@ -9,7 +9,7 @@ import { PpeCalculator } from './calculator-client'
 
 const TITLE = 'PPE Quantity Calculator — Monthly Consumption & Budget Planner'
 const DESCRIPTION =
-  'Free PPE quantity calculator. Estimate monthly and annual consumption of gloves, hard hats, safety boots, respirators, hi-vis and more — by industry, headcount, shift pattern and exposure level. Export a budget-ready CSV.'
+  'Estimate PPE quantities and costs for construction, mining or warehouse crews. Edit headcount and usage rates, then export a monthly and annual plan as CSV.'
 
 const QUOTE_HREF = '/quote'
 const QUOTE_SOURCE = 'tool-ppe-calculator'
@@ -86,6 +86,10 @@ const REPLACEMENT_GUIDE = [
 ]
 
 const FAQ = [
+  {
+    "q": "What changes when I load a construction, mining or warehouse example?",
+    "a": "Each example sets the workforce size, industry, shift, exposure and selected PPE items. You can edit each input and use your own prices, pack sizes and usage rates. Review the list against your site assessment before using it to plan purchases."
+  },
   {
     "q": "How do I calculate how much PPE my company needs?",
     "a": "Select the items needed for your assessed tasks. Multiply workers by a base monthly usage rate and the displayed role, shift and exposure factors. For reusable PPE the base rate is 1 divided by the base replacement cycle in months. Annual consumption is monthly consumption times 12; costs multiply quantity by your unit price."
@@ -191,8 +195,8 @@ export default function PpeCalculatorPage() {
           PPE Quantity Calculator
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Estimate monthly and annual PPE consumption by industry, shift pattern and
-          exposure level. Get a worker-level cost breakdown and export a budget-ready CSV.
+          Start with a construction, mining or warehouse example, or enter your own workforce.
+          Adjust issue rates and prices to see monthly and annual quantities, cost per worker and a downloadable CSV.
         </p>
       </header>
 

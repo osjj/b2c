@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { EXPOSURES, ROLES, SHIFTS, type Exposure, type RoleKey, type Shift } from './data'
-import { ASSUMPTIONS_DATE, REUSABLE_KEYS, calculatePlan, defaultAssumptions, exportPlanCsv, type ItemAssumption } from './calculation'
+import { EXPOSURES, PLANNING_PRESETS, ROLES, SHIFTS, type Exposure, type PlanningPreset, type RoleKey, type Shift } from './data'
+import { ASSUMPTIONS_DATE, REUSABLE_KEYS, calculatePlan, defaultAssumptions, exportPlanCsv, selectPresetItems, type ItemAssumption } from './calculation'
 
 const CSV_DOWNLOAD_SOURCE = 'tool-ppe-calculator-csv-export'
 const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value)
@@ -25,11 +25,21 @@ export function PpeCalculator() {
   const [assumptions, setAssumptions] = useState(defaultAssumptions)
   const [priceDate, setPriceDate] = useState(ASSUMPTIONS_DATE)
   const [assumptionsOpen, setAssumptionsOpen] = useState(false)
+  const [presetNotice, setPresetNotice] = useState('')
   const plan = useMemo(() => calculatePlan(headcount, role, shift, exposure, assumptions), [headcount, role, shift, exposure, assumptions])
   const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(priceDate)
   const valid = plan.valid && dateValid
   const update = (key: string, change: Partial<ItemAssumption>) => setAssumptions(previous => ({ ...previous, [key]: { ...previous[key], ...change } }))
+  const loadPreset = (preset: PlanningPreset) => {
+    setRole(preset.role)
+    setHeadcount(String(preset.workers))
+    setShift(preset.shift)
+    setExposure(preset.exposure)
+    setAssumptions(previous => selectPresetItems(previous, preset.items))
+    setPresetNotice(`${preset.label} example loaded for ${preset.workers} workers and ${preset.items.length} items.`)
+  }
   const reset = () => {
+    setPresetNotice('')
     setRole('construction'); setShift('single'); setExposure('medium'); setHeadcount('50')
     setAssumptions(defaultAssumptions()); setPriceDate(ASSUMPTIONS_DATE); setAssumptionsOpen(false)
   }
@@ -47,6 +57,20 @@ export function PpeCalculator() {
   return <div className="space-y-6">
     <div data-tool-panel className={[theme.panel, "p-4 sm:p-7"].join(" ")}>
       <h2 className="mb-5 flex items-center gap-3 text-2xl font-extrabold"><Calculator className="h-6 w-6 text-primary" />Your workforce</h2>
+      <fieldset className="mb-6 min-w-0">
+        <legend className="font-semibold">Start with a planning example</legend>
+        <p className="mt-1 text-sm text-muted-foreground">Load a sample crew and item list. Edit them to match your site assessment and issue records.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {PLANNING_PRESETS.map(preset => (
+            <button key={preset.role} type="button" onClick={() => loadPreset(preset)}
+              className="min-w-0 border border-border bg-background px-3 py-2 text-start hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+              <span className="block font-semibold">{preset.label}</span>
+              <span className="block text-xs text-muted-foreground">{preset.workers} workers · {preset.shift} shift · {preset.exposure} exposure</span>
+            </button>
+          ))}
+        </div>
+        <span className="sr-only" role="status">{presetNotice}</span>
+      </fieldset>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-2"><Label htmlFor="headcount">Number of workers</Label><Input id="headcount" type="number" min={1} step={1} value={headcount} onChange={e => setHeadcount(e.target.value)} aria-invalid={!!plan.errors.headcount} aria-describedby={plan.errors.headcount ? 'headcount-error' : undefined} />{error('headcount')}</div>
         <div className="space-y-2"><Label htmlFor="role">Industry / role</Label><Select value={role} onValueChange={v => setRole(v as RoleKey)}><SelectTrigger id="role"><SelectValue /></SelectTrigger><SelectContent>{ROLES.map(r => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}</SelectContent></Select></div>

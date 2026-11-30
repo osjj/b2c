@@ -15,6 +15,8 @@ import {
 import { getSolutionBySlug } from '@/actions/solutions'
 import { formatUsageSceneLabel, type UsageScene } from '@/lib/usage-scenes'
 import { SolutionHero, SolutionSections } from '@/components/store/solution-detail'
+import { ProcurementBrief } from '@/components/store/procurement-brief'
+import { DEMOLITION_KIT_HREF, DEMOLITION_KIT_SOURCE, DEMOLITION_SOLUTION_SLUG } from '@/lib/demolition-kit'
 import { TableOfContents } from '@/components/store/solution-detail/table-of-contents'
 import { ToolRecommendationsSection } from '@/components/store/tool-recommendations-section'
 import type { SolutionSectionItem } from '@/types/solution'
@@ -428,6 +430,20 @@ export default async function SolutionDetailPage({ params }: Props) {
       : []
   })
   const solutionSource = `solution-${slug}`
+  let procurement
+  if (slug === 'ppe-safety-equipment-for-mining-quarrying') {
+    procurement = <ProcurementBrief kind="mining" />
+  } else if (slug === DEMOLITION_SOLUTION_SLUG && recommendationMode === 'manual' && recommendedProducts.length > 0) {
+    procurement = (
+      <div className={styles.kitBrief}>
+        <p>{solution.excerpt}</p>
+        <Link className={styles.button} href={DEMOLITION_KIT_HREF} data-source={DEMOLITION_KIT_SOURCE}>
+          Get a quote for all {recommendedProducts.length} models <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+        <a href={`#${RECOMMENDED_PPE_BLOCK_KEY}`}>Review the models and specifications</a>
+      </div>
+    )
+  }
   const solutionResourceSections = (
     <>
       <SolutionTrustProofSection />
@@ -468,6 +484,8 @@ export default async function SolutionDetailPage({ params }: Props) {
         </nav>
 
         <SolutionHero
+          procurement={procurement}
+          coverQuality={slug === 'ppe-safety-equipment-for-mining-quarrying' ? 60 : undefined}
           title={solution.title}
           excerpt={solution.excerpt}
           usageScenes={solution.usageScenes}

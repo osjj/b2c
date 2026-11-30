@@ -4,6 +4,7 @@
 
 export type RoleKey =
   | 'construction'
+  | 'mining'
   | 'manufacturing'
   | 'warehouse'
   | 'chemical'
@@ -15,6 +16,30 @@ export type RoleKey =
 
 export type Shift = 'single' | 'extended' | 'continuous'
 export type Exposure = 'low' | 'medium' | 'high'
+
+export interface PlanningPreset {
+  role: 'construction' | 'mining' | 'warehouse'
+  label: string
+  workers: number
+  shift: Shift
+  exposure: Exposure
+  items: string[]
+}
+
+export const PLANNING_PRESETS: PlanningPreset[] = [
+  {
+    role: 'construction', label: 'Construction', workers: 50, shift: 'single', exposure: 'medium',
+    items: ['cut-gloves', 'safety-glasses', 'hard-hat', 'hi-vis', 'safety-boots', 'earplugs'],
+  },
+  {
+    role: 'mining', label: 'Mining & quarrying', workers: 80, shift: 'extended', exposure: 'high',
+    items: ['cut-gloves', 'safety-glasses', 'hard-hat', 'hi-vis', 'safety-boots', 'earmuffs'],
+  },
+  {
+    role: 'warehouse', label: 'Warehouse', workers: 24, shift: 'single', exposure: 'low',
+    items: ['cut-gloves', 'hi-vis', 'safety-boots'],
+  },
+]
 
 export interface PpeItem {
   key: string
@@ -40,6 +65,12 @@ export const ROLES: {
     label: 'Construction',
     description: 'On-site workers exposed to falling objects, dust, sharp debris.',
     multiplier: 1.1,
+  },
+  {
+    key: 'mining',
+    label: 'Mining & Quarrying',
+    description: 'Surface mine and quarry crews working around mobile equipment and processing areas.',
+    multiplier: 1.0,
   },
   {
     key: 'manufacturing',
@@ -139,7 +170,7 @@ export const PPE_ITEMS: PpeItem[] = [
     rate: 2.5,
     unitPriceUsd: 8.0,
     description: "Illustrative reusable-glove cycle. Replace worn or damaged protection according to manufacturer instructions.",
-    appliesTo: ['construction', 'manufacturing', 'warehouse', 'foodprocessing', 'welding', 'general'],
+    appliesTo: ['construction', 'mining', 'manufacturing', 'warehouse', 'foodprocessing', 'welding', 'general'],
   },
   {
     key: 'welding-gloves',
@@ -206,7 +237,7 @@ export const PPE_ITEMS: PpeItem[] = [
     rate: 3,
     unitPriceUsd: 14.0,
     description: "Illustrative inventory rate, not a cartridge change schedule. Use the manufacturer and site respiratory-protection program; do not rely on odour or saturation.",
-    appliesTo: ['chemical', 'welding', 'construction', 'general'],
+    appliesTo: ['chemical', 'welding', 'construction', 'mining', 'general'],
   },
   {
     key: 'earplugs',
@@ -231,7 +262,7 @@ export const PPE_ITEMS: PpeItem[] = [
     rate: 6,
     unitPriceUsd: 7.5,
     description: "Illustrative single-use rate. Confirm the exact chemical and task protection; Type 5/6 does not cover every hazard.",
-    appliesTo: ['chemical', 'construction', 'healthcare', 'general'],
+    appliesTo: ['chemical', 'construction', 'mining', 'healthcare', 'general'],
   },
   {
     key: 'fall-arrest-harness',
@@ -240,7 +271,7 @@ export const PPE_ITEMS: PpeItem[] = [
     rate: 0.04,
     unitPriceUsd: 120.0,
     description: "Illustrative cycle, not a mandatory two-year life. Inspect and follow manufacturer retirement and post-fall instructions.",
-    appliesTo: ['construction', 'electrical', 'general'],
+    appliesTo: ['construction', 'mining', 'electrical', 'general'],
   },
   {
     key: 'gas-detection-sensor',
@@ -249,6 +280,6 @@ export const PPE_ITEMS: PpeItem[] = [
     rate: 0.25,
     unitPriceUsd: 65.0,
     description: "Illustrative combined budget allowance. Sensor replacement and calibration-gas use are different; replace this rate and price with your equipment-specific budget.",
-    appliesTo: ['chemical', 'electrical', 'welding'],
+    appliesTo: ['chemical', 'electrical', 'welding', 'mining'],
   },
 ]

@@ -6,7 +6,9 @@ import { ArrowLeft, ArrowRight, CalendarDays, Clock } from 'lucide-react'
 import { getBlogPostBySlug } from '@/actions/blog'
 import { BlogCommercialLinksSection } from '@/components/store/blog/blog-commercial-links-section'
 import { BlogContentRenderer } from '@/components/store/blog/blog-content-renderer'
+import { getInlineProductCards } from '@/components/store/blog/inline-product-cards'
 import { BlogTocNavigation } from '@/components/store/blog/blog-toc-navigation'
+import { ProcurementBrief } from '@/components/store/procurement-brief'
 import { getBlogCommercialLinks } from '@/lib/blog-commercial-links'
 import { extractFaqFromContent } from '@/lib/blog-faq'
 import { extractTocFromContent, stripHtml } from '@/lib/blog-toc'
@@ -103,6 +105,7 @@ export default async function BlogDetailPage({ params }: Props) {
 
   const displayDate = post.publishedAt ?? post.createdAt
   const content = post.content as EditorContent
+  const inlineProducts = await getInlineProductCards(slug, content?.blocks ?? [])
   const tocItems = extractTocFromContent(content)
   const faqItems = extractFaqFromContent(content)
   const readingMinutes = estimateReadingTime(content)
@@ -149,7 +152,20 @@ export default async function BlogDetailPage({ params }: Props) {
         <header className={styles.detailMasthead}>
           <p className={styles.eyebrow}>Safety Guide</p>
           <h1 className={styles.detailTitle}>{post.title}</h1>
-          {post.excerpt ? <p className={styles.detailIntro}>{post.excerpt}</p> : null}
+          {slug === 'construction-safety-footwear-guide' ? (
+            <ProcurementBrief kind="footwear" />
+          ) : (
+            <>
+              {slug === 'demolition-concrete-cutting-ppe-checklist' && (
+                <Link className={styles.solidButton} style={{ marginTop: '0.75rem' }}
+                  href="/solutions/ppe-for-demolition-and-concrete-cutting-work"
+                  data-source="demolition-checklist">
+                  View contractor kits and request a quote <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
+              {post.excerpt && <p className={styles.detailIntro}>{post.excerpt}</p>}
+            </>
+          )}
           <div className={styles.detailMeta}>
             <time dateTime={displayDate.toISOString()}>
               <CalendarDays size={15} aria-hidden="true" />
@@ -177,6 +193,7 @@ export default async function BlogDetailPage({ params }: Props) {
                   fill
                   sizes="(max-width: 959px) 94vw, 72vw"
                   className={styles.coverImage}
+                  quality={slug === 'construction-safety-footwear-guide' ? 60 : undefined}
                   priority
                   fetchPriority="high"
                 />
@@ -186,7 +203,7 @@ export default async function BlogDetailPage({ params }: Props) {
             <div className={styles.articleBody}>
               {content?.blocks?.length ? (
                 <div className={styles.readingSheet}>
-                  <BlogContentRenderer content={content} />
+                  <BlogContentRenderer content={content} afterBlocks={inlineProducts} />
                 </div>
               ) : null}
               {commercialLinks || relatedTools.length > 0 ? (

@@ -66,6 +66,12 @@ const nextConfig: NextConfig = {
       },
       ...devAdminCacheResetHeaders,
       ...staticAssetHeaders,
+      {
+        source: '/downloads/9009v-module-b-certificate-annex.png',
+        headers: [
+          { key: 'Content-Disposition', value: 'attachment; filename="9009v-module-b-certificate-annex.png"' },
+        ],
+      },
     ];
   },
   images: {

@@ -367,7 +367,7 @@ const BLOG_POSTS: BlogSeedConfig[] = [
     excerpt:
       'Choose construction site safety gloves by task: rebar, cut, abrasion, wet cement, impact tools, electrical work, fit, and bulk glove orders.',
     seoTitle:
-      'Construction Site Safety Gloves | Hand Protection Guide',
+      'Construction Work Gloves: EN 388 Ratings and Bulk Selection',
     seoDescription:
       'Choose construction site safety gloves by task: rebar, cut, abrasion, wet cement, impact tools, electrical work, fit, and bulk glove orders.',
     seoKeywords:
@@ -471,15 +471,15 @@ const BLOG_POSTS: BlogSeedConfig[] = [
       __dirname,
       'blog-images.bulk-construction-ppe-procurement.generated.json',
     ),
-    title: 'How to Buy Bulk Construction PPE for a New Crew',
+    title: 'Buying Bulk Construction PPE from China for a New Crew',
     excerpt:
-      'A practical guide for buying bulk construction PPE for a new crew, comparing contractor PPE suppliers, building RFQ fields, planning sizes, and setting replacement stock.',
+      'Use the 9009V respirator to compare three order quantities and verify model-specific documents, then build an RFQ for the rest of the crew kit.',
     seoTitle:
-      'Contractor PPE Supplier Bulk Guide | RFQ & Crew Kits',
+      'Bulk Construction PPE from China | MOQ, Prices & CE Documents',
     seoDescription:
-      'Compare contractor PPE supplier bulk options for a new crew: RFQ fields, size plans, standards, replacement stock, packaging, and trade kit needs.',
+      'Compare factory-direct PPE offers from China at 500, 2,000 and 10,000 units. Check USD pricing, MOQ, CE/EN documents and the ANSI standard your US project specifies.',
     seoKeywords:
-      'buy construction PPE in bulk, bulk construction PPE procurement, contractor PPE supplier bulk, best bulk PPE kit for contractors, bulk safety equipment for new construction crew, construction PPE RFQ, PPE purchasing guide construction, construction PPE ordering checklist, bulk PPE replacement stock, construction PPE size planning',
+      'bulk procurement of EN-certified PPE, bulk construction PPE from China, factory-direct PPE pricing, construction PPE MOQ, contractor PPE supplier bulk, construction PPE RFQ, bulk safety equipment for a new crew',
     heroFallback:
       'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1600&q=80',
     sectionImages: {
@@ -720,7 +720,7 @@ const BLOG_POSTS: BlogSeedConfig[] = [
     excerpt:
       'Compare N95, P100 and half-face respirators for concrete dust. Check task requirements, NIOSH approval labels, approved configurations, fit testing and RFQs.',
     seoTitle:
-      'Construction Dust Respirator | N95 vs P100 Guide',
+      'Construction Respirators: NIOSH N95 and P100 Bulk Buying Guide',
     seoDescription:
       'Compare N95, P100 and half-face respirators for concrete dust. Check task requirements, NIOSH approval labels, approved configurations, fit testing and RFQs.',
     seoKeywords:
@@ -1537,13 +1537,13 @@ const BLOG_POSTS: BlogSeedConfig[] = [
       'blog-images.demolition-concrete-cutting-ppe-checklist.generated.json',
     ),
     title:
-      'Demolition and Concrete Cutting PPE Checklist: What Crews Need Before Work Starts',
+      'Demolition and Concrete Cutting PPE Checklist',
     excerpt:
-      'A field-ready PPE checklist for demolition and concrete cutting crews covering silica dust, respirators, eye and face protection, hearing PPE, gloves, footwear, hi-vis, head protection, fall hazards, and procurement checks.',
+      'Use the pre-start checks with the crew before cutting, breaking or clearing rubble. Record the controls, PPE fit and stop-work conditions for each task.',
     seoTitle:
-      'Demolition and Concrete Cutting PPE Checklist | Silica, Noise and Impact PPE',
+      'Demolition and Concrete Cutting PPE Checklist for Site Crews',
     seoDescription:
-      'Use this demolition and concrete cutting PPE checklist before work starts. Covers silica dust respirators, eye/face protection, hearing PPE, gloves, boots, helmets, hi-vis, fall hazards, and bulk procurement.',
+      'Run a pre-start PPE check for demolition and concrete cutting. Review silica controls, eye and hearing protection, glove and boot fit, and stop-work checks with the crew.',
     seoKeywords:
       'demolition PPE checklist, concrete cutting PPE checklist, demolition safety checklist, concrete saw PPE, silica dust PPE checklist, jackhammer PPE, demolition worker PPE, concrete cutting safety gear',
     heroFallback:

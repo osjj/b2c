@@ -1,32 +1,15 @@
 # Demolition and Concrete Cutting PPE Checklist
 
-**Meta Title:** Demolition and Concrete Cutting PPE Checklist | Silica, Noise, Eye and Hand Protection  
-**Meta Description:** A field-ready PPE checklist for demolition and concrete cutting crews covering silica dust, eye and face protection, hearing protection, gloves, boots, helmets, hi-vis, and fall hazards.  
+**Meta Title:** Demolition and Concrete Cutting PPE Checklist for Site Crews
+**Meta Description:** Run a pre-start PPE check for demolition and concrete cutting. Review silica controls, eye and hearing protection, glove and boot fit, and stop-work checks with the crew.
 **Target URL:** /blog/demolition-concrete-cutting-ppe-checklist  
 **Target Keywords:** demolition PPE checklist, concrete cutting PPE checklist, demolition safety checklist, concrete saw PPE, silica dust PPE checklist, jackhammer PPE, demolition worker PPE, concrete cutting safety gear
 
 ---
 
-Demolition and concrete cutting create a different PPE problem from ordinary general construction work. A crew may start the day cutting slab openings, move into jackhammering, handle sharp rubble, work around loaders, and finish with dusty cleanup. Each step can change the respiratory, eye, hearing, hand, footwear, visibility, and fall-protection requirements.
+Run this checklist with the crew before slab cutting, breaking concrete or clearing rubble. Check the controls for the planned task, the PPE assigned to each worker and who will stop work if site conditions change.
 
-This checklist is written for supervisors, safety managers, procurement teams, and distributors who need a practical field routine. It does not replace a competent-person review, engineering controls, a silica exposure control plan, or a demolition method statement. It helps turn those controls into the PPE that workers actually wear before the task starts.
-
-For the full buying and system design page, use [PPE for Demolition and Concrete Cutting Work](/solutions/ppe-for-demolition-and-concrete-cutting-work). For the broader site framework, use the [complete PPE solution for construction sites](/solutions/construction-site-ppe-solution), and check our [OSHA construction PPE fit requirements guide (29 CFR 1926.95)](/blog/osha-ppe-requirements-construction) for Subpart E compliance and respirator/fit audit duties.
-
----
-
-## Buyer Quick Answer For Demolition And Concrete Cutting
-
-For RFQs, do not ask for a generic demolition PPE kit. Ask for a kit that names the task, dust control method, respirator type, eye and face protection, hearing protection, glove type, footwear rating, and replacement stock.
-
-| Exposure | Minimum buyer question | PPE shortlist direction |
-|---|---|---|
-| Silica dust | Is the task cutting, grinding, drilling, jackhammering, sweeping, or debris handling concrete or masonry? | Use wet methods or dust collection first, then match NIOSH-approved respirators and replacement filters to the exposure plan. |
-| Respirator fit | Are tight-fitting respirators required, and has fit testing been planned? | Do not bulk-buy one facepiece size. Include size range, fit-test schedule, cartridges or filters, storage bags, and training notes. |
-| Eye and face impact | Will workers face flying chips, dust clouds, slurry, sparks, or splash? | Pair sealed goggles or wraparound glasses with face shields where impact or splash exposure goes beyond basic eyewear. |
-| Hearing | Are saws, breakers, chippers, crushers, or loaders operating near the crew? | Specify earplugs or earmuffs by noise exposure, helmet compatibility, communication needs, and replacement stock. |
-
-This buyer shortcut links the checklist to the [respiratory protection guide](/blog/construction-respiratory-protection), [eye and face protection guide](/blog/construction-eye-face-protection), [hearing protection guide](/blog/construction-hearing-protection), and the [bulk construction PPE procurement guide](/blog/bulk-construction-ppe-procurement).
+For models and quantities, open the [contractor demolition PPE package](/solutions/ppe-for-demolition-and-concrete-cutting-work). For site-wide planning, see the [construction PPE solution](/solutions/construction-site-ppe-solution) and [OSHA construction PPE fit requirements](/blog/osha-ppe-requirements-construction).
 
 ---
 

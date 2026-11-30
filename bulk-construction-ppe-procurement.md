@@ -1,19 +1,33 @@
-# How to Buy Bulk Construction PPE for a New Crew
+# Buying Bulk Construction PPE from China for a New Crew
 
-**Meta Title:** Contractor PPE Supplier Bulk Guide | RFQ & Crew Kits
-**Meta Description:** Compare contractor PPE supplier bulk options for a new crew: RFQ fields, size plans, standards, replacement stock, packaging, and trade kit needs.
+**Meta Title:** Bulk Construction PPE from China | MOQ, Prices & CE Documents
+**Meta Description:** Compare factory-direct PPE offers from China at 500, 2,000 and 10,000 units. Check USD pricing, MOQ, CE/EN documents and the ANSI standard your US project specifies.
 **Target URL:** /blog/bulk-construction-ppe-procurement  
-**Target Keywords:** buy construction PPE in bulk, bulk construction PPE procurement, contractor PPE supplier bulk, best bulk PPE kit for contractors, bulk safety equipment for new construction crew, construction PPE RFQ, PPE purchasing guide construction, construction PPE ordering checklist, bulk PPE replacement stock, construction PPE size planning
+**Target Keywords:** bulk procurement of EN-certified PPE, bulk construction PPE from China, factory-direct PPE pricing, construction PPE MOQ, contractor PPE supplier bulk, construction PPE RFQ, bulk safety equipment for a new crew
 
 ---
 
-The fastest way to buy construction PPE in bulk is to build the RFQ from the jobsite scope, not from a generic product list. Start with worker roles, task hazards, PPE categories, target standards, quantities, size ranges, replacement stock, supplier documentation, packaging, and delivery country. Then ask every supplier to quote against the same structure.
+For a bulk construction PPE order, give each supplier the same model specification, quantity, unit of sale and delivery destination. Ask for unit prices at each quantity and documents for the exact model offered. That lets the purchasing team compare the cost and the site safety team check suitability before approving a sample.
 
-If your search is **"how do I buy bulk safety equipment for a new construction crew?"**, start with a baseline site-entry kit, then add task-specific PPE by trade. If your search is **"contractor PPE supplier bulk"**, the real buying question is not only who can ship a large order. It is which supplier can support contractor-ready PPE in repeatable sizes, standards, kit packaging, documents, replacement stock, and approved substitutions across the full project cycle.
+## What 500, 2,000 or 10,000 units cost
 
-When a contractor orders PPE for one worker, a wrong size or missing feature is an inconvenience. When a contractor orders PPE for 200 workers across several trades, the same mistake becomes a site-wide safety gap, a budget problem, and a replacement problem that repeats for the life of the project.
+The white **9009V FFP2 NR valved respirator** is one example from the [Laifappe product catalog](/products/kn95-ffp2-cup-shaped-valved-dust-respirator). Its listed USD unit price stays the same when the order grows from 500 to 2,000 units. The next price starts at 5,001. These are catalog prices checked on November 30, 2026.
 
-Use this guide when your team needs to buy construction PPE in bulk for a new construction crew, project, jobsite, contractor network, distributor program, or multi-site operation. For the full site-wide PPE structure, start with the [Complete PPE solution for construction sites](/solutions/construction-site-ppe-solution). For legal requirements and inspection exposure, use [OSHA PPE requirements for construction](/blog/osha-ppe-requirements-construction). For field execution, use the [construction PPE checklist](/blog/construction-ppe-checklist).
+| Requested quantity | Published price band | USD per unit | Merchandise subtotal (USD) |
+|---|---|---|---|
+| 500 units | 1–5,000 units | $0.19 | $95.00 |
+| 2,000 units | 1–5,000 units | $0.19 | $380.00 |
+| 10,000 units | 5,001 units and above | $0.18 | $1,800.00 |
+
+Use these figures to budget for this model. The catalog currently lists it as out of stock. Ask for availability, units per carton, the minimum order quantity (MOQ) for your packaging and a ship date. The subtotals cover the merchandise only. Have the supplier quote freight, duty and any printing separately and state the Incoterm and named place.
+
+## Which conformity documents belong with the quote?
+
+The [9009V EU type-examination certificate annex (PNG download)](https://shop.laifappe.com/products/20260816-9009v-module-b-certificate-annex-99fc105f.png) names the white valved model, its FFP2 NR classification and EN 149:2001+A1:2009. The CCQS annex carries certificate number **CE-PC-250730-392-01-9A** and is valid only with its accompanying certificate. Ask for the complete certificate and the manufacturer's EU declaration of conformity for the offered model before issuing the purchase order. [Request the 9009V quote and complete documents](/quote?request=bulk-ppe-document-request&source=bulk-ppe-document-request).
+
+For an EU order, match the CE marking, model number and applicable EN standard to the manufacturer's declaration. For a US project, state the applicable US requirement for each item. For example, a hard-hat line might specify ANSI/ISEA Z89.1, including type and class. Each item in a mixed kit needs its own specification and evidence. [EU PPE requirements](https://eur-lex.europa.eu/eli/reg/2016/425/oj/eng) · [OSHA construction PPE guide](/blog/osha-ppe-requirements-construction).
+
+Use the [construction site PPE solution](/solutions/construction-site-ppe-solution) to map the crew's roles to kit contents and the [construction PPE checklist](/blog/construction-ppe-checklist) to prepare for site issue.
 
 ---
 

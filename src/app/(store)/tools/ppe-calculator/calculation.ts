@@ -4,6 +4,13 @@ export const ASSUMPTIONS_DATE = '2026-10-03'
 export const REUSABLE_KEYS = new Set(['cut-gloves', 'welding-gloves', 'safety-glasses', 'welding-helmet-lens', 'hard-hat', 'hi-vis', 'safety-boots', 'earmuffs', 'fall-arrest-harness'])
 export interface ItemAssumption { enabled: boolean; price: string; usage: string; pack: string }
 export type Assumptions = Record<string, ItemAssumption>
+
+export function selectPresetItems(assumptions: Assumptions, itemKeys: readonly string[]): Assumptions {
+  return Object.fromEntries(Object.entries(assumptions).map(([key, item]) => [
+    key, { ...item, enabled: itemKeys.includes(key) },
+  ]))
+}
+
 export function defaultAssumptions(): Assumptions {
   return Object.fromEntries(PPE_ITEMS.map(item => [item.key, {
     enabled: true, price: String(item.unitPriceUsd),

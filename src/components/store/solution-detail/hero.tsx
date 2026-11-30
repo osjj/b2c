@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { ReactNode } from 'react'
 import { formatUsageSceneLabel, type UsageScene } from '@/lib/usage-scenes'
 import { ArrowDown, Shield } from 'lucide-react'
 import styles from './solution-detail.module.css'
@@ -8,7 +9,9 @@ interface SolutionHeroProps {
   excerpt?: string | null
   usageScenes: string[]
   coverImage?: string | null
+  coverQuality?: number
   sectionLink?: { href: string; label: string }
+  procurement?: ReactNode
 }
 
 export function SolutionHero({
@@ -16,15 +19,17 @@ export function SolutionHero({
   excerpt,
   usageScenes,
   coverImage,
+  coverQuality,
   sectionLink,
+  procurement,
 }: SolutionHeroProps) {
   return (
     <section className={styles.hero}>
       <div className={styles.heroCopy}>
-        <p className={styles.eyebrow}>Basic Information</p>
+        {!procurement && <p className={styles.eyebrow}>Basic Information</p>}
         <h1 className={styles.heroTitle}>{title}</h1>
-        {excerpt ? <p className={styles.heroExcerpt}>{excerpt}</p> : null}
-        {usageScenes.length > 0 ? (
+        {procurement ?? (excerpt ? <p className={styles.heroExcerpt}>{excerpt}</p> : null)}
+        {!procurement && usageScenes.length > 0 ? (
           <div className={styles.heroScenes}>
             <Shield size={16} aria-hidden="true" />
             <span>
@@ -47,6 +52,7 @@ export function SolutionHero({
             alt={title}
             fill
             sizes="(max-width: 959px) calc(100vw - 2rem), 48vw"
+            quality={coverQuality}
             className={styles.coverImage}
             priority
           />

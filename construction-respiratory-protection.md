@@ -1,6 +1,6 @@
 # Construction Dust Respirator Guide: N95 vs P100 vs Half-Face
 
-**Meta Title:** Construction Dust Respirator | N95 vs P100 Guide
+**Meta Title:** Construction Respirators: NIOSH N95 and P100 Bulk Buying Guide
 **Meta Description:** Compare N95, P100 and half-face respirators for concrete dust. Check task requirements, NIOSH approval labels, approved configurations, fit testing and RFQs.
 **Target URL:** /blog/construction-respiratory-protection
 **Target Keywords:** construction dust respirator, concrete dust respirator, concrete dust mask, respirator for concrete dust, silica dust respirator construction, N95 construction dust, P100 respirator construction, half face respirator construction, respiratory protection construction, construction respiratory PPE, NIOSH respirator approval check
@@ -284,6 +284,8 @@ Training should cover:
 ## Compatibility With Other Construction PPE
 
 Respirators can conflict with the rest of the PPE system.
+
+For crews handling sharp materials while wearing respirators, compare the glove label with the [EN 388 glove marking decoder](/tools/glove-marking-decoder), then trial the selected glove when adjusting straps or changing filters.
 
 | PPE combination | What can go wrong | What to check |
 |---|---|---|

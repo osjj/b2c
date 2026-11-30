@@ -65,6 +65,11 @@ export function rewriteInternalAttributionLinksInHtml(html: string): string {
     const href = hrefMatch[2]
     if (!quote || href === undefined) return anchorTag
 
+    // Published articles can also be served by deployments that only have the CDN original.
+    if (href === 'https://shop.laifappe.com/products/20260816-9009v-module-b-certificate-annex-99fc105f.png') {
+      return anchorTag.replace(hrefMatch[0], 'href="/downloads/9009v-module-b-certificate-annex.png" download')
+    }
+
     const normalized = normalizeInternalAttributionLink(href)
     if (!normalized.source) return anchorTag
 

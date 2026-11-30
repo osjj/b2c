@@ -10137,8 +10137,8 @@
   },
   {
     "slug": "ppe-for-demolition-and-concrete-cutting-work",
-    "title": "PPE for Demolition and Concrete Cutting Work",
-    "excerpt": "Demolition and concrete cutting combine silica dust, flying fragments, high noise, vibration, sharp debris, struck-by hazards, and changing structural conditions. This solution helps contractors specify PPE by demolition method, concrete-cutting task, and crew role.",
+    "title": "Demolition and Concrete Cutting PPE Kits for Contractors",
+    "excerpt": "Quote a crew package of safety glasses, earmuffs, cut-resistant gloves and protective footwear. Enter quantities and sizes for each model, then add the protection specified in your site assessment.",
     "usageScenes": [
       "construction",
       "demolition",
@@ -10152,17 +10152,17 @@
     "coverImage": "https://shop.laifappe.com/solutions/ppe-for-demolition-and-concrete-cutting-work-cover-1772011595052.webp",
     "isActive": true,
     "sortOrder": 14,
-    "seoTitle": "PPE for Demolition and Concrete Cutting | Silica, Impact and Noise Protection",
-    "seoDescription": "Deep PPE guide for demolition and concrete cutting: silica respirators, eye/face protection, hearing PPE, gloves, boots, hi-vis, role kits and OSHA links.",
+    "seoTitle": "Demolition PPE Kits for Contractors | Concrete Cutting Bulk RFQ",
+    "seoDescription": "Compare four PPE models for demolition crews and request one itemized bulk quote. Specify quantities, sizes, site controls and extra protection for concrete cutting.",
     "seoKeywords": "demolition PPE, concrete cutting PPE, silica dust respirator construction, demolition safety equipment, concrete saw PPE, jackhammer PPE, demolition gloves, impact goggles, hearing protection demolition, OSHA 1926.1153, OSHA demolition Subpart T",
     "sections": [
       {
         "key": "hero-intro",
         "type": "hero",
-        "title": "What PPE do demolition and concrete cutting crews need?",
+        "title": "Build the issue list for each crew",
         "enabled": true,
         "data": {
-          "intro": "Demolition and concrete cutting are not ordinary general-labor tasks. The PPE package has to account for respirable crystalline silica, flying fragments, high noise, hand-arm vibration, sharp debris, falling objects, changing structural conditions, traffic from equipment, and reduced visibility from dust or water spray.",
+          "intro": "Start with the crew roster and tasks in the demolition method statement. Use the catalog shortlist for pricing, then specify any additional protection required for each role.",
           "bullets": [
             "Respiratory protection selected around silica exposure, Table 1 controls, fit testing, and filter replacement",
             "Sealed goggles, impact-rated safety glasses, and face shields for cutting, chipping, grinding, and debris removal",
@@ -10182,7 +10182,7 @@
         "enabled": true,
         "data": {
           "paragraphs": [
-            "Demolition and concrete cutting crews need PPE that matches the method statement, not just a standard site issue list. Contractors can use this guide with the [complete construction PPE solution](/solutions/construction-site-ppe-solution) to turn silica dust, impact, noise, slurry, sharp edges, and falling-object hazards into practical crew kits.",
+            "Use the [pre-start demolition and concrete cutting PPE checklist](/blog/demolition-concrete-cutting-ppe-checklist) with the site supervisor. Transfer the approved models, size split and replacement quantities into the contractor RFQ.",
             "For task-specific selections, cross-check the [construction respiratory protection guide](/blog/construction-respiratory-protection), [eye and face protection guide](/blog/construction-eye-face-protection), [construction gloves guide](/blog/construction-gloves-selection-guide), [hearing protection guide](/blog/construction-hearing-protection), [construction safety footwear guide](/blog/construction-safety-footwear-guide), and [bulk construction PPE procurement guide](/blog/bulk-construction-ppe-procurement)."
           ]
         }
@@ -10355,14 +10355,13 @@
       {
         "key": "recommended-ppe",
         "type": "paragraphs",
-        "title": "Recommended PPE for Demolition and Concrete Cutting Crews",
+        "title": "Catalog models for the contractor package",
         "enabled": true,
         "data": {
-          "mode": "rule",
+          "mode": "manual",
           "paragraphs": [
-            "Demolition product recommendations should not be a generic heavy-duty PPE list. Start with the demolition method, the material being cut or removed, the silica control method, whether the work is indoors or outdoors, the equipment interface, and whether workers are handling debris after the cut.",
-            "A strong procurement package usually separates saw operators, breaker operators, debris handlers, spotters, supervisors, and elevated-work crews. Each role may share a baseline helmet, footwear, hi-vis, and eye protection, but respirator, glove, hearing, face shield, and fall-protection requirements can differ sharply.",
-            "Use the kit examples below as RFQ structure. Final PPE selection should follow the competent person review, silica plan, demolition engineering survey, noise assessment, and site-specific method statement."
+            "Review the four catalog models below. Quote glasses and earmuffs by unit, and gloves and footwear by pair. Add the size split, destination and delivery date so each line can be priced separately.",
+            "Have the site lead specify any required goggles, face shield, helmet and respiratory protection for each task. Supply the approved model or required rating with the RFQ."
           ]
         }
       },
@@ -10576,19 +10575,40 @@
       {
         "key": "cta",
         "type": "cta",
-        "title": "Need PPE for Demolition and Concrete Cutting Projects?",
+        "title": "Request an itemized crew quote",
         "enabled": true,
         "data": {
-          "title": "Need PPE for Demolition and Concrete Cutting Projects?",
-          "text": "We help contractors and distributors build demolition PPE packages for silica dust, concrete cutting, breaking, debris handling, noise, eye/face hazards, gloves, footwear, hi-vis, and role-based site issue. Bulk supply and documentation-ready sourcing are available.",
-          "primaryLabel": "Request a Quote",
-          "primaryHref": "/quote",
-          "secondaryLabel": "Contact Us",
-          "secondaryHref": "/contact"
+          "title": "Request an itemized crew quote",
+          "text": "Open an editable request with the package models already listed. Add quantities by size and specify any additional site-approved equipment.",
+          "primaryLabel": "Quote the contractor package",
+          "primaryHref": "/quote?source=demolition-crew-kit",
+          "secondaryLabel": "Review the pre-start checklist",
+          "secondaryHref": "/blog/demolition-concrete-cutting-ppe-checklist"
         }
       }
     ],
-    "productLinks": []
+    "productLinks": [
+      {
+        "blockKey": "recommended-ppe",
+        "productId": "cmvp03m9h0003umrooxmild5m",
+        "sort": 0
+      },
+      {
+        "blockKey": "recommended-ppe",
+        "productId": "cmvv4p5ii0001umx4wfmmi9ki",
+        "sort": 1
+      },
+      {
+        "blockKey": "recommended-ppe",
+        "productId": "cmvt211cg0006umpk9h0uuetw",
+        "sort": 2
+      },
+      {
+        "blockKey": "recommended-ppe",
+        "productId": "cmsipw0pa000rumr084irqwwi",
+        "sort": 3
+      }
+    ]
   },
   {
     "slug": "ppe-for-heavy-equipment-operators-on-construction-sites",

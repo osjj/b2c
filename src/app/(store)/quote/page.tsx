@@ -4,6 +4,9 @@ import { ArrowRight, CheckCircle2, FileText, Mail } from 'lucide-react'
 import { QuoteRequestForm } from '@/modules/home-new/components'
 import { getPublishedCase } from '@/lib/cases/data'
 import { quotePageSource, resolveCaseInquiryContext } from '@/lib/cases/inquiry'
+import { DEMOLITION_KIT_SOURCE, getDemolitionKitMessage } from '@/lib/demolition-kit'
+import { FRP_HELMET_INQUIRY_MESSAGE, FRP_HELMET_INQUIRY_SOURCE } from '@/lib/frp-helmet-procurement'
+import { getProcurementInquiryMessage } from '@/lib/procurement-brief'
 import { FootwearAllocationInquiry } from '@/components/store/footwear-allocation-inquiry'
 import { GloveMarkingInquiry } from '@/components/store/glove-marking-inquiry'
 import styles from './quote-page.module.css'
@@ -18,13 +21,25 @@ export const metadata: Metadata = {
 }
 
 type QuotePageProps = {
-  searchParams: Promise<{ source?: string | string[]; case?: string | string[]; tool?: string | string[]; draft?: string | string[] }>
+  searchParams: Promise<{ source?: string | string[]; case?: string | string[]; tool?: string | string[]; draft?: string | string[]; request?: string | string[] }>
 }
 
 export default async function QuotePage({ searchParams }: QuotePageProps) {
   const params = await searchParams
   const context = await resolveCaseInquiryContext(params.case, getPublishedCase)
-  const source = context?.source ?? quotePageSource(params.source)
+  const source = context?.source ?? (params.request === 'bulk-ppe-document-request'
+    ? 'bulk-ppe-document-request'
+    : quotePageSource(params.source))
+  let initialMessage = context?.initialMessage ?? getProcurementInquiryMessage(source)
+  if (!context && !params.tool && source === FRP_HELMET_INQUIRY_SOURCE) {
+    initialMessage = FRP_HELMET_INQUIRY_MESSAGE
+  }
+  if (!context && !params.tool && source === DEMOLITION_KIT_SOURCE) {
+    initialMessage = await getDemolitionKitMessage()
+  }
+  if (!context && !params.tool && source === 'bulk-ppe-document-request') {
+    initialMessage = 'Please quote model 9009V (white, FFP2 NR) at 500, 2,000 and 10,000 units. Please confirm MOQ, availability, delivery terms and freight to [destination], and provide the complete EU type-examination certificate with annex and the EU declaration of conformity for the offered model.'
+  }
 
   return (
     <div className={styles.page} data-quote-page>
@@ -50,7 +65,7 @@ export default async function QuotePage({ searchParams }: QuotePageProps) {
             ) : !context && params.tool === 'glove-marking-decoder' ? (
               <GloveMarkingInquiry key={typeof params.draft === 'string' ? params.draft : 'missing-glove-draft'} draftId={typeof params.draft === 'string' ? params.draft : ''} />
             ) : (
-              <QuoteRequestForm key={context?.slug ?? 'quote-page'} source={source} initialMessage={context?.initialMessage} />
+              <QuoteRequestForm key={context?.slug ?? source} source={source} initialMessage={initialMessage} />
             )}
           </div>
 

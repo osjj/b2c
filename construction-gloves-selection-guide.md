@@ -1,6 +1,6 @@
 # Construction Site Safety Gloves: Hand Protection Guide for Rebar, Cut and Impact Work
 
-**Meta Title:** Construction Site Safety Gloves | Hand Protection Guide
+**Meta Title:** Construction Work Gloves: EN 388 Ratings and Bulk Selection
 **Meta Description:** Choose construction site safety gloves by task: rebar, cut, abrasion, wet cement, impact tools, electrical work, fit, and bulk glove orders.
 **Target URL:** /blog/construction-gloves-selection-guide  
 **Target Keywords:** construction site safety gloves, safety gloves for construction sites, construction hand protection, hand protection in construction, construction gloves how to choose, construction work gloves, gloves used in construction, proper hand protection for rebar work, cut resistant gloves construction, impact gloves construction, gloves for masonry work, welding gloves construction, electrical gloves construction
@@ -280,6 +280,8 @@ Construction buyers often look at glove labels without knowing which marking act
 The key point is simple: standards help you compare gloves **inside the right category**. They do not make one glove universal.
 
 ### How skilled buyers actually use these standards
+
+Enter the code printed on the glove into the [EN 388 glove marking decoder](/tools/glove-marking-decoder). Ask the supplier for the matching model's test report before writing the cut level into your order.
 
 - For **mechanical handling**, compare the abrasion, cut, puncture, and impact performance that fits the job rather than buying the highest score available.
 - For **chemical work**, check the actual substance, the expected contact pattern, and the manufacturer's compatibility data. A chemical glove is not chosen by brand, thickness, or color.
@@ -596,6 +598,8 @@ Compare them by hazard, dexterity, fit, durability, compatibility with the task,
 ## Turn Glove Selection Into A Bulk Order
 
 If you are buying gloves for multiple crews, separate baseline handling gloves from rebar, abrasive material, demolition, wet cement, electrical, welding, and chemical glove lines. Add sizes, replacement rate, sample approval, and allowed substitutions to the RFQ so suppliers quote comparable products.
+
+Use the [PPE quantity calculator](/tools/ppe-calculator) to estimate pairs by crew and replacement interval before requesting pack sizes and prices.
 
 - [Open the Construction PPE RFQ Template](/downloads/construction-ppe-rfq-template?source=blog-construction-gloves-selection-guide-bottom)
 - [Download the PPE Size & Standards Planning Sheet](/downloads/ppe-size-standards-planning-sheet.xlsx?source=blog-construction-gloves-selection-guide-bottom)

@@ -18,6 +18,7 @@ import {
   buildProductMetaTitle,
 } from '@/lib/product-seo'
 import { getSiteUrl } from '@/lib/site-url'
+import { FRP_HELMET_INQUIRY_SOURCE, getFrpHelmetProcurementSpecs, WHITE_FRP_HELMET_SKU } from '@/lib/frp-helmet-procurement'
 import { buildProductCategoryBreadcrumbs } from '@/lib/product-category-breadcrumbs'
 import {
   getStorefrontVisibleProductSpecifications,
@@ -227,10 +228,16 @@ export default async function ProductDetailPage({
   const baseUrl = getSiteUrl()
 
   const visibleSpecs = getStorefrontVisibleProductSpecifications(product.specifications)
+  const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
+  const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
   const productContent = product.content as unknown as ProductContent
-  const minimumOrderFromTier = normalizedPriceTiers.length > 0
-    ? `${Math.min(...normalizedPriceTiers.map((tier) => tier.minQuantity))}+ units`
-    : null
+  const minimumQuantity = normalizedPriceTiers.length > 0
+    ? Math.min(...normalizedPriceTiers.map((tier) => tier.minQuantity)) : null
+  const minimumOrderFromTier = minimumQuantity === null ? null : `${minimumQuantity}+ units`
+  const detailSpecs = isWhiteFrpHelmet ? [
+    ...visibleSpecs,
+    ...getFrpHelmetProcurementSpecs(isB2B ? minimumQuantity : null),
+  ] : visibleSpecs
   const procurementSummaryItems = [
     { label: 'Material', value: getSpecValue(visibleSpecs, ['Upper material', 'Material']) },
     { label: 'Toe', value: getSpecValue(visibleSpecs, ['Toe protection', 'Toe cap']) },
@@ -257,7 +264,7 @@ export default async function ProductDetailPage({
         || (attributeValue.optionIds.length ? selectedValues : booleanValue)
       return value ? [{ name: attributeValue.attribute.name, value }] : []
     })
-  const hasSpecifications = visibleSpecs.length > 0
+  const hasSpecifications = detailSpecs.length > 0
     || productAttributes.length > 0
     || procurementSummaryItems.length > 0
 
@@ -274,7 +281,11 @@ export default async function ProductDetailPage({
 
   return (
     <>
-      <ProductJsonLd product={product} baseUrl={baseUrl} />
+      <ProductJsonLd
+        product={product}
+        baseUrl={baseUrl}
+        orderTiers={isWhiteFrpHelmet && isB2B ? normalizedPriceTiers : undefined}
+      />
       <BreadcrumbJsonLd items={breadcrumbItems} />
 
       <div className={styles.page}>
@@ -318,7 +329,7 @@ export default async function ProductDetailPage({
               />
             </div>
             <div className={styles.purchase}>
-              {process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B' ? (
+              {isB2B ? (
                 <B2BProductActions
                   productId={product.id}
                   productName={product.name}
@@ -368,16 +379,25 @@ export default async function ProductDetailPage({
           {hasSpecifications && (
             <section id="specifications" className={styles.contentSection}>
               <h2>Specifications</h2>
-              {visibleSpecs.length > 0 ? (
-                <SpecificationList specifications={visibleSpecs} />
+              {detailSpecs.length > 0 ? (
+                <SpecificationList specifications={detailSpecs} />
               ) : procurementSummaryItems.length > 0 && (
                 <SpecificationList specifications={procurementSummaryItems.map(({ label, value }) => ({ name: label, value }))} />
               )}
               {productAttributes.length > 0 && (
-                <div className={visibleSpecs.length > 0 || procurementSummaryItems.length > 0 ? 'mt-6' : undefined}>
+                <div className={detailSpecs.length > 0 || procurementSummaryItems.length > 0 ? 'mt-6' : undefined}>
                   <h3 className="mb-2 text-sm font-semibold">Product Attributes</h3>
                   <SpecificationList specifications={productAttributes} />
                 </div>
+              )}
+              {isWhiteFrpHelmet && (
+                <Link
+                  href={`/quote?source=${FRP_HELMET_INQUIRY_SOURCE}`}
+                  data-source={FRP_HELMET_INQUIRY_SOURCE}
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4"
+                >
+                  Request pricing and lead time <ArrowRight size={16} aria-hidden="true" />
+                </Link>
               )}
             </section>
           )}

@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import { Fragment, type JSX, type ReactNode } from 'react'
 import Image from 'next/image'
 import { slugifyHeading } from '@/lib/blog-toc'
 import { rewriteInternalAttributionLinksInHtml } from '@/lib/seo-links'
@@ -26,38 +26,45 @@ interface EditorJSContent {
 interface BlogContentRendererProps {
   content: EditorJSContent | null | undefined
   unoptimizedImages?: boolean
+  afterBlocks?: ReadonlyMap<number, ReactNode>
 }
 
 const BLOG_LINK_SCOPE_CLASS = 'blog-prose content-link-scope'
 
-export function BlogContentRenderer({ content, unoptimizedImages = false }: BlogContentRendererProps) {
+export function BlogContentRenderer({ content, unoptimizedImages = false, afterBlocks }: BlogContentRendererProps) {
   if (!content?.blocks?.length) {
     return null
   }
 
   const usedHeadingIds = new Set<string>()
 
+  function renderBlock(block: Block, index: number) {
+    switch (block.type) {
+      case 'header':
+        return renderHeader(block, index, usedHeadingIds)
+      case 'paragraph':
+        return renderParagraph(block, index)
+      case 'list':
+        return renderList(block, index)
+      case 'image':
+        return renderImage(block, index, unoptimizedImages)
+      case 'delimiter':
+        return renderDelimiter(block, index)
+      case 'quote':
+        return renderQuote(block, index)
+      case 'table':
+        return renderTable(block, index)
+      default:
+        return null
+    }
+  }
+
   return (
     <div className={`${BLOG_LINK_SCOPE_CLASS} ${styles.content}`}>
       {content.blocks.map((block, index) => {
-        switch (block.type) {
-          case 'header':
-            return renderHeader(block, index, usedHeadingIds)
-          case 'paragraph':
-            return renderParagraph(block, index)
-          case 'list':
-            return renderList(block, index)
-          case 'image':
-            return renderImage(block, index, unoptimizedImages)
-          case 'delimiter':
-            return renderDelimiter(block, index)
-          case 'quote':
-            return renderQuote(block, index)
-          case 'table':
-            return renderTable(block, index)
-          default:
-            return null
-        }
+        const rendered = renderBlock(block, index)
+        const card = afterBlocks?.get(index)
+        return card ? <Fragment key={block.id || index}>{rendered}{card}</Fragment> : rendered
       })}
     </div>
   )
