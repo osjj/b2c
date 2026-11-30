@@ -1,19 +1,53 @@
 # OSHA PPE Requirements for Construction: Complete Compliance Guide
 
-**Meta Title:** OSHA Construction PPE Requirements | 2026 Compliance Guide
-**Meta Description:** Navigate OSHA construction PPE requirements in 29 CFR 1926 Subpart E, site PPE notices, proper fit, employer duties, training and practical procurement checks.
+**Meta Title:** OSHA PPE Fit Requirements & Construction Compliance (2025–2026)
+**Meta Description:** 2025–2026 OSHA construction PPE fit requirements (29 CFR 1926.95(c)) effective date table, Subpart E compliance checklist, employer payment duties, and bulk sizing checks.
 **Target URL:** /blog/osha-ppe-requirements-construction
-**Target Keywords:** OSHA PPE requirements construction, 29 CFR 1926 Subpart E, OSHA Subpart E, 29 CFR 1926 PPE, OSHA construction PPE standards, construction PPE compliance, OSHA 1926.95, PPE hazard assessment construction, worksite minimum PPE requirements, OSHA construction safety regulations 2026
+**Target Keywords:** OSHA PPE fit requirements, OSHA PPE requirements construction, 29 CFR 1926.95(c) proper fit, 29 CFR 1926 Subpart E, OSHA Subpart E, 29 CFR 1926 PPE, OSHA construction PPE standards, construction PPE compliance, OSHA 1926.95, PPE hazard assessment construction, worksite minimum PPE requirements, OSHA construction safety regulations 2026
 
 ---
 
 ## Quick Answer: What Does OSHA Require for Construction PPE?
 
-OSHA does not prescribe one universal PPE kit for every construction site. Under [29 CFR 1926.95](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95) and [29 CFR 1926.28](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.28), employers must match PPE to the hazards of the operation, require its use where needed, select equipment that is safe for the work and properly fits each affected employee, and keep it sanitary and reliable. Required employer-paid PPE is subject to the specific exceptions in 1926.95(d), and task-specific standards still apply to areas such as head, eye and face, hearing, respiratory, foot, electrical, and fall protection.
+OSHA does not prescribe one universal PPE kit for every construction site. Under [29 CFR 1926.95](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95) and [29 CFR 1926.28](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.28), employers must match PPE to the hazards of the operation, require its use where needed, select equipment that is safe for the work and **properly fits each affected employee** (explicitly enforced under **29 CFR 1926.95(c)** since **January 13, 2025**), and keep it sanitary and reliable. Required employer-paid PPE is subject to the specific exceptions in 1926.95(d), and task-specific standards still apply to areas such as head, eye and face, hearing, respiratory, foot, electrical, and fall protection.
 
 For a practical workflow, start with the [construction PPE solution](/solutions/construction-site-ppe-solution), use the [construction PPE checklist](/blog/construction-ppe-checklist) for field execution, and check individual equipment requirements with the [PPE standards compliance checker](/tools/compliance-checker).
 
-Use the [Subpart E navigation table](#the-legal-framework-where-construction-ppe-requirements-come-from) to find the relevant equipment section. If your immediate question is where site rules should appear, see [Where Are a Worksite's Minimum PPE Requirements Posted?](#where-are-a-worksites-minimum-ppe-requirements-posted).
+Use the [2025–2026 OSHA Proper Fit effective dates and checklist](#20252026-osha-proper-fit-rule-effective-dates-compliance-checklist) below for immediate audit prep, or jump to the [Subpart E navigation table](#the-legal-framework-where-construction-ppe-requirements-come-from) and [Where Are a Worksite's Minimum PPE Requirements Posted?](#where-are-a-worksites-minimum-ppe-requirements-posted).
+
+---
+
+## 2025–2026 OSHA Proper Fit Rule: Effective Dates & Compliance Checklist
+
+Contractors and safety buyers searching for **OSHA PPE fit requirements** need two things immediately: the exact regulatory milestones active in 2025–2026 and a category-by-category compliance checklist ready for site audits and bulk purchasing.
+
+### 2025–2026 OSHA Construction PPE Effective Dates Table
+
+| Date / Period | OSHA Action or Standard | Status in 2026 | What Construction Employers Must Do |
+|---|---|---|---|
+| **December 12, 2024** | Final Rule published revising **29 CFR 1926.95(c)** | Published | Explicitly aligns construction PPE fit language with general industry and maritime standards. |
+| **January 13, 2025** | **29 CFR 1926.95(c) Proper Fit Rule Effective Date** | **Active & Enforced** | Employers must select and issue PPE that properly fits *each* affected worker—not just "one-size-fits-most" crew stock. |
+| **2025 – 2026** | State-Plan adoption & active field inspections | **Enforced** | Verify state-plan timelines (e.g., Cal/OSHA, WA L&I) and maintain fit-ready inventory across smaller, larger, and women's size ranges. |
+| **April 10, 2026** | Updated **OSHA Heat Illness National Emphasis Program (NEP)** | **Active** | Account for PPE heat burden (helmets, vests, respirators, boots) in hot-weather hazard assessments, rest, water, and shade plans. |
+| **May 21, 2026** | **2026 Annual OSHA Civil Penalty Adjustments** | **Active** | Review serious, repeat, and willful citation exposure per worker and per unaddressed hazard. |
+
+### 2025–2026 OSHA Proper Fit Compliance Checklist
+
+Use this quick audit checklist before issuing gear or placing a bulk construction PPE order:
+
+| PPE Category | What Proper Fit Requires (29 CFR 1926.95(c)) | Common Inspection Failure | Purchasing & Issue Action |
+|---|---|---|---|
+| **Fall harnesses** | Leg straps, chest strap, and dorsal D-ring sit securely without slack or pinching | Issuing only L/XL harnesses to smaller-framed workers | Stock S–3XL (including women's-cut options) and check fit during pre-use inspection. |
+| **Safety footwear** | Correct foot length, toe-cap clearance, width fitting, and heel lock | One-width bulk orders causing blisters, trips, or off-brand swaps | Use the [Safety Boot Size Chart & Bulk Team Sizing Tool](/tools/size-guide) to quote mixed EU/US size curves and wide widths. |
+| **Work gloves** | Snug fingertips with no excess fabric that snags in rotary tools | Buying only size L/XL cartons for the whole crew | Split bulk glove orders across S, M, L, XL, and 2XL by trade and task. |
+| **Eye & face protection** | Full brow/side coverage without sliding down the nose or leaving dust gaps | Loose safety glasses slipping during sweating or helmet wear | Pair adjustable temples/goggles with your [head protection catalog](/categories/head-protection) before bulk approval. |
+| **Tight-fitting respirators** | Verified seal across face shapes plus OSHA 1910.134 fit testing | Bulk-buying a single medium facepiece size | Order S/M/L half-mask or N95 options and log annual fit-test records before exposure. |
+| **Safety helmets & hard hats** | Ratchet/pinlock suspension and chin strap (where used) hold steady during movement | Loose shells tipping off when bending or climbing | Standardize adjustable 6-point ratchet helmets and verify accessory clearance with earmuffs and eyewear. |
+
+- **Written task hazard assessment:** Links each trade to required PPE and applicable ANSI/ASTM/NIOSH standards.
+- **Multi-size crew stock:** Covers smaller, larger, wide-fit, and women's PPE sizes before mobilization.
+- **Employee-owned PPE verification:** Confirms worker-supplied items meet hazard ratings and proper fit before site use.
+- **Fast replacement workflow:** Swaps worn, damaged, or ill-fitting PPE before the worker enters the hazard zone.
 
 ---
 
@@ -339,6 +373,12 @@ No. Subpart E is the core equipment section, but requirements also arise in trai
 
 **Does OSHA require construction PPE to fit each worker?**
 Yes. OSHA's revision to **29 CFR 1926.95(c)** became effective on **January 13, 2025** and explicitly requires PPE to be selected so that it properly fits each affected employee.
+
+**When did the OSHA construction PPE proper fit rule take effect?**
+OSHA published the Personal Protective Equipment in Construction final rule on **December 12, 2024**, and the updated **29 CFR 1926.95(c)** proper fit requirement took effect on **January 13, 2025**. In 2026, federal OSHA treats proper fit as a standard, active inspection requirement across all covered construction sites.
+
+**What does 29 CFR 1926.95(c) require for smaller, larger, or female construction workers?**
+Employers cannot rely on one-size-fits-most purchasing if the gear creates gaps, snag hazards, or discomfort. Contractors should maintain an issue process and supplier size curve covering smaller, larger, wide-width, and women's-cut options for fit-critical gear such as harnesses, gloves, eyewear, respirators, and safety boots.
 
 **Does OSHA require employers to pay for construction PPE?**
 Usually yes. **29 CFR 1926.95(d)** requires employer payment for required PPE, subject to limited exceptions such as non-specialty safety-toe footwear and non-specialty prescription safety eyewear when off-site wear is permitted.

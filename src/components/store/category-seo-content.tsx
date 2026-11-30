@@ -187,6 +187,62 @@ export function CategorySeoContent({
         </div>
       </div>
 
+      {content.comparisonTable && (
+        <section className={styles.panel} aria-labelledby="category-comparison-table-heading">
+          <h2 id="category-comparison-table-heading">{content.comparisonTable.title}</h2>
+          <p>{content.comparisonTable.intro}</p>
+          <div
+            className={styles.tableWrap}
+            role="region"
+            aria-label={content.comparisonTable.title}
+            tabIndex={0}
+          >
+            <table className={styles.comparisonTable}>
+              <thead>
+                <tr>
+                  {content.comparisonTable.headers.map((header) => (
+                    <th key={header} scope="col">
+                      {header}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {content.comparisonTable.rows.map((row) => (
+                  <tr key={row[0]}>
+                    {row.map((cell, idx) =>
+                      idx === 0 ? (
+                        <th key={cell} scope="row">
+                          {cell}
+                        </th>
+                      ) : (
+                        <td key={`${row[0]}-${idx}`}>{cell}</td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(content.comparisonTable.guideHref || content.comparisonTable.ctaHref) && (
+            <div className={styles.tableActions}>
+              {content.comparisonTable.ctaHref && content.comparisonTable.ctaLabel && (
+                <Link href={content.comparisonTable.ctaHref} className={styles.tablePrimaryCta}>
+                  {content.comparisonTable.ctaLabel}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              )}
+              {content.comparisonTable.guideHref && content.comparisonTable.guideLabel && (
+                <Link href={content.comparisonTable.guideHref} className={styles.tableSecondaryLink}>
+                  {content.comparisonTable.guideLabel}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {catalogSignals.length > 0 && (
         <section className={styles.panel}>
           <h2>{category.name} product highlights</h2>

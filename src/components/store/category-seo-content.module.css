@@ -210,6 +210,92 @@
 .faq details[open] summary svg { rotate: 180deg; }
 .faq details p { padding: 0.4rem 0.35rem 0.85rem; }
 
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--catalog-line);
+  background: white;
+}
+
+.comparisonTable {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.comparisonTable thead th {
+  background: var(--catalog-ink);
+  color: #fffaf3;
+  padding: 0.7rem 0.85rem;
+  text-align: left;
+  font-weight: 700;
+  border-bottom: 2px solid var(--catalog-accent);
+}
+
+.comparisonTable tbody th,
+.comparisonTable tbody td {
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--catalog-line);
+  vertical-align: top;
+  text-align: left;
+}
+
+.comparisonTable tbody th {
+  color: var(--catalog-ink);
+  font-weight: 700;
+  background: var(--catalog-paper);
+  white-space: nowrap;
+}
+
+.comparisonTable tbody tr:last-child th,
+.comparisonTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tableActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.tablePrimaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--catalog-accent);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tablePrimaryCta svg {
+  color: white;
+}
+
+.tablePrimaryCta:hover {
+  background: #a92f06;
+}
+
+.tableSecondaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--catalog-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.tableSecondaryLink:hover {
+  color: var(--catalog-accent);
+}
+
 @container (min-width: 42rem) {
   .lead { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
   .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }

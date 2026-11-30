@@ -11,7 +11,7 @@ Demolition and concrete cutting create a different PPE problem from ordinary gen
 
 This checklist is written for supervisors, safety managers, procurement teams, and distributors who need a practical field routine. It does not replace a competent-person review, engineering controls, a silica exposure control plan, or a demolition method statement. It helps turn those controls into the PPE that workers actually wear before the task starts.
 
-For the full buying and system design page, use [PPE for Demolition and Concrete Cutting Work](/solutions/ppe-for-demolition-and-concrete-cutting-work). For the broader site framework, use the [complete PPE solution for construction sites](/solutions/construction-site-ppe-solution).
+For the full buying and system design page, use [PPE for Demolition and Concrete Cutting Work](/solutions/ppe-for-demolition-and-concrete-cutting-work). For the broader site framework, use the [complete PPE solution for construction sites](/solutions/construction-site-ppe-solution), and check our [OSHA construction PPE fit requirements guide (29 CFR 1926.95)](/blog/osha-ppe-requirements-construction) for Subpart E compliance and respirator/fit audit duties.
 
 ---
 

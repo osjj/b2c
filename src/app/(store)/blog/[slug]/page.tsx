@@ -8,6 +8,7 @@ import { BlogCommercialLinksSection } from '@/components/store/blog/blog-commerc
 import { BlogContentRenderer } from '@/components/store/blog/blog-content-renderer'
 import { BlogTocNavigation } from '@/components/store/blog/blog-toc-navigation'
 import { getBlogCommercialLinks } from '@/lib/blog-commercial-links'
+import { extractFaqFromContent } from '@/lib/blog-faq'
 import { extractTocFromContent, stripHtml } from '@/lib/blog-toc'
 import {
   getToolRecommendationsForBlog,
@@ -15,7 +16,7 @@ import {
 } from '@/lib/tool-recommendations'
 import { formatDate } from '@/lib/utils'
 import { getSiteUrl } from '@/lib/site-url'
-import { ArticleJsonLd, BreadcrumbJsonLd } from '@/components/seo'
+import { ArticleJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
 import styles from '@/components/store/blog/blog-layout.module.css'
 
 type Props = {
@@ -103,6 +104,7 @@ export default async function BlogDetailPage({ params }: Props) {
   const displayDate = post.publishedAt ?? post.createdAt
   const content = post.content as EditorContent
   const tocItems = extractTocFromContent(content)
+  const faqItems = extractFaqFromContent(content)
   const readingMinutes = estimateReadingTime(content)
   const commercialLinks = getBlogCommercialLinks(slug)
   const relatedTools = getToolRecommendationsForBlog({
@@ -134,6 +136,7 @@ export default async function BlogDetailPage({ params }: Props) {
         publisherLogoUrl={`${baseUrl}/logo.png`}
       />
       <BreadcrumbJsonLd items={breadcrumbItems} />
+      <FaqJsonLd items={faqItems} />
       <div className={styles.frame}>
         <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
           <ol>

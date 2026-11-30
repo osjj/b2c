@@ -33,6 +33,31 @@ export function BlogCommercialLinksSection({ links }: BlogCommercialLinksSection
         </p>
       </header>
 
+      {links.featuredCategory && (
+        <div className={styles.featuredCategoryCard}>
+          <div className={styles.featuredCategoryCopy}>
+            <p className={styles.featuredCategoryEyebrow}>{links.featuredCategory.eyebrow}</p>
+            <h3 className={styles.featuredCategoryTitle}>{links.featuredCategory.title}</h3>
+            <p className={styles.featuredCategoryDesc}>{links.featuredCategory.description}</p>
+            {links.featuredCategory.highlights.length > 0 && (
+              <ul className={styles.featuredCategoryBadges}>
+                {links.featuredCategory.highlights.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Link
+            href={links.featuredCategory.href}
+            data-source={links.featuredCategory.source}
+            className={styles.featuredCategoryCta}
+          >
+            {links.featuredCategory.ctaLabel}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+
       <div className={styles.directory}>
         <div className={styles.column}>
           <div className={styles.group}>

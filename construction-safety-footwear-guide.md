@@ -31,7 +31,7 @@ For a construction footwear RFQ, ask for a certified boot or shoe by site hazard
 | US compliance | ASTM F2413 version, toe impact/compression, puncture resistance, EH or SD where needed | Keeps the quote tied to a testable footwear label instead of a generic description. |
 | Export or international projects | EN ISO 20345 rating such as S1, S1P, S3, S5, plus slip and penetration details | Helps buyers compare CE/EN footwear without mixing incompatible ratings. |
 | Electrical or utility work | EH footwear, dielectric needs, dry-use limits, and compatibility with electrical PPE rules | Prevents buyers from treating all safety shoes as electrical protection. |
-| Proper fit | Men's and women's size curve, width needs, socks, climate, and return/replenishment plan | OSHA's 2025 proper-fit rule makes narrow size planning a compliance risk. |
+| Proper fit | Men's and women's size curve, width needs, socks, climate, and return/replenishment plan | [OSHA PPE fit requirements (29 CFR 1926.95(c))](/blog/osha-ppe-requirements-construction) make narrow one-size planning an active compliance risk. |
 | Bulk ordering | Baseline quantity, spare sizes, replacement stock, wet-weather or electrical add-ons | Prevents one large footwear order from becoming a long-running site fit problem. |
 
 Use the [PPE Size & Standards Planning Sheet](/downloads/ppe-size-standards-planning-sheet.xlsx?source=blog-construction-safety-footwear-guide) before placing a bulk footwear order. If the footwear order is part of a multi-category PPE buy, attach the [Construction PPE RFQ Template](/downloads/construction-ppe-rfq-template?source=blog-construction-safety-footwear-guide) or [request footwear pricing](/quote?source=blog-construction-safety-footwear-guide) with your worker count, size curve, standard, and delivery country.
@@ -40,7 +40,7 @@ Use the [PPE Size & Standards Planning Sheet](/downloads/ppe-size-standards-plan
 
 ## Foot Hazards on a Construction Site
 
-Before selecting safety footwear, start with a task-specific hazard assessment. OSHA 29 CFR 1926.95/1926.96 requires protective footwear where the listed foot or electrical hazards are present, while EU Regulation 2016/425 governs PPE conformity in the EU market. The applicable project and jurisdiction still determine the final specification.
+Before selecting safety footwear, start with a task-specific hazard assessment. Under [OSHA construction PPE requirements and 29 CFR 1926.95/1926.96](/blog/osha-ppe-requirements-construction), employers must provide protective footwear where foot or electrical hazards are present and ensure proper fit for each worker, while EU Regulation 2016/425 governs PPE conformity in the EU market. The applicable project and jurisdiction still determine the final specification.
 
 ### Impact and crushing injuries
 

@@ -11,7 +11,7 @@ Scaffolding work needs more than a general hard-hat-and-vest routine. Workers cl
 
 This article is the checklist companion to the [PPE for scaffolding and elevated platforms solution](/solutions/ppe-for-scaffolding-and-elevated-platforms). Use the solution page for procurement packages and bulk sourcing. Use this blog when a supervisor, safety manager, or contractor needs a field-ready checklist for scaffold erectors, scaffold users, inspectors, and ground support workers.
 
-For the wider PPE program, start with the [Complete PPE solution for construction sites](/solutions/construction-site-ppe-solution). For fall-arrest system details, use the [fall protection PPE for construction sites page](/solutions/fall-protection-construction). For kit purchasing, use the [contractor PPE kit checklist](/blog/contractor-ppe-kit-checklist).
+For the wider PPE program, start with the [Complete PPE solution for construction sites](/solutions/construction-site-ppe-solution) and check the [OSHA PPE fit requirements for construction (29 CFR 1926.95)](/blog/osha-ppe-requirements-construction) when planning multi-size harnesses, footwear, and helmets. For fall-arrest system details, use the [fall protection PPE for construction sites page](/solutions/fall-protection-construction). For kit purchasing, use the [contractor PPE kit checklist](/blog/contractor-ppe-kit-checklist).
 
 ---
 

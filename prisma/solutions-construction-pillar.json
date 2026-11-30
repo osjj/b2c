@@ -70,9 +70,9 @@
             },
             {
               "title": "Compliance",
-              "description": "Use these pages when the buyer needs OSHA, fit, training, hazard assessment, and inspection logic.",
+              "description": "Use these pages when the buyer needs OSHA proper-fit rules (29 CFR 1926.95), training, hazard assessment, and inspection logic.",
               "items": [
-                "[OSHA PPE requirements for construction](/blog/osha-ppe-requirements-construction)",
+                "[OSHA PPE fit requirements & 29 CFR 1926.95 compliance guide](/blog/osha-ppe-requirements-construction)",
                 "[Respiratory protection for construction](/blog/construction-respiratory-protection)",
                 "[Construction PPE checklist PDF](/downloads/construction-ppe-checklist.pdf?source=solution-construction-pillar)"
               ]
@@ -520,8 +520,8 @@
               "text": "Use this field checklist for pre-start PPE checks before concrete cutting, jackhammering, strip-out, debris handling, and elevated demolition work."
             },
             {
-              "title": "[OSHA PPE Requirements for Construction](/blog/osha-ppe-requirements-construction)",
-              "text": "Focused on fit, certification, employer obligations, and the construction standards auditors check first."
+              "title": "[OSHA PPE Fit Requirements for Construction (2025–2026 Guide)](/blog/osha-ppe-requirements-construction)",
+              "text": "Covers the 2025–2026 OSHA 29 CFR 1926.95(c) proper-fit effective dates, Subpart E compliance checklist, employer duties, and audit prep."
             },
             {
               "title": "[Construction PPE Checklist](/blog/construction-ppe-checklist)",

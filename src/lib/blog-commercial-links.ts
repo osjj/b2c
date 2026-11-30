@@ -6,12 +6,33 @@ export interface BlogCommercialLink {
   source?: string
 }
 
+export interface BlogFeaturedCategoryCard {
+  eyebrow: string
+  title: string
+  description: string
+  highlights: string[]
+  href: string
+  ctaLabel: string
+  source?: string
+}
+
 export interface BlogCommercialLinks {
   solution: BlogCommercialLink
   categories: BlogCommercialLink[]
   products: BlogCommercialLink[]
   cta: BlogCommercialLink
   resources?: BlogCommercialLink[]
+  featuredCategory?: BlogFeaturedCategoryCard
+}
+
+const HEAD_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Wholesale Head Protection Catalog',
+  title: 'Compare FRP, ABS & HDPE Safety Helmets Factory-Direct',
+  description:
+    'Browse ANSI Z89.1 (Type I/II, Class C/G/E) and CE EN 397 construction hard hats with 6-point ratchet suspensions, OEM logo printing, role color-coding, and tiered bulk MOQ pricing.',
+  highlights: ['FRP · ABS · HDPE', 'ANSI Z89.1 & CE EN 397', 'OEM Logo & Bulk MOQ'],
+  href: '/categories/head-protection',
+  ctaLabel: 'Browse Wholesale Safety Helmets',
 }
 
 const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
@@ -197,6 +218,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'type-1-vs-type-2-hard-hats': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -240,6 +262,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'class-e-vs-class-g-vs-class-c-hard-hats': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -283,6 +306,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'vented-vs-non-vented-hard-hats-construction': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -326,6 +350,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'full-brim-vs-cap-style-hard-hats-construction': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -369,6 +394,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'hard-hat-color-codes-construction-sites': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -412,6 +438,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-hard-hat-types': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -451,6 +478,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'fiberglass-vs-abs-vs-hdpe-safety-helmets': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction head protection solution',
@@ -886,6 +914,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-safety-helmet-vs-hard-hat': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-scaffolding-and-elevated-platforms',
       label: 'Helmet PPE for elevated work',
@@ -1224,6 +1253,7 @@ const BLOG_COMMERCIAL_LINKS: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-safety-helmet-buyer-guide': {
+    featuredCategory: HEAD_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',
@@ -1324,5 +1354,11 @@ export function getBlogCommercialLinks(slug: string): BlogCommercialLinks | unde
     products: links.products.map((link) => normalizeBlogCommercialLink(link, source)),
     cta: normalizeBlogCommercialLink(links.cta, source),
     resources: links.resources?.map((link) => normalizeBlogCommercialLink(link, source)),
+    featuredCategory: links.featuredCategory
+      ? {
+          ...links.featuredCategory,
+          ...normalizeInternalAttributionLink(links.featuredCategory.href, source),
+        }
+      : undefined,
   }
 }

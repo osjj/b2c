@@ -11,7 +11,7 @@ Heavy equipment operators are not protected by the cab for the entire shift. The
 
 That is why a useful heavy equipment operator PPE checklist should cover both **in-cab exposure** and **outside-cab tasks**. A helmet, vest, boots, gloves, hearing protection, and eye protection may not all be worn every minute inside a protected cab, but they must be available, fitted, clean, and ready when the operator leaves the machine or works in a higher-exposure zone.
 
-For the full solution-page version, use [PPE for Heavy Equipment Operators on Construction Sites](/solutions/ppe-for-heavy-equipment-operators-on-construction-sites). For the wider construction PPE structure, start with the [complete PPE solution for construction sites](/solutions/construction-site-ppe-solution). For related work zones, use [PPE for road and bridge construction projects](/solutions/ppe-for-road-and-bridge-construction-projects) and the [demolition and concrete cutting PPE checklist](/blog/demolition-concrete-cutting-ppe-checklist).
+For the full solution-page version, use [PPE for Heavy Equipment Operators on Construction Sites](/solutions/ppe-for-heavy-equipment-operators-on-construction-sites). For the wider construction PPE structure, start with the [complete PPE solution for construction sites](/solutions/construction-site-ppe-solution) and review the [OSHA PPE fit requirements for construction](/blog/osha-ppe-requirements-construction) to confirm 29 CFR 1926.95 employer duties and sizing rules. For related work zones, use [PPE for road and bridge construction projects](/solutions/ppe-for-road-and-bridge-construction-projects) and the [demolition and concrete cutting PPE checklist](/blog/demolition-concrete-cutting-ppe-checklist).
 
 ---
 

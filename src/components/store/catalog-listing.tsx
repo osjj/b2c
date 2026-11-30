@@ -1,9 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight, ChevronRight } from 'lucide-react'
 import type { getProducts } from '@/actions/products'
 import { catalogSortOptions, type CatalogSortValue } from '@/lib/catalog-sort'
+import type { CategorySeoContent as CategorySeoContentData } from '@/lib/category-seo-content'
 import type { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import { ProductCard } from './product-card'
 import { ProductCategoryNavigation } from './product-category-navigation'
@@ -32,14 +33,18 @@ export function CatalogListingLayout({
 
 export function CatalogCategoryHeader({
   name,
+  headingTitle,
   description,
+  topSummary,
   image,
   breadcrumbs,
   subcategories,
   activeHref,
 }: {
   name: string
+  headingTitle?: string
   description?: string | null
+  topSummary?: CategorySeoContentData['topSummary']
   image?: string | null
   breadcrumbs: CatalogLink[]
   subcategories: CatalogLink[]
@@ -58,7 +63,7 @@ export function CatalogCategoryHeader({
       </nav>
       <div className={styles.categoryHero} data-has-image={Boolean(image)}>
         <div className={styles.categoryHeading}>
-          <h1 className={styles.categoryTitle}>{name}</h1>
+          <h1 className={styles.categoryTitle}>{headingTitle || name}</h1>
           {description && <p className={styles.categoryDescription}>{description}</p>}
         </div>
         {image && (
@@ -73,6 +78,27 @@ export function CatalogCategoryHeader({
           </div>
         )}
       </div>
+      {topSummary && (
+        <section className={styles.categoryB2bSummary} aria-label={`${name} B2B procurement summary`}>
+          <div className={styles.categoryB2bCopy}>
+            <p className={styles.categoryB2bEyebrow}>{topSummary.eyebrow}</p>
+            <p className={styles.categoryB2bBody}>{topSummary.body}</p>
+            {topSummary.badges.length > 0 && (
+              <ul className={styles.categoryB2bBadges}>
+                {topSummary.badges.map((badge) => (
+                  <li key={badge}>{badge}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className={styles.categoryB2bAction}>
+            <Link href={topSummary.ctaHref} className={styles.browseButton}>
+              {topSummary.ctaLabel}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
       {subcategories.length > 0 && (
         <nav aria-label="Browse by Type" className={styles.subcategories}>
           <ul>

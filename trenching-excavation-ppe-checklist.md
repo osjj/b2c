@@ -11,7 +11,7 @@ Trenching and excavation work can look routine from the surface, but it is one o
 
 PPE does not replace trench protective systems. A hard hat, hi-vis vest, respirator, or pair of boots will not save a worker inside an unprotected trench collapse. The core controls are planning, competent-person inspection, soil evaluation, sloping, benching, shoring, shielding, safe access, spoil placement, traffic control, and emergency response. PPE has to support those controls, not distract from them.
 
-Use this guide as the PPE branch of a trench safety plan. For the broader construction PPE framework, start with the [Complete PPE solution for construction sites](/solutions/construction-site-ppe-solution). For daily field issue control, use the [construction PPE checklist](/blog/construction-ppe-checklist). For kit purchasing and crew packaging, use the [contractor PPE kit checklist](/blog/contractor-ppe-kit-checklist).
+Use this guide as the PPE branch of a trench safety plan. For the broader construction PPE framework, start with the [Complete PPE solution for construction sites](/solutions/construction-site-ppe-solution) and review the [OSHA construction PPE requirements and proper-fit compliance guide](/blog/osha-ppe-requirements-construction). For daily field issue control, use the [construction PPE checklist](/blog/construction-ppe-checklist). For kit purchasing and crew packaging, use the [contractor PPE kit checklist](/blog/contractor-ppe-kit-checklist).
 
 ---
 

@@ -64,3 +64,145 @@ export const WIDTH_CHART: WidthRow[] = [
   { code: '4E / EEEE', usLabel: '4E, EEEE', euLabel: 'K', description: 'Very wide fit — orthopaedic or swelling accommodation.' },
   { code: '6E', usLabel: '6E', euLabel: '—', description: 'Rare US-only extra-wide fit; select brands only.' },
 ]
+
+export type TeamSizingSystem = 'usMen' | 'eu' | 'uk'
+
+export type TeamSizingProfileId = 'standard-industrial' | 'mixed-workforce'
+
+export interface TeamSizingWeight {
+  /** Foot length in mm linking back to SIZE_CHART */
+  mm: number
+  /** Percentage weight summing to 100 across a profile */
+  percent: number
+}
+
+export interface TeamSizingProfile {
+  id: TeamSizingProfileId
+  label: string
+  description: string
+  weights: TeamSizingWeight[]
+}
+
+export const TEAM_SIZING_PROFILES: TeamSizingProfile[] = [
+  {
+    id: 'standard-industrial',
+    label: 'Standard industrial crew (EU 40–46)',
+    description: 'Bell-curve ratio typical for construction, mining, and logistics crews.',
+    weights: [
+      { mm: 250, percent: 6 },
+      { mm: 260, percent: 14 },
+      { mm: 270, percent: 24 },
+      { mm: 280, percent: 26 },
+      { mm: 290, percent: 18 },
+      { mm: 300, percent: 8 },
+      { mm: 310, percent: 4 },
+    ],
+  },
+  {
+    id: 'mixed-workforce',
+    label: 'Mixed workforce (EU 38–45)',
+    description: 'Broader range covering smaller and women’s safety boot sizes alongside standard men’s sizes.',
+    weights: [
+      { mm: 230, percent: 6 },
+      { mm: 240, percent: 10 },
+      { mm: 250, percent: 16 },
+      { mm: 260, percent: 22 },
+      { mm: 270, percent: 22 },
+      { mm: 280, percent: 15 },
+      { mm: 290, percent: 9 },
+    ],
+  },
+]
+
+export interface TeamSizeRow {
+  mm: number
+  size: string
+  usMen: string
+  eu: string
+  uk: string
+  percent: number
+  basePairs: number
+  sparePairs: number
+  orderPairs: number
+}
+
+export interface TeamSizeBreakdown {
+  rows: TeamSizeRow[]
+  totalBase: number
+  totalSpares: number
+  totalOrder: number
+}
+
+/**
+ * Allocate `teamSize` pairs across core sizes using largest-remainder rounding
+ * so base pairs always sum cleanly to `teamSize`. Spares match `calculateAllocation`.
+ */
+export function buildTeamSizeBreakdown(
+  teamSize: number,
+  system: TeamSizingSystem,
+  profileId: TeamSizingProfileId,
+  sparePercent: number,
+): TeamSizeBreakdown {
+  const safeTeam = Math.max(1, Math.min(50000, Math.floor(Number.isFinite(teamSize) ? teamSize : 0)))
+  const safeSpare = Math.max(0, Math.min(100, Number.isFinite(sparePercent) ? sparePercent : 0))
+  const profile =
+    TEAM_SIZING_PROFILES.find((item) => item.id === profileId) ?? TEAM_SIZING_PROFILES[0]
+
+  const chartByMm = new Map(SIZE_CHART.map((row) => [row.mm, row]))
+  const rawAllocations = profile.weights
+    .map((weight) => {
+      const chartRow = chartByMm.get(weight.mm)
+      if (!chartRow) return null
+      const exact = (safeTeam * weight.percent) / 100
+      const floor = Math.floor(exact)
+      return {
+        chartRow,
+        percent: weight.percent,
+        floor,
+        remainder: exact - floor,
+      }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+
+  let assigned = rawAllocations.reduce((sum, item) => sum + item.floor, 0)
+  const remainderOrder = rawAllocations
+    .map((item, idx) => ({ idx, remainder: item.remainder, percent: item.percent }))
+    .sort((a, b) => b.remainder - a.remainder || b.percent - a.percent)
+
+  const baseCounts = rawAllocations.map((item) => item.floor)
+  let cursor = 0
+  while (assigned < safeTeam && remainderOrder.length > 0) {
+    baseCounts[remainderOrder[cursor % remainderOrder.length].idx] += 1
+    assigned += 1
+    cursor += 1
+  }
+
+  const percentHundredths = Math.round(safeSpare * 100)
+  const rows: TeamSizeRow[] = rawAllocations
+    .map((item, idx) => {
+      const basePairs = baseCounts[idx]
+      const sparePairs = basePairs > 0 ? Math.ceil((basePairs * percentHundredths) / 10000) : 0
+      return {
+        mm: item.chartRow.mm,
+        size: item.chartRow[system],
+        usMen: item.chartRow.usMen,
+        eu: item.chartRow.eu,
+        uk: item.chartRow.uk,
+        percent: item.percent,
+        basePairs,
+        sparePairs,
+        orderPairs: basePairs + sparePairs,
+      }
+    })
+    .filter((row) => row.basePairs > 0)
+
+  const totalBase = rows.reduce((sum, row) => sum + row.basePairs, 0)
+  const totalSpares = rows.reduce((sum, row) => sum + row.sparePairs, 0)
+
+  return {
+    rows,
+    totalBase,
+    totalSpares,
+    totalOrder: totalBase + totalSpares,
+  }
+}

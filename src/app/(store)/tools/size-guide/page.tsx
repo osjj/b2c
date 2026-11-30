@@ -3,26 +3,109 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronRight, Home, Ruler, Footprints, Info, Clock } from 'lucide-react'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
+import { prisma } from '@/lib/prisma'
 import { getSiteUrl } from '@/lib/site-url'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
+import { FeaturedSkusSidebar, type SizeGuideFeaturedSku } from './featured-skus-sidebar'
 import { SizeConverter } from './size-converter-client'
 import { SIZE_CHART, WIDTH_CHART } from './data'
 
-const TITLE = 'Safety Boot Size Guide — US, EU, UK, CN & JP Conversion Chart'
+export const revalidate = 3600
+
+const TITLE = 'Free PPE & Safety Boot Size Chart (US/EU/UK) + Bulk Team Sizing'
 const DESCRIPTION =
-  'Convert safety boot sizes across US men\'s, US women\'s, UK, EU, China and Japan. Check foot length, width and steel-toe fit before ordering work boots.'
-const SEO_TITLE = 'Safety Boot Size Chart & Converter | US, EU, UK, CN & JP'
+  'Free PPE & safety boot size conversion chart (US, EU, UK, CN & JP) with foot-length mm guide, width fittings, and instant bulk team size ratio calculator for factory-direct RFQ.'
+const SEO_TITLE = 'Free PPE & Safety Boot Size Chart (US/EU/UK) + Bulk Team Sizing'
 
 const QUOTE_HREF = '/quote'
 const QUOTE_SOURCE = 'tool-size-guide'
+
+const FEATURED_SKU_CONFIG: SizeGuideFeaturedSku[] = [
+  {
+    id: 'cmnujnjty000ruml06qd9fkmq',
+    slug: 's3-anti-static-waterproof-steel-toe-puncture-resistant',
+    name: 'S3 Anti-Static Waterproof Steel Toe Puncture-Resistant Work Boots',
+    price: 13,
+    unitLabel: 'pair',
+    image: 'https://shop.laifappe.com/products/1775924585583-0-rvyf5h.webp',
+    badge: 'EN ISO 20345 S3 · Boots',
+    specNote: 'Waterproof · Anti-static · Steel toe & midsole (EU 38–48)',
+  },
+  {
+    id: 'cmw3cfzox0001um7gf23xp47w',
+    slug: 'turquoise-green-suede-steel-toe-safety-shoes',
+    name: 'Turquoise Green Suede Steel-Toe Safety Shoes',
+    price: 9,
+    unitLabel: 'pair',
+    sku: 'SS-SUEDE-TG',
+    image:
+      'https://shop.laifappe.com/products/830978696406-turquoise-green-suede-steel-toe-safety-shoes-v1/gallery-05-351bafd83f67.webp',
+    badge: 'Steel Toe · Footwear',
+    specNote: 'Suede leather · Puncture-resistant midsole · PU outsole',
+  },
+  {
+    id: 'cmkki0ff8000fpqs0g3m7alex',
+    slug: 'blue-nitrile-coated-safety-work-gloves-n518',
+    name: 'Blue N518 Thick-Coated Nitrile Work Gloves, 12 Pairs',
+    price: 0.18,
+    unitLabel: 'pair (12-pair pack)',
+    sku: 'SG-GE-518-BLU',
+    image:
+      'https://shop.laifappe.com/products/807372840811-blue-518-nitrile-gloves-v2/gallery-03.webp',
+    badge: 'N518 · Work Gloves',
+    specNote: 'Thick nitrile palm · Bulk warehouse & construction grip',
+  },
+]
+
+async function getFeaturedSizeGuideSkus(): Promise<SizeGuideFeaturedSku[]> {
+  try {
+    const slugs = FEATURED_SKU_CONFIG.map((item) => item.slug)
+    const products = await prisma.product.findMany({
+      where: { slug: { in: slugs }, isActive: true },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        price: true,
+        sku: true,
+        images: {
+          orderBy: { sortOrder: 'asc' },
+          take: 1,
+          select: { url: true },
+        },
+      },
+    })
+
+    const bySlug = new Map(products.map((product) => [product.slug, product]))
+    return FEATURED_SKU_CONFIG.map((fallback) => {
+      const live = bySlug.get(fallback.slug)
+      if (!live) return fallback
+      return {
+        ...fallback,
+        id: live.id,
+        name: live.name,
+        price: Number(live.price),
+        sku: live.sku ?? fallback.sku,
+        image: live.images[0]?.url || fallback.image,
+      }
+    })
+  } catch {
+    return FEATURED_SKU_CONFIG
+  }
+}
 
 export const metadata: Metadata = {
   title: SEO_TITLE,
   description: DESCRIPTION,
   keywords: [
     TITLE,
+    'boot sizes chart',
+    'steel toe boot size chart',
     'safety boot size chart',
+    'safety jogger size conversion chart',
     'work boot size conversion',
+    'bulk team sizing',
+    'PPE bulk footwear size ratio',
     'US to EU shoe size',
     'UK to US boot size',
     'EN ISO 20345 sizing',
@@ -43,7 +126,7 @@ export const metadata: Metadata = {
         url: '/og-image-main.webp',
         width: 1200,
         height: 630,
-        alt: 'Safety Boot Size Guide — US, EU, UK, CN & JP conversion chart',
+        alt: 'Free PPE & Safety Boot Size Chart (US/EU/UK) + Bulk Team Sizing',
       },
     ],
   },
@@ -109,7 +192,9 @@ const FAQ = [
   },
 ]
 
-export default function SizeGuidePage() {
+export default async function SizeGuidePage() {
+  const featuredSkus = await getFeaturedSizeGuideSkus()
+
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -186,19 +271,21 @@ export default function SizeGuidePage() {
       {/* Hero */}
       <header data-tool-hero className={[theme.hero, "mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]"].join(" ")}>
         <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">
-          Reference Tool · Free
+          Free PPE Sizing Tool · Bulk Team RFQ
         </p>
         <h1 className="mb-5 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-          Safety Boot Size Guide
+          PPE &amp; Safety Boot Size Chart
         </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Convert safety footwear sizing across US, UK, EU, China and Japan — plus width
-          fittings for ASTM F2413 and EN ISO 20345 boots.
+        <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          Convert steel-toe boot sizes across US, UK, EU, China and Japan, check ASTM F2413 / EN ISO
+          20345 width fittings, and generate a bulk team size breakdown for factory-direct RFQ in
+          one click.
         </p>
       </header>
 
-      <div className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]">
+      <div className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
         <SizeConverter />
+        <FeaturedSkusSidebar skus={featuredSkus} />
       </div>
 
       {/* How to measure */}

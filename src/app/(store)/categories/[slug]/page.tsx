@@ -150,7 +150,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <CatalogListingLayout categories={navigationCategories} activeHref={categoryPath}>
         <CatalogCategoryHeader
           name={category.name}
+          headingTitle={seoContent.headingTitle}
           description={isFootProtection ? 'Safety footwear for construction, industrial work, and on-site conditions.' : heroDescription}
+          topSummary={seoContent.topSummary}
           image={isFootProtection ? '/catalog/foot-protection-hero.webp' : category.image}
           breadcrumbs={[{ name: 'Home', href: '/' }, { name: 'Categories', href: '/categories' }]}
           subcategories={relatedLinks.length ? [{ name: 'All', href: categoryPath }, ...relatedLinks] : []}

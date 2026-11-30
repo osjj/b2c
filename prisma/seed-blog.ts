@@ -247,12 +247,12 @@ const BLOG_POSTS: BlogSeedConfig[] = [
     ),
     title: 'OSHA PPE Requirements for Construction: Complete Compliance Guide',
     excerpt:
-      'Navigate OSHA construction PPE requirements in 29 CFR 1926 Subpart E, site PPE notices, proper fit, employer duties, training and practical procurement checks.',
-    seoTitle: 'OSHA Construction PPE Requirements | 2026 Compliance Guide',
+      '2025–2026 OSHA construction PPE fit requirements (29 CFR 1926.95(c)), effective date table, Subpart E compliance checklist, employer duties, training, and procurement checks.',
+    seoTitle: 'OSHA PPE Fit Requirements & Construction Compliance (2025–2026)',
     seoDescription:
-      'Navigate OSHA construction PPE requirements in 29 CFR 1926 Subpart E, site PPE notices, proper fit, employer duties, training and practical procurement checks.',
+      '2025–2026 OSHA construction PPE fit requirements (29 CFR 1926.95(c)) effective date table, Subpart E compliance checklist, employer payment duties, and bulk sizing checks.',
     seoKeywords:
-      'OSHA PPE requirements construction, 29 CFR 1926 Subpart E, OSHA Subpart E, 29 CFR 1926 PPE, OSHA construction PPE standards, construction PPE compliance, OSHA 1926.95, PPE hazard assessment construction, worksite minimum PPE requirements, OSHA construction safety regulations 2026',
+      'OSHA PPE fit requirements, OSHA PPE requirements construction, 29 CFR 1926.95(c) proper fit, 29 CFR 1926 Subpart E, OSHA Subpart E, 29 CFR 1926 PPE, OSHA construction PPE standards, construction PPE compliance, OSHA 1926.95, PPE hazard assessment construction, worksite minimum PPE requirements, OSHA construction safety regulations 2026',
     heroFallback:
       'https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1600&q=80',
     sectionImages: {

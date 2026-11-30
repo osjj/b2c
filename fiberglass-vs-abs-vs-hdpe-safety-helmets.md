@@ -2,7 +2,7 @@
 
 Fiberglass, ABS, and HDPE are used in industrial helmet shells, but material alone does not establish suitability. Start with the required impact Type, electrical Class, temperature and optional tests, then compare complete models on fit, accessories, documents, supply, and cost.
 
-This guide gives construction safety managers, contractors, and distributors an evidence-based comparison to use after the hazard assessment and alongside our [construction hard hat types guide](/blog/construction-hard-hat-types).
+This guide gives construction safety managers, contractors, and distributors an evidence-based comparison to use after the hazard assessment, alongside our [wholesale safety helmets and head protection catalog](/categories/head-protection) and [construction hard hat types guide](/blog/construction-hard-hat-types).
 
 ## Quick Answer: Which Safety Helmet Material Is Best?
 

@@ -9,10 +9,31 @@ type CategoryFaq = {
   answer: string
 }
 
+type CategoryTopSummary = {
+  eyebrow: string
+  body: string
+  badges: string[]
+  ctaLabel: string
+  ctaHref: string
+}
+
+type CategoryComparisonTable = {
+  title: string
+  intro: string
+  headers: string[]
+  rows: string[][]
+  guideLabel?: string
+  guideHref?: string
+  ctaLabel?: string
+  ctaHref?: string
+}
+
 type CategorySeoContent = {
   metaTitle: string
   metaDescription: string
+  headingTitle?: string
   heroDescription?: string
+  topSummary?: CategoryTopSummary
   eyebrow: string
   leadTitle: string
   intro: string[]
@@ -22,6 +43,7 @@ type CategorySeoContent = {
   applications: string[]
   differentiatorsTitle: string
   differentiators: string[]
+  comparisonTable?: CategoryComparisonTable
   faqTitle: string
   faqs: CategoryFaq[]
 }
@@ -130,45 +152,122 @@ const topLevelCategoryContent: Record<string, CategorySeoContent> = {
     ],
   },
   'head-protection': {
-    metaTitle: 'Safety Helmets, Bump Caps & Head Protection',
+    metaTitle: 'Wholesale Safety Helmets & Construction Hard Hats',
     metaDescription:
-      'Compare safety helmets, bump caps, protective hoods, earplugs and earmuffs by fit, task requirements and compatibility with other PPE.',
+      'China construction hard hat supplier & wholesale safety helmets (FRP, ABS, HDPE). ANSI Z89.1 & CE EN 397 options with OEM logo printing and bulk MOQ pricing.',
+    headingTitle: 'Wholesale Safety Helmets & Head Protection',
     heroDescription:
-      'Safety helmets, bump caps, protective hoods, and hearing protection for workplace selection.',
+      'Safety helmets, bump caps, protective hoods, and hearing protection — China factory-direct construction hard hat supplier for ANSI Z89.1 and CE EN 397 bulk orders.',
+    topSummary: {
+      eyebrow: 'Factory-Direct B2B Supply · Construction Hard Hat Supplier',
+      body: 'Laifappe supplies wholesale safety helmets and construction hard hats directly from our China factory for general contractors, EPC buyers, mining sites, and PPE distributors. Our range spans fiberglass-reinforced plastic (FRP) high-heat helmets, impact-tough ABS shells, and lightweight HDPE construction hard hats configured for ANSI Z89.1 (Type I & Type II, Class C, G, and E) and CE EN 397 project requirements. Choose 4-point or 6-point ratchet suspensions, chin-strap retention for elevated work, vented or non-vented electrical shells, and compatible hearing mounts. Custom OEM pad-printed logos, site role color-coding (white, yellow, blue, red, green, orange), and private-label export cartons are supported with tiered factory MOQs starting from 100–500 pieces and fast pre-shipment sample approval.',
+      badges: [
+        'ANSI Z89.1 (Class C / G / E)',
+        'CE EN 397 Options',
+        'FRP · ABS · HDPE Shells',
+        'OEM Logo & Role Color-Coding',
+        'Tiered Bulk MOQ',
+      ],
+      ctaLabel: 'Request Bulk Helmet Quote',
+      ctaHref: '/quote?source=category-head-protection',
+    },
     eyebrow: 'Impact and overhead protection',
-    leadTitle: 'How buyers sort head protection by job and hazard',
+    leadTitle: 'How B2B buyers source wholesale construction safety helmets',
     intro: [
-      'Compare safety helmets, bump caps, and protective hoods by the task, required coverage, fit, and compatibility with the rest of the PPE kit.',
-      'Earplugs and earmuffs are available through the hearing protection category. Review their fit and model-specific noise-reduction information alongside any helmet or hood requirements.',
+      'Compare wholesale safety helmets, bump caps, and protective hoods by shell material (FRP, ABS, HDPE), ANSI Z89.1 / CE EN 397 marking, suspension fit, and compatibility with the rest of your PPE kit.',
+      'Earplugs and earmuffs are available through the hearing protection category. Review their fit, helmet slot compatibility, and model-specific noise-reduction data alongside your helmet specification.',
     ],
-    guideTitle: 'How to choose head protection',
+    guideTitle: 'How to choose wholesale head protection',
     guideSteps: [
-      'Confirm whether the job requires a safety helmet, a bump cap, a protective hood, or a combination selected for the task.',
-      'Check adjustment systems, suspension design, and comfort because fit affects real adoption on site.',
-      'Review chin straps, hearing protection, and accessory compatibility if the gear will be used as part of a wider PPE system.',
-      'Separate lightweight visitor or low-risk options from helmets intended for demanding industrial environments.',
+      'Match impact protection and electrical class first: confirm ANSI Z89.1 Type I vs Type II, Class C/G/E electrical rating, or CE EN 397 requirements from your site hazard assessment.',
+      'Select the right shell material (FRP fiberglass for high radiant heat, ABS for high rigidity and OEM printing finish, or HDPE for lightweight high-volume general construction crews).',
+      'Check 6-point ratchet suspension, chin strap retention, and accessory slot compatibility for earmuffs, headlamps, and eyewear before bulk approval.',
+      'Lock in role color-coding, custom logo placement, spare sweatbands/suspensions, and sample approval before releasing bulk production.',
     ],
     applicationsTitle: 'Common head protection use cases',
     applications: [
       'Construction and civil works',
-      'Warehousing and maintenance',
-      'Utilities and plant work',
-      'Fabrication and grinding areas',
-      'Visitor and contractor safety kits',
+      'Mining, smelting, and high-heat plants',
+      'Utilities and electrical installation',
+      'Scaffolding and elevated work',
+      'Distributor and contractor bulk kits',
     ],
-    differentiatorsTitle: 'What buyers usually compare',
+    differentiatorsTitle: 'What procurement teams compare',
     differentiators: [
-      'Impact coverage and shell design',
-      'Suspension and adjustability',
-      'Accessory mounting options',
-      'Ventilation, comfort, and visibility',
+      'Shell material: FRP fiberglass vs ABS vs HDPE',
+      'ANSI Z89.1 Class C/G/E & CE EN 397 markings',
+      '6-point ratchet suspension & chin-strap retention',
+      'OEM logo printing, role colors & tiered MOQ',
     ],
+    comparisonTable: {
+      title: 'FRP vs ABS vs HDPE Safety Helmet Comparison for Bulk Buyers',
+      intro:
+        'Use this shell-material matrix to narrow your wholesale safety helmet shortlist by heat exposure, impact toughness, weight, and OEM budget before checking model-specific test reports.',
+      headers: [
+        'Comparison Factor',
+        'FRP (Fiberglass)',
+        'ABS (Acrylonitrile Butadiene Styrene)',
+        'HDPE (High-Density Polyethylene)',
+      ],
+      rows: [
+        [
+          'Heat & radiant resistance',
+          'High — preferred for welding, foundries, smelters, and high-heat mining zones',
+          'Moderate — suited for hot-weather construction and general industrial sites',
+          'Standard — built for everyday outdoor and indoor construction sites',
+        ],
+        [
+          'Rigidity & impact performance',
+          'Rigid thermoset shell resists softening under sustained radiant heat',
+          'High impact toughness, dent resistance, and crisp structural stability',
+          'Reliable impact absorption with slight flex for general overhead hazards',
+        ],
+        [
+          'Weight & shift comfort',
+          'Heavier than ABS/HDPE; chosen when heat durability outweighs weight',
+          'Balanced mid-weight; widely paired with 6-point ratchet and vented shells',
+          'Lightest option for long shifts and large general-labor workforces',
+        ],
+        [
+          'Typical compliance standards',
+          'ANSI Z89.1 / CE EN 397 (verify model-specific class & high-temp marking)',
+          'CE EN 397 and ANSI Z89.1 Type I / Type II (Class C, G, or E models)',
+          'ANSI Z89.1 and CE EN 397 standard construction hard hat models',
+        ],
+        [
+          'OEM logo & color-coding',
+          'Custom logo & high-heat resin colors (typically higher OEM MOQ)',
+          'Cleanest gloss/matte surface for multi-color OEM logos and role colors',
+          'Most economical for color-coded contractor, visitor, and distributor stock',
+        ],
+        [
+          'Best-fit B2B applications',
+          'Steel mills, welding, foundries, hot-climate mining & heavy civil',
+          'General contracting, scaffolding, utilities, multi-trade EPC projects',
+          'High-turnover site crews, civil works, warehousing & wholesale resale',
+        ],
+      ],
+      guideLabel: 'Read the full FRP vs ABS vs HDPE safety helmet guide',
+      guideHref: '/blog/fiberglass-vs-abs-vs-hdpe-safety-helmets',
+      ctaLabel: 'Compare bulk helmet pricing & MOQ',
+      ctaHref: '/quote?source=category-head-protection-comparison',
+    },
     faqTitle: 'Head protection FAQ',
     faqs: [
       {
+        question: 'When should a buyer choose a fiberglass (FRP) helmet over ABS or HDPE?',
+        answer:
+          'Choose FRP fiberglass shells for high radiant heat environments such as welding, foundries, smelters, or hot mining operations. Choose ABS when you want strong impact rigidity and clean OEM logo printing, and HDPE when lightweight economy for large general construction crews is the priority. Always confirm the exact model marking for ANSI Z89.1 or CE EN 397.',
+      },
+      {
+        question: 'What is the typical MOQ and OEM customization available for wholesale hard hats?',
+        answer:
+          'Standard factory colors typically start at lower wholesale carton quantities (100–500 pieces depending on model), while custom Pantone shell colors, pad-printed company logos, and private-label packaging are quoted by shell material and color count. Request a quote with your quantities and artwork for exact tiered pricing.',
+      },
+      {
         question: 'When should a buyer choose a bump cap instead of a safety helmet?',
         answer:
-          'Bump caps are generally considered for low-clearance contact hazards, while safety helmets are chosen when stronger impact protection is required.',
+          'Bump caps are generally considered for low-clearance contact hazards, while safety helmets are chosen when stronger overhead or lateral impact protection is required.',
       },
       {
         question: 'What should buyers compare when choosing protective hoods?',

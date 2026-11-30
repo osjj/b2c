@@ -9,7 +9,7 @@
 
 The main difference between a safety helmet and a hard hat is usually the design and features offered, not a guaranteed protection level. “Hard hat” commonly describes cap-style or full-brim industrial head protection; “safety helmet” often describes a compact, climbing-style design with a chin strap. Either name can cover different impact types and electrical classes. For construction, choose the marked protection, retention system and fit that match the work, rather than assuming a helmet-shaped product is safer.
 
-This guide helps construction buyers compare safety helmets vs hard hats, choose by task and prepare a purchase specification.
+This guide helps construction buyers compare safety helmets vs hard hats, choose by task and prepare a purchase specification. To browse factory-direct FRP, ABS, and HDPE models with OEM customization and bulk MOQ pricing, view our [wholesale safety helmets and head protection catalog](/categories/head-protection).
 
 ## Hard Hat vs Helmet: Quick Comparison
 
