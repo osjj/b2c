@@ -1,18 +1,16 @@
 import { simpleParser } from 'mailparser'
-import { z } from 'zod'
 
 import { MAX_RAW_MIME_BYTES } from './config'
 import { MailboxError } from './errors'
 import { safeAttachmentFilename } from './mime'
+import { mailboxRecordIdSchema } from './types'
 
-const messageIdSchema = z.union([z.string().regex(/^[a-z0-9]{20,40}$/), z.uuid()])
 type AttachmentRepository = {
   getRawMime(account: string, id: string): Promise<Uint8Array | null>
 }
 
 export async function readMailboxAttachment(account: string, id: string, index: string, repository: AttachmentRepository) {
-  // Imported messages use Prisma CUIDs; replies use independently generated UUIDs.
-  if (!messageIdSchema.safeParse(id).success || !/^\d{1,4}$/.test(index)) {
+  if (!mailboxRecordIdSchema.safeParse(id).success || !/^\d{1,4}$/.test(index)) {
     throw new MailboxError('VALIDATION_FAILED', 'Invalid attachment identifier.')
   }
   const rawMime = await repository.getRawMime(account, id)

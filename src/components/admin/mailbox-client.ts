@@ -13,6 +13,7 @@ export const mailboxListSchema = z.object({
   page: z.number(),
   totalPages: z.number(),
   total: z.number(),
+  unreadTotal: z.number().int().nonnegative(),
   status: mailboxStatusSchema,
 })
 
@@ -22,6 +23,14 @@ export const mailboxDetailSchema = z.object({
   defaultSender: z.string(),
   truncated: z.boolean(),
   total: z.number(),
+  unread: z.boolean(),
+  hasInbound: z.boolean(),
+  readThrough: z.string(),
+})
+
+export const mailboxReadStateSchema = z.object({
+  unread: z.boolean(),
+  updatedCount: z.number().int().nonnegative().optional(),
 })
 
 export const mailboxSyncSchema = z.object({
@@ -32,8 +41,8 @@ export const mailboxSyncSchema = z.object({
 })
 
 export const mailboxReplyDraftSchema = z.object({
-  parentId: z.string(), mode: z.enum(['reply', 'replyAll']), to: z.string(), cc: z.string(),
-  text: z.string(), includeQuote: z.boolean(), requestKey: z.string().uuid(),
+  parentId: z.string(), threadKey: z.string().optional(), mode: z.enum(['reply', 'replyAll']), to: z.string(), cc: z.string(),
+  text: z.string(), html: z.string().optional(), includeQuote: z.boolean(), requestKey: z.string().uuid(),
   status: z.enum(['draft', 'sending', 'unknown', 'failed', 'sent']),
   notice: z.string(), attachmentNames: z.array(z.string()),
   errorCode: z.string().optional(), providerRequestId: z.string().optional(),

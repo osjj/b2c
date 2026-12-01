@@ -1,18 +1,9 @@
 'use client'
 
-import { forwardRef, useImperativeHandle, useRef, useState, useTransition } from 'react'
-import { AlertTriangle, CheckCircle2, Code2, FileText, Loader2, Mail, Paperclip, Search, Send, Sparkles, X } from 'lucide-react'
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, Code2, FileText, Loader2, Paperclip, Search, Send, X } from 'lucide-react'
 import { ContentEditor, type ContentEditorRef, type EditorJSData } from '@/components/admin/content-editor'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useRouter } from 'next/navigation'
 import { Label } from '@/components/ui/label'
@@ -56,9 +47,11 @@ type RecipientHistoryCheckResponse = {
 interface EmailSendFormProps {
   defaultSender: string
   smtpConfigured: boolean
+  onClose: () => void
 }
 
 export interface EmailSendFormRef {
+  hasDraft: () => boolean
   useTemplate: (template: AdminEmailHistoryItem) => void
 }
 
@@ -98,15 +91,20 @@ const REPLY_EMAIL_TEMPLATES: Record<ReplyTemplateKind, ReplyEmailTemplate> = {
   },
 }
 
+const RECIPIENT_HISTORY_SOURCE_LABELS = {
+  manual: '主动发信',
+  reply: '会话回复',
+  synced: '同步发件',
+} as const
+
 export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(function EmailSendForm(
-  { defaultSender, smtpConfigured },
+  { defaultSender, smtpConfigured, onClose },
   ref
 ) {
   const [sender, setSender] = useState(defaultSender)
   const [recipients, setRecipients] = useState('')
   const [subject, setSubject] = useState('')
   const [messageMode, setMessageMode] = useState<MessageMode>('editorjs')
-  const [selectedTemplateMode, setSelectedTemplateMode] = useState<MessageMode | null>(null)
   const [editorContent, setEditorContent] = useState<EditorJSData | null>(null)
   const [editorResetKey, setEditorResetKey] = useState(0)
   const [htmlContent, setHtmlContent] = useState('')
@@ -114,21 +112,24 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
   const [recipientHistory, setRecipientHistory] = useState<RecipientHistoryCheckResponse | null>(null)
   const [checkingRecipients, setCheckingRecipients] = useState(false)
   const editorRef = useRef<ContentEditorRef>(null)
-  const formRef = useRef<HTMLFormElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const [state, setState] = useState<SendAdminEmailState>(initialState)
-  const [pending, startTransition] = useTransition()
+  const [pending, setPending] = useState(false)
+  const sendInProgress = useRef(false)
+  const recipientCheckVersion = useRef(0)
 
   useImperativeHandle(ref, () => ({
+    hasDraft: () => Boolean(sender !== defaultSender || recipients.trim() || subject.trim() || htmlContent.trim() || editorContent?.blocks.length || attachments.length),
     useTemplate(template) {
+      recipientCheckVersion.current++
+      setCheckingRecipients(false)
       setSender(template.sender || defaultSender)
       setRecipients(template.recipients.join(', '))
       setRecipientHistory(null)
       setSubject(template.subject)
       setAttachments([])
       setState(initialState)
-      setSelectedTemplateMode(null)
 
       if (template.messageMode === 'editorjs' && template.editorContent) {
         setMessageMode('editorjs')
@@ -155,8 +156,7 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
         }, 0)
       }
 
-      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      toast.success('Email copied into the composer.')
+      toast.success('已将记录复制到写信草稿，历史附件请重新添加。')
     },
   }))
 
@@ -171,11 +171,11 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       const totalSize = nextAttachments.reduce((sum, file) => sum + file.size, 0)
 
       if (currentAttachments.length + selectedFiles.length > MAX_ATTACHMENT_COUNT) {
-        toast.error(`Attach up to ${MAX_ATTACHMENT_COUNT} files per email.`)
+        toast.error(`每封邮件最多可附加 ${MAX_ATTACHMENT_COUNT} 个文件。`)
       }
 
       if (totalSize > MAX_ATTACHMENT_TOTAL_BYTES) {
-        toast.error(`Attachments must be ${formatAttachmentSize(MAX_ATTACHMENT_TOTAL_BYTES)} or less before encoding.`)
+        toast.error(`附件总大小不能超过 ${formatAttachmentSize(MAX_ATTACHMENT_TOTAL_BYTES)}。`)
         return currentAttachments
       }
 
@@ -190,16 +190,19 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
   }
 
   const handleRecipientsChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    recipientCheckVersion.current++
+    setCheckingRecipients(false)
     setRecipients(event.target.value)
     setRecipientHistory(null)
   }
 
   const handleCheckRecipientHistory = async () => {
     if (!recipients.trim()) {
-      toast.error('Enter at least one recipient email first.')
+      toast.error('请先填写收件人邮箱。')
       return
     }
 
+    const version = ++recipientCheckVersion.current
     setCheckingRecipients(true)
     setRecipientHistory(null)
 
@@ -213,23 +216,24 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       })
       const result = (await response.json().catch(() => null)) as RecipientHistoryCheckResponse | null
 
+      if (version !== recipientCheckVersion.current) return
       if (!response.ok || !result?.success) {
         const fieldError = getFirstFieldError(result?.errors)
-        toast.error(fieldError || result?.error || result?.reason || 'Could not check recipient history.')
+        toast.error(fieldError || result?.error || result?.reason || '查询发送记录失败。')
         return
       }
 
       setRecipientHistory(result)
 
       if ((result.summary?.sentBefore ?? 0) > 0) {
-        toast.success(`Found previous email history for ${result.summary?.sentBefore} recipient(s).`)
+        toast.success(`其中 ${result.summary?.sentBefore} 位收件人已有发送记录。`)
       } else {
-        toast.success('No previous admin email history found for these recipients.')
+        toast.success('这些收件人暂无发信记录（含主动发信、会话回复与同步发件）。')
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not check recipient history.')
+      if (version === recipientCheckVersion.current) toast.error(error instanceof Error ? error.message : '查询发送记录失败。')
     } finally {
-      setCheckingRecipients(false)
+      if (version === recipientCheckVersion.current) setCheckingRecipients(false)
     }
   }
 
@@ -237,7 +241,6 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
     setSender((currentSender) => currentSender.trim() || defaultSender)
     setSubject((currentSubject) => currentSubject.trim() || DEFAULT_EMAIL_TEMPLATE_SUBJECT)
     setMessageMode('html')
-    setSelectedTemplateMode('html')
     setHtmlContent(createProfessionalEmailTemplate())
     setEditorContent(null)
     setEditorResetKey((currentKey) => currentKey + 1)
@@ -247,7 +250,7 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       document.getElementById('htmlContent')?.focus()
     }, 0)
 
-    toast.success('Formal email template inserted.')
+    toast.success('已插入正式邮件模板。')
   }
 
   const handleUseDefaultEditorTemplate = () => {
@@ -256,7 +259,6 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
     setSender((currentSender) => currentSender.trim() || defaultSender)
     setSubject((currentSubject) => currentSubject.trim() || DEFAULT_EMAIL_TEMPLATE_SUBJECT)
     setMessageMode('editorjs')
-    setSelectedTemplateMode('editorjs')
     setHtmlContent('')
     setEditorContent(editorData)
     setEditorResetKey((currentKey) => currentKey + 1)
@@ -266,29 +268,21 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       void editorRef.current?.render(editorData)
     }, 0)
 
-    toast.success('EditorJS email template inserted.')
+    toast.success('已插入富文本邮件模板。')
   }
 
   const handleMessageModeChange = (value: string) => {
-    const nextMode = value as MessageMode
-    setMessageMode(nextMode)
-    setSelectedTemplateMode((currentMode) => (currentMode ? nextMode : currentMode))
+    setMessageMode(value as MessageMode)
   }
 
   const handleUseReplyTemplate = (replyTemplateKind: ReplyTemplateKind) => {
-    if (!selectedTemplateMode) {
-      toast.error('Select an email template first.')
-      return
-    }
-
     const replyTemplate = REPLY_EMAIL_TEMPLATES[replyTemplateKind]
 
     setSender((currentSender) => currentSender.trim() || defaultSender)
     setSubject(replyTemplate.subject)
     setState(initialState)
 
-    if (selectedTemplateMode === 'html') {
-      setMessageMode('html')
+    if (messageMode === 'html') {
       setHtmlContent(createReplyEmailTemplate(replyTemplateKind))
       setEditorContent(null)
       setEditorResetKey((currentKey) => currentKey + 1)
@@ -299,7 +293,6 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
     } else {
       const editorData = createReplyEditorTemplate(replyTemplateKind)
 
-      setMessageMode('editorjs')
       setHtmlContent('')
       setEditorContent(editorData)
       setEditorResetKey((currentKey) => currentKey + 1)
@@ -309,37 +302,32 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       }, 0)
     }
 
-    toast.success('Reply email template inserted.')
+    toast.success(`已插入${messageMode === 'html' ? ' HTML ' : '富文本'}询盘回复模板。`)
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const currentForm = formRef.current
-    if (!currentForm) {
-      return
-    }
-
-    let savedEditorContent: EditorJSData | null = null
-    if (messageMode === 'editorjs' && editorRef.current) {
-      const saved = await editorRef.current.save()
-      if (saved) {
-        savedEditorContent = saved
-        setEditorContent(saved)
+    if (sendInProgress.current || !smtpConfigured) return
+    sendInProgress.current = true
+    const formData = new FormData(event.currentTarget)
+    setPending(true)
+    setState(initialState)
+    try {
+      if (messageMode === 'editorjs') {
+        const content = await editorRef.current?.save() || editorContent
+        formData.set('editorContent', content ? JSON.stringify(content) : '')
       }
+      attachments.forEach((attachment) => formData.append('attachments', attachment))
+      await submitEmail(formData)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '发送失败，请检查邮件内容。'
+      setState({ error: message })
+      toast.error(message)
+    } finally {
+      sendInProgress.current = false
+      setPending(false)
     }
-
-    const formData = new FormData(currentForm)
-    if (messageMode === 'editorjs') {
-      formData.set('editorContent', savedEditorContent ? JSON.stringify(savedEditorContent) : '')
-    }
-    attachments.forEach((attachment) => {
-      formData.append('attachments', attachment)
-    })
-
-    startTransition(() => {
-      void submitEmail(formData)
-    })
   }
 
   const submitEmail = async (formData: FormData) => {
@@ -350,15 +338,23 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       })
       const result = (await response.json().catch(() => null)) as SendAdminEmailState | null
       const nextState = result || {
-        error: `Email request failed with status ${response.status}.`,
+        error: `邮件请求失败（HTTP ${response.status}）。`,
       }
 
       setState(nextState)
 
       if (nextState.success) {
-        toast.success(nextState.message || 'Email sent successfully.')
+        toast.success(nextState.message || '邮件已发送。')
+        recipientCheckVersion.current++
+        setCheckingRecipients(false)
+        setSender(defaultSender)
+        setRecipients('')
+        setSubject('')
         setAttachments([])
         setRecipientHistory(null)
+        setHtmlContent('')
+        setEditorContent(null)
+        setEditorResetKey((key) => key + 1)
         router.refresh()
         return
       }
@@ -374,430 +370,335 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       }
     } catch (error) {
       const nextState = {
-        error: error instanceof Error ? error.message : 'An unexpected error occurred while sending the email.',
+        error: error instanceof Error ? error.message : '发送邮件时发生错误。',
       }
       setState(nextState)
       toast.error(nextState.error)
     }
   }
 
-  const canInsertReplyTemplate = selectedTemplateMode !== null
   const canCheckRecipientHistory = recipients.trim().length > 0 && !checkingRecipients
 
   return (
-    <div className="min-w-0">
-      <Card className="min-w-0">
-        <CardHeader className="grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
-          <div className="min-w-0 space-y-1.5">
-            <CardTitle className="font-serif">Compose Email</CardTitle>
-            <CardDescription>
-              Compose with EditorJS or paste a full HTML email, then send it through SMTP2GO.
-            </CardDescription>
-          </div>
-          <div className="flex min-w-0 flex-col gap-2 justify-self-stretch md:col-start-2 md:row-start-1 md:justify-self-end">
-            <div className="flex w-full flex-col gap-2 sm:flex-row md:justify-end">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button type="button" variant="outline" className="w-full sm:w-auto">
-                    <Mail className="mr-2 h-4 w-4" />
-                    SMTP2GO
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle className="font-serif">SMTP2GO</DialogTitle>
-                    <DialogDescription>Current delivery configuration for this admin tool.</DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 text-sm">
-                    <div className="rounded-lg border bg-muted/40 p-4">
-                      <div className="flex items-start gap-3">
-                        <Mail className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                        <div className="space-y-1">
-                          <p className="font-medium text-foreground">API key status</p>
-                          <p className={smtpConfigured ? 'text-green-700' : 'text-destructive'}>
-                            {smtpConfigured ? 'Configured in environment' : 'Missing SMTP2GO_API_KEY'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+    <section className="mx-auto min-w-0 max-w-4xl rounded-xl border bg-card" aria-label="写新邮件">
+      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b bg-card px-4 py-3 sm:px-6">
+        <h1 className="text-xl font-semibold tracking-tight">写邮件</h1>
+        <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onClose}>
+          <ArrowLeft aria-hidden="true" />收起写信
+        </Button>
+      </div>
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={pending} className="min-w-0 space-y-5 px-4 py-5 sm:px-6">
+          <input type="hidden" name="messageMode" value={messageMode} />
+          <input type="hidden" name="editorContent" value={JSON.stringify(editorContent)} />
 
-                    <div className="space-y-2">
-                      <p className="font-medium text-foreground">Default sender</p>
-                      <p className="break-all text-muted-foreground">{defaultSender}</p>
-                    </div>
-
-                    <div className="space-y-2 text-muted-foreground">
-                      <p>Required env vars:</p>
-                      <p className="font-mono text-xs">SMTP2GO_API_KEY</p>
-                      <p className="font-mono text-xs">SMTP2GO_DEFAULT_SENDER</p>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
+          {state.error && (
+            <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {state.error}
             </div>
-            <div className="flex w-full flex-col gap-2 sm:flex-row md:justify-end">
-              <Button
-                type="button"
-                variant={selectedTemplateMode === 'editorjs' ? 'default' : 'outline'}
-                onClick={handleUseDefaultEditorTemplate}
-                aria-label="使用 EditorJS 正式邮件模板"
-                className="w-full sm:w-auto"
-              >
-                <FileText className="mr-2 h-4 w-4" />
-                EditorJS模板
-              </Button>
-              <Button
-                type="button"
-                variant={selectedTemplateMode === 'html' ? 'default' : 'outline'}
-                onClick={handleUseDefaultTemplate}
-                aria-label="使用 HTML 正式邮件模板"
-                className="w-full sm:w-auto"
-              >
-                <Sparkles className="mr-2 h-4 w-4" />
-                HTML模板
-              </Button>
-            </div>
-            <div className="flex w-full flex-col gap-2 sm:flex-row md:justify-end">
-              <Button
-                type="button"
-                variant={canInsertReplyTemplate ? 'default' : 'secondary'}
-                disabled={!canInsertReplyTemplate}
-                onClick={() => handleUseReplyTemplate('quotationProgress')}
-                aria-label="插入报价进度回复"
-                title={canInsertReplyTemplate ? undefined : 'Select an EditorJS or HTML template first.'}
-                className="w-full sm:w-auto"
-              >
-                <FileText className="mr-2 h-4 w-4" />
-                报价回复
-              </Button>
-              <Button
-                type="button"
-                variant={canInsertReplyTemplate ? 'default' : 'secondary'}
-                disabled={!canInsertReplyTemplate}
-                onClick={() => handleUseReplyTemplate('facebookInquiry')}
-                aria-label="插入 Facebook 询盘回复"
-                title={canInsertReplyTemplate ? undefined : 'Select an EditorJS or HTML template first.'}
-                className="w-full sm:w-auto"
-              >
-                <Mail className="mr-2 h-4 w-4" />
-                Facebook回复
-              </Button>
-              <Button
-                type="button"
-                variant={canInsertReplyTemplate ? 'default' : 'secondary'}
-                disabled={!canInsertReplyTemplate}
-                onClick={() => handleUseReplyTemplate('facebookInquiryNoCatalogue')}
-                aria-label="插入 Facebook 无目录回复"
-                title={canInsertReplyTemplate ? undefined : 'Select an EditorJS or HTML template first.'}
-                className="w-full sm:w-auto"
-              >
-                <Mail className="mr-2 h-4 w-4" />
-                FB无目录
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
-            <input type="hidden" name="messageMode" value={messageMode} />
-            <input type="hidden" name="editorContent" value={JSON.stringify(editorContent)} />
+          )}
 
-            {state.error && (
-              <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                {state.error}
-              </div>
-            )}
-
-            {state.success && state.message && (
-              <div className="rounded-lg border border-green-600/20 bg-green-50 px-4 py-3 text-sm text-green-700">
-                <p>{state.message}</p>
-                {state.requestId && (
-                  <p className="mt-1 text-xs text-green-700/80">Request ID: {state.requestId}</p>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="sender">Sender</Label>
-              <Input
-                id="sender"
-                name="sender"
-                type="email"
-                value={sender}
-                onChange={(event) => setSender(event.target.value)}
-                placeholder="sales@laifappe.com"
-                required
-              />
-              {state.errors?.sender && (
-                <p className="text-sm text-destructive">{state.errors.sender[0]}</p>
+          {state.success && state.message && (
+            <div role="status" className="rounded-lg border border-green-600/20 bg-green-50 px-4 py-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-950/60 dark:text-green-200">
+              <p>{state.message}</p>
+              {state.requestId && (
+                <p className="mt-1 text-xs opacity-80">服务请求编号： {state.requestId}</p>
               )}
             </div>
+          )}
 
-            <div className="space-y-2">
-              <Label htmlFor="to">Recipients</Label>
-              <Textarea
-                id="to"
-                name="to"
-                rows={4}
-                value={recipients}
-                onChange={handleRecipientsChange}
-                placeholder="first@example.com, second@example.com"
-                required
-              />
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Separate multiple recipients with commas, semicolons, or new lines.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!canCheckRecipientHistory}
-                  onClick={handleCheckRecipientHistory}
-                  className="w-full sm:w-auto"
-                >
-                  {checkingRecipients ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Search className="mr-2 h-4 w-4" />
+          <div className="space-y-2">
+            <Label htmlFor="sender">发件人</Label>
+            <Input
+              id="sender"
+              name="sender"
+              type="email"
+              value={sender}
+              onChange={(event) => setSender(event.target.value)}
+              placeholder="sales@laifappe.com"
+              required
+            />
+            {state.errors?.sender && (
+              <p className="text-sm text-destructive">{state.errors.sender[0]}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="to">收件人</Label>
+            <Textarea
+              id="to"
+              name="to"
+              rows={2}
+              value={recipients}
+              onChange={handleRecipientsChange}
+              placeholder="first@example.com, second@example.com"
+              required
+            />
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                多个邮箱可用英文逗号、分号或换行分隔。
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canCheckRecipientHistory}
+                onClick={handleCheckRecipientHistory}
+                className="w-full sm:w-auto"
+              >
+                {checkingRecipients ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="mr-2 h-4 w-4" />
+                )}
+                {checkingRecipients ? '查询中…' : '查询发送记录'}
+              </Button>
+            </div>
+            {recipientHistory?.results && (
+              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-foreground">收件人发送记录</p>
+                  {recipientHistory.summary && (
+                    <p className="text-xs text-muted-foreground">
+                      已发送过 {recipientHistory.summary.sentBefore} 人 · 新收件人 {recipientHistory.summary.newRecipients} 人
+                    </p>
                   )}
-                  {checkingRecipients ? 'Checking' : 'Check history'}
-                </Button>
-              </div>
-              {recipientHistory?.results && (
-                <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-foreground">Recipient send history</p>
-                    {recipientHistory.summary && (
-                      <p className="text-xs text-muted-foreground">
-                        {recipientHistory.summary.sentBefore} sent before, {recipientHistory.summary.newRecipients} new
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    {recipientHistory.results.map((item) => {
-                      const hasHistory = item.sentCount > 0
+                </div>
+                <div className="space-y-2">
+                  {recipientHistory.results.map((item) => {
+                    const hasHistory = item.sentCount > 0
 
-                      return (
-                        <div
-                          key={item.email}
-                          className={`rounded-md border px-3 py-2 text-sm ${
-                            hasHistory ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-green-200 bg-green-50 text-green-950'
-                          }`}
-                        >
-                          <div className="flex items-start gap-2">
-                            {hasHistory ? (
-                              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                            ) : (
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                    return (
+                      <div
+                        key={item.email}
+                        className={`rounded-md border px-3 py-2 text-sm ${
+                          hasHistory
+                            ? 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                            : 'border-green-200 bg-green-50 text-green-950 dark:border-green-800 dark:bg-green-950/50 dark:text-green-200'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2">
+                          {hasHistory ? (
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                          ) : (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="break-all font-medium">{item.email}</p>
+                            <p className="text-xs">
+                              {hasHistory
+                                ? `已发送 ${item.sentCount} 次，最近一次 ${formatDateTime(item.latestSentAt)}${item.latestSource ? ` [${RECIPIENT_HISTORY_SOURCE_LABELS[item.latestSource]}]` : ''}${item.latestSubject ? ` - ${item.latestSubject}` : ''}`
+                                : '暂无发信记录（含主动发信、会话回复与同步发件）。'}
+                            </p>
+                            {item.recentItems.length > 1 && (
+                              <div className="space-y-0.5 pt-1 text-xs opacity-80">
+                                {item.recentItems.slice(1).map((recentItem) => (
+                                  <p key={`${recentItem.source || 'manual'}-${recentItem.id}`} className="truncate">
+                                    {formatDateTime(recentItem.createdAt)}
+                                    {recentItem.source ? ` [${RECIPIENT_HISTORY_SOURCE_LABELS[recentItem.source]}]` : ''} - {recentItem.subject}
+                                  </p>
+                                ))}
+                              </div>
                             )}
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <p className="break-all font-medium">{item.email}</p>
-                              <p className="text-xs">
-                                {hasHistory
-                                  ? `Sent ${item.sentCount} time${item.sentCount > 1 ? 's' : ''}. Latest: ${formatDateTime(item.latestSentAt)}${item.latestSubject ? ` - ${item.latestSubject}` : ''}`
-                                  : 'No admin email history found.'}
-                              </p>
-                              {item.recentItems.length > 1 && (
-                                <div className="space-y-0.5 pt-1 text-xs opacity-80">
-                                  {item.recentItems.slice(1).map((recentItem) => (
-                                    <p key={recentItem.id} className="truncate">
-                                      {formatDateTime(recentItem.createdAt)} - {recentItem.subject}
-                                    </p>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
                           </div>
                         </div>
-                      )
-                    })}
-                  </div>
+                      </div>
+                    )
+                  })}
                 </div>
-              )}
-              {state.errors?.to && (
-                <p className="text-sm text-destructive">{state.errors.to[0]}</p>
-              )}
-            </div>
+              </div>
+            )}
+            {state.errors?.to && (
+              <p className="text-sm text-destructive">{state.errors.to[0]}</p>
+            )}
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="subject">Subject</Label>
-              <Input
-                id="subject"
-                name="subject"
-                value={subject}
-                onChange={(event) => setSubject(event.target.value)}
-                placeholder="SMTP2GO test"
-                required
-              />
-              {state.errors?.subject && (
-                <p className="text-sm text-destructive">{state.errors.subject[0]}</p>
-              )}
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="subject">主题</Label>
+            <Input
+              id="subject"
+              name="subject"
+              value={subject}
+              onChange={(event) => setSubject(event.target.value)}
+              placeholder="填写邮件主题"
+              required
+            />
+            {state.errors?.subject && (
+              <p className="text-sm text-destructive">{state.errors.subject[0]}</p>
+            )}
+          </div>
 
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="attachments">Attachments</Label>
-                  <p className="text-sm text-muted-foreground">
-                    PDF, Word, Excel, or image files. Total size before encoding: up to 25MB.
-                  </p>
-                </div>
-                <Input
-                  ref={fileInputRef}
-                  id="attachments"
-                  type="file"
-                  multiple
-                  accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp"
-                  onChange={handleAttachmentChange}
-                  className="hidden"
-                />
-                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                  <Paperclip className="mr-2 h-4 w-4" />
-                  Add Files
+          <details className="group rounded-lg border bg-muted/20">
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-ring">
+              <FileText className="size-4" aria-hidden="true" />邮件模板
+              <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-3 border-t p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">正式邮件</span>
+                <Button type="button" size="sm" variant={messageMode === 'editorjs' ? 'secondary' : 'outline'} onClick={handleUseDefaultEditorTemplate}>
+                  EditorJS 模板
+                </Button>
+                <Button type="button" size="sm" variant={messageMode === 'html' ? 'secondary' : 'outline'} onClick={handleUseDefaultTemplate}>
+                  HTML 模板
                 </Button>
               </div>
-
-              {attachments.length > 0 && (
-                <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                  {attachments.map((attachment, index) => (
-                    <div
-                      key={`${attachment.name}-${attachment.size}-${attachment.lastModified}-${index}`}
-                      className="flex items-center justify-between gap-3 rounded-md bg-background px-3 py-2 text-sm"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{attachment.name}</p>
-                        <p className="text-xs text-muted-foreground">{formatAttachmentSize(attachment.size)}</p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => removeAttachment(index)}
-                        aria-label={`Remove ${attachment.name}`}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {state.errors?.attachments && (
-                <p className="text-sm text-destructive">{state.errors.attachments[0]}</p>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">询盘回复</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => handleUseReplyTemplate('quotationProgress')}>报价进度</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => handleUseReplyTemplate('facebookInquiry')}>Facebook 含目录</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => handleUseReplyTemplate('facebookInquiryNoCatalogue')}>Facebook 无目录</Button>
+              </div>
+              <p className="text-xs text-muted-foreground">询盘回复将按当前正文模式（{messageMode === 'html' ? 'HTML' : '富文本'}）直接插入。</p>
             </div>
+          </details>
 
-            <div className="space-y-2">
-              <Label>Message</Label>
-              <Tabs value={messageMode} onValueChange={handleMessageModeChange}>
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="editorjs">
-                    <FileText className="mr-2 h-4 w-4" />
-                    EditorJS
-                  </TabsTrigger>
-                  <TabsTrigger value="html">
-                    <Code2 className="mr-2 h-4 w-4" />
-                    HTML
-                  </TabsTrigger>
-                </TabsList>
+          <div className="space-y-2">
+            <Label>正文</Label>
+            <Tabs value={messageMode} onValueChange={handleMessageModeChange}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="editorjs">
+                  <FileText className="mr-2 h-4 w-4" />
+                  富文本
+                </TabsTrigger>
+                <TabsTrigger value="html">
+                  <Code2 className="mr-2 h-4 w-4" />
+                  HTML
+                </TabsTrigger>
+              </TabsList>
 
-                <TabsContent value="editorjs" className="space-y-3">
-                  <div className="email-template-editor">
-                    <ContentEditor
-                      key={editorResetKey}
-                      ref={editorRef}
-                      value={editorContent}
-                      onChange={setEditorContent}
-                      placeholder="Write your email content here..."
-                      imageCaption={false}
+              <TabsContent value="editorjs" className="space-y-3">
+                <div className="email-template-editor" inert={pending}>
+                  <ContentEditor
+                    key={editorResetKey}
+                    ref={editorRef}
+                    value={editorContent}
+                    onChange={setEditorContent}
+                    placeholder="输入邮件正文…"
+                    imageCaption={false}
+                  />
+                </div>
+                <style>{`
+                  .email-template-editor .image-tool__caption {
+                    display: none !important;
+                  }
+
+                  .email-template-editor .image-tool__image-picture {
+                    height: auto;
+                    max-width: 260px !important;
+                  }
+                `}</style>
+                {state.errors?.editorContent && (
+                  <p className="text-sm text-destructive">{state.errors.editorContent[0]}</p>
+                )}
+              </TabsContent>
+
+              <TabsContent value="html" className="space-y-3">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-3">
+                    <Textarea
+                      id="htmlContent"
+                      name="htmlContent"
+                      rows={18}
+                      value={htmlContent}
+                      onChange={(event) => setHtmlContent(event.target.value)}
+                      placeholder={'<table><tr><td><h1>这是一封测试邮件</h1></td></tr></table>'}
+                      aria-label="HTML 邮件源码"
+                      className="font-mono text-xs"
                     />
                   </div>
-                  <style>{`
-                    .email-template-editor .image-tool__caption {
-                      display: none !important;
-                    }
 
-                    .email-template-editor .image-tool__image-picture {
-                      height: auto;
-                      max-width: 260px !important;
-                    }
-                  `}</style>
-                  <p className="text-sm text-muted-foreground">
-                    Use this mode for normal rich-text editing. If you need to paste a full HTML template, switch to HTML.
-                  </p>
-                  {state.errors?.editorContent && (
-                    <p className="text-sm text-destructive">{state.errors.editorContent[0]}</p>
-                  )}
-                </TabsContent>
-
-                <TabsContent value="html" className="space-y-3">
-                  <div className="grid gap-4 xl:grid-cols-2">
-                    <div className="space-y-3">
-                      <Textarea
-                        id="htmlContent"
-                        name="htmlContent"
-                        rows={18}
-                        value={htmlContent}
-                        onChange={(event) => setHtmlContent(event.target.value)}
-                        placeholder={'<table><tr><td><h1>这是一封测试邮件</h1></td></tr></table>'}
-                        className="font-mono text-xs"
-                      />
-                      <p className="text-sm text-muted-foreground">
-                        Paste complete HTML email code here. It will be sent as <code>html_body</code>.
-                      </p>
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="rounded-xl border bg-muted/20 p-3">
-                        <div className="mb-3 flex items-center justify-between border-b pb-3">
-                          <div>
-                            <p className="text-sm font-medium">Live Preview</p>
-                            <p className="text-xs text-muted-foreground">
-                              Rendered from the HTML you paste on the left.
-                            </p>
-                          </div>
-                          <div className="rounded-full border bg-background px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                            Email
-                          </div>
+                  <div className="space-y-3">
+                    <div className="rounded-xl border bg-muted/20 p-3">
+                      <p className="mb-3 border-b pb-2 text-sm font-medium">邮件预览</p>
+                      {htmlContent.trim() ? (
+                        <iframe
+                          title="HTML 邮件预览"
+                          srcDoc={htmlContent}
+                          sandbox=""
+                          className="h-[clamp(16rem,45dvh,28rem)] w-full rounded-lg border bg-white"
+                        />
+                      ) : (
+                        <div className="flex h-[clamp(10rem,32dvh,20rem)] items-center justify-center rounded-lg border border-dashed bg-background/80 px-6 text-center">
+                          <p className="text-sm text-muted-foreground">输入 HTML 后可查看预览</p>
                         </div>
-
-                        {htmlContent.trim() ? (
-                          <iframe
-                            title="HTML email preview"
-                            srcDoc={htmlContent}
-                            sandbox=""
-                            className="h-[420px] w-full rounded-lg border bg-white"
-                          />
-                        ) : (
-                          <div className="flex h-[420px] items-center justify-center rounded-lg border border-dashed bg-background/80 px-6 text-center">
-                            <div className="space-y-2">
-                              <p className="text-sm font-medium">Preview will appear here</p>
-                              <p className="text-xs text-muted-foreground">
-                                Paste HTML email code to inspect layout, spacing, and rendered styles before sending.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </div>
+                </div>
 
-                  {state.errors?.htmlContent && (
-                    <p className="text-sm text-destructive">{state.errors.htmlContent[0]}</p>
-                  )}
-                </TabsContent>
-              </Tabs>
+                {state.errors?.htmlContent && (
+                  <p className="text-sm text-destructive">{state.errors.htmlContent[0]}</p>
+                )}
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="attachments">附件</Label>
+                <p className="text-sm text-muted-foreground">
+                  支持 PDF、Word、Excel 和图片，最多 5 个文件，合计 25 MB。
+                </p>
+              </div>
+              <Input
+                ref={fileInputRef}
+                id="attachments"
+                type="file"
+                multiple
+                accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp"
+                onChange={handleAttachmentChange}
+                className="hidden"
+              />
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                <Paperclip className="mr-2 h-4 w-4" />
+                添加附件
+              </Button>
             </div>
 
-            <Button type="submit" disabled={pending || !smtpConfigured} className="min-w-32">
-              <Send className="mr-2 h-4 w-4" />
-              {pending ? 'Sending...' : 'Send Email'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+            {attachments.length > 0 && (
+              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+                {attachments.map((attachment, index) => (
+                  <div
+                    key={`${attachment.name}-${attachment.size}-${attachment.lastModified}-${index}`}
+                    className="flex items-center justify-between gap-3 rounded-md bg-background px-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{attachment.name}</p>
+                      <p className="text-xs text-muted-foreground">{formatAttachmentSize(attachment.size)}</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => removeAttachment(index)}
+                      aria-label={`移除附件 ${attachment.name}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {state.errors?.attachments && (
+              <p className="text-sm text-destructive">{state.errors.attachments[0]}</p>
+            )}
+          </div>
+
+        </fieldset>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t bg-card px-4 py-3 sm:px-6">
+          <p className={smtpConfigured ? 'text-xs text-muted-foreground' : 'text-xs text-destructive'}>
+            {smtpConfigured ? '收起后，可以在当前页面继续编辑。' : '发信服务尚未配置，请检查 SMTP2GO 连接。'}
+          </p>
+          <Button type="submit" disabled={pending || !smtpConfigured}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+            {pending ? '正在发送…' : '发送邮件'}
+          </Button>
+        </div>
+      </form>
+    </section>
   )
 })
 
@@ -811,12 +712,13 @@ function formatAttachmentSize(bytes: number) {
 
 function formatDateTime(value?: string) {
   if (!value) {
-    return 'unknown time'
+    return '时间未知'
   }
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
     year: 'numeric',
-    month: 'short',
+    month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',

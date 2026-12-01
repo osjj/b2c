@@ -6,6 +6,7 @@ import MailComposer from 'nodemailer/lib/mail-composer'
 import { readMailboxAttachment } from './attachments'
 
 import { MailboxError, safeMailboxError } from './errors'
+import { MAX_REPLY_HTML_BYTES } from './reply-body'
 import type { ProviderFailureDiagnostics } from './provider-diagnostics'
 import {
   classifyProviderResponse, getReplyAttemptStatus, parseReplyForm, prepareReply, readReplyForm, sendMailboxReply,
@@ -141,9 +142,57 @@ test('local MIME archive preserves enterprise sender, original thread headers, v
   assert.equal(prepared.message.threadKey, parent.threadKey)
 })
 
+test('formatted reply send, MIME and idempotency all use the cleaned draft fragment', async () => {
+  const repository = new MemoryRepository()
+  const html = '<p style="color:red"><b>Confirmed.</b> <i>Review</i> <a href="https://example.com/files">files</a></p>' +
+    '<ol><li><u>Quantity</u></li></ol><blockquote>Friday</blockquote>' +
+    '<a href="/relative">relative</a><a href="https://user:pass@example.com">private</a>' +
+    '<a href="mailto:buyer@example.com" title="label">contact</a><img src="cid:original">'
+  const canonical = '<p><strong>Confirmed.</strong> <em>Review</em> <a href="https://example.com/files">files</a></p>' +
+    '<ol><li><u>Quantity</u></li></ol><blockquote>Friday</blockquote>relativeprivate<a href="mailto:buyer@example.com">contact</a>'
+  const reply = input({ html })
+  let calls = 0
+  let transportHtml = ''
+  let transportText = ''
+  const fetcher = successfulFetch(init => {
+    calls++
+    const payload = JSON.parse(String(init.body)) as { html_body: string; text_body: string }
+    transportHtml = payload.html_body
+    transportText = payload.text_body
+  })
+  const sent = await sendMailboxReply(reply, config, { repository, fetch: fetcher })
+  assert.match(transportText, /^Confirmed\.\n\nOn /)
+  assert.ok(transportHtml.includes(canonical))
+  assert.ok(transportHtml.includes('Please confirm.'))
+  assert.doesNotMatch(transportHtml, /color:red|user:pass|cid:original|href="\/relative"|title="label"/)
+  const prepared = repository.prepared.get(reply.requestKey)
+  assert.ok(prepared)
+  const archived = await simpleParser(prepared.rawMime)
+  assert.equal(archived.html, transportHtml)
+  assert.equal(archived.text?.trimEnd(), sent.message.textBody)
+  await sendMailboxReply({ ...reply, html: canonical }, config, { repository, fetch: fetcher })
+  await assert.rejects(sendMailboxReply({ ...reply, html: '<em>Confirmed.</em>' }, config, { repository, fetch: fetcher }), hasCode('REQUEST_KEY_CONFLICT'))
+  assert.equal(calls, 1)
+})
+
+test('legacy text hashes remain stable and HTML without readable content falls back to escaped text', async () => {
+  const plain = await prepareReply(input(), parent, config, now)
+  assert.equal(plain.payloadHash, '93a6dc28ae721a87b21214c2299c221762ba98161ad611a68938fcbb74cf5abb')
+  const empty = await prepareReply(input({ html: '<p><br></p><script>omit</script><img src="cid:image">' }), parent, config, now)
+  assert.equal(empty.payloadHash, plain.payloadHash)
+  assert.equal(empty.htmlBody, plain.htmlBody)
+})
+
 test('form validates attachment count, byte limits, text and recipient payload types', async () => {
   const form = new FormData()
   Object.entries(input()).filter(([key]) => key !== 'attachments').forEach(([key, value]) => form.set(key, String(value)))
+  form.set('html', '<strong>Confirmed.</strong>')
+  assert.equal((await parseReplyForm(form)).html, '<strong>Confirmed.</strong>')
+  form.set('html', '字'.repeat(Math.ceil(MAX_REPLY_HTML_BYTES / 3)))
+  await assert.rejects(parseReplyForm(form), hasCode('REPLY_HTML_TOO_LARGE'))
+  form.set('html', new Blob(['file']))
+  await assert.rejects(parseReplyForm(form), hasCode('INVALID_REPLY'))
+  form.delete('html')
   form.append('attachments', new Blob(['abc'], { type: 'text/plain' }), '../file\r\n.txt')
   const parsed = await parseReplyForm(form)
   assert.equal(parsed.attachments[0].filename, '.._file__.txt')

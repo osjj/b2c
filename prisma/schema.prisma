@@ -16,6 +16,7 @@ model AdminMailboxMessage {
   id          String @id @default(cuid())
   account     String
   direction   AdminMailboxDirection
+  unread      Boolean @default(false)
   messageId   String?
   dedupeKey   String
   threadKey   String
@@ -38,6 +39,7 @@ model AdminMailboxMessage {
   @@unique([account, dedupeKey])
   @@unique([account, messageId])
   @@index([account, threadKey, sentAt])
+  @@index([account, unread, threadKey])
   @@index([account, sentAt])
   @@map("admin_mailbox_messages")
 }

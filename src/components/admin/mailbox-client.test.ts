@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { z } from 'zod'
-import { MailboxRequestError, mailboxAttemptSchema, mailboxFailedAttemptNotice, mailboxReplyDraftSchema, mailboxRequest } from './mailbox-client'
+import { MailboxRequestError, mailboxAttemptSchema, mailboxFailedAttemptNotice, mailboxReadStateSchema, mailboxReplyDraftSchema, mailboxRequest } from './mailbox-client'
+import { mailboxThreadSchema } from '@/lib/mailbox/types'
 
 const providerDiagnostics = {
   httpStatus: 400,
@@ -146,4 +147,23 @@ test('draft serialization keeps failure diagnostics and accepts earlier saved dr
   assert.equal(malformed.requestKey, earlier.requestKey)
   assert.equal(malformed.text, earlier.text)
   assert.equal(malformed.diagnostics, undefined)
+})
+
+test('read state and thread schemas support bulk mark-all-read and follow-up indicators', () => {
+  assert.deepEqual(mailboxReadStateSchema.parse({ unread: false, updatedCount: 5 }), { unread: false, updatedCount: 5 })
+  assert.deepEqual(mailboxReadStateSchema.parse({ unread: true }), { unread: true })
+  const thread = mailboxThreadSchema.parse({
+    threadKey: 'a'.repeat(64),
+    subject: 'RFQ Helmet',
+    preview: 'Need 500 pcs',
+    latestAt: '2026-12-01T00:00:00Z',
+    messageCount: 2,
+    participants: ['buyer@example.com'],
+    unread: true,
+    hasInbound: true,
+    latestDirection: 'INBOUND',
+    hasAttachments: true,
+  })
+  assert.equal(thread.latestDirection, 'INBOUND')
+  assert.equal(thread.hasAttachments, true)
 })

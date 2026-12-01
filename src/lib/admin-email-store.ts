@@ -1,6 +1,7 @@
 import type { OutputData } from '@editorjs/editorjs'
-import type { Prisma } from '@prisma/client'
+import { Prisma } from '@prisma/client'
 
+import { getMailboxConfig } from '@/lib/mailbox/config'
 import { prisma } from '@/lib/prisma'
 
 export type AdminEmailAttachmentItem = {
@@ -31,16 +32,20 @@ export type AdminEmailHistoryItem = {
   createdAt: string
 }
 
+export type AdminEmailRecipientHistorySource = 'manual' | 'reply' | 'synced'
+
 export type AdminEmailRecipientCheckItem = {
   email: string
   sentCount: number
   latestSentAt?: string
   latestSubject?: string
+  latestSource?: AdminEmailRecipientHistorySource
   recentItems: Array<{
     id: string
     subject: string
     sentBy: string
     createdAt: string
+    source?: AdminEmailRecipientHistorySource
   }>
 }
 
@@ -164,7 +169,8 @@ export async function checkAdminEmailRecipients(recipients: string[], recentLimi
     return []
   }
 
-  const [counts, recentRowsByRecipient] = await Promise.all([
+  const account = getMailboxConfig().account
+  const [counts, recentRowsByRecipient, mailboxCounts, mailboxRecentRows] = await Promise.all([
     prisma.adminEmailRecipientLog.groupBy({
       by: ['recipientNormalized'],
       where: {
@@ -195,25 +201,88 @@ export async function checkAdminEmailRecipients(recipients: string[], recentLimi
         })
       )
     ),
+    account
+      ? prisma.$queryRaw<{ email: string; total: bigint }[]>(Prisma.sql`
+          SELECT email, COUNT(DISTINCT id) AS total
+          FROM (
+            SELECT m.id, LOWER(TRIM(COALESCE(recipient->>'address', ''))) AS email
+            FROM "admin_mailbox_messages" m
+            CROSS JOIN LATERAL jsonb_array_elements(m."to" || m."cc") recipient
+            WHERE m."account" = ${account}
+              AND m."direction" = 'OUTBOUND'
+              AND LOWER(TRIM(COALESCE(recipient->>'address', ''))) IN (${Prisma.join(normalizedRecipients)})
+          ) matched
+          GROUP BY email
+        `)
+      : Promise.resolve([]),
+    account
+      ? prisma.$queryRaw<{ email: string; id: string; subject: string; fromAddress: string; sentAt: Date; isReply: boolean }[]>(Prisma.sql`
+          WITH matched AS (
+            SELECT DISTINCT ON (LOWER(TRIM(COALESCE(recipient->>'address', ''))), m.id)
+              LOWER(TRIM(COALESCE(recipient->>'address', ''))) AS email,
+              m.id,
+              m."subject",
+              m."fromAddress",
+              m."sentAt",
+              EXISTS (
+                SELECT 1 FROM "admin_mailbox_send_attempts" a
+                WHERE a."account" = m."account" AND a."status" = 'SENT' AND a."outboundMessageId" = m.id
+              ) AS "isReply"
+            FROM "admin_mailbox_messages" m
+            CROSS JOIN LATERAL jsonb_array_elements(m."to" || m."cc") recipient
+            WHERE m."account" = ${account}
+              AND m."direction" = 'OUTBOUND'
+              AND LOWER(TRIM(COALESCE(recipient->>'address', ''))) IN (${Prisma.join(normalizedRecipients)})
+            ORDER BY LOWER(TRIM(COALESCE(recipient->>'address', ''))), m.id
+          ),
+          ranked AS (
+            SELECT *, ROW_NUMBER() OVER (PARTITION BY email ORDER BY "sentAt" DESC, id DESC) AS rn
+            FROM matched
+          )
+          SELECT email, id, "subject", "fromAddress", "sentAt", "isReply"
+          FROM ranked
+          WHERE rn <= ${recentLimit}
+          ORDER BY email ASC, "sentAt" DESC, id DESC
+        `)
+      : Promise.resolve([]),
   ])
 
   const countMap = new Map(counts.map((item) => [item.recipientNormalized, item._count._all]))
+  const mailboxCountMap = new Map(mailboxCounts.map((item) => [item.email, Number(item.total)]))
+  const mailboxRecentMap = new Map<string, AdminEmailRecipientCheckItem['recentItems']>()
+  for (const row of mailboxRecentRows) {
+    const list = mailboxRecentMap.get(row.email) ?? []
+    list.push({
+      id: row.id,
+      subject: row.subject,
+      sentBy: row.fromAddress,
+      createdAt: row.sentAt.toISOString(),
+      source: row.isReply ? 'reply' : 'synced',
+    })
+    mailboxRecentMap.set(row.email, list)
+  }
 
   return normalizedRecipients.map<AdminEmailRecipientCheckItem>((email, index) => {
-    const recentRows = recentRowsByRecipient[index] ?? []
-    const latestRow = recentRows[0]
+    const manualRecent = (recentRowsByRecipient[index] ?? []).map((row) => ({
+      id: row.message.id,
+      subject: row.message.subject,
+      sentBy: row.message.sentBy,
+      createdAt: row.message.createdAt.toISOString(),
+      source: 'manual' as const,
+    }))
+    const mailboxRecent = mailboxRecentMap.get(email) ?? []
+    const mergedRecent = [...manualRecent, ...mailboxRecent]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+      .slice(0, recentLimit)
+    const latest = mergedRecent[0]
 
     return {
       email,
-      sentCount: countMap.get(email) ?? 0,
-      latestSentAt: latestRow?.createdAt.toISOString(),
-      latestSubject: latestRow?.message.subject,
-      recentItems: recentRows.map((row) => ({
-        id: row.message.id,
-        subject: row.message.subject,
-        sentBy: row.message.sentBy,
-        createdAt: row.message.createdAt.toISOString(),
-      })),
+      sentCount: (countMap.get(email) ?? 0) + (mailboxCountMap.get(email) ?? 0),
+      latestSentAt: latest?.createdAt,
+      latestSubject: latest?.subject,
+      latestSource: latest?.source,
+      recentItems: mergedRecent,
     }
   })
 }
@@ -234,7 +303,7 @@ export async function getAdminEmailAttachmentForDownload(id: string) {
   })
 }
 
-function toAdminEmailHistoryItem(message: Prisma.AdminEmailMessageGetPayload<{
+export function toAdminEmailHistoryItem(message: Prisma.AdminEmailMessageGetPayload<{
   include: {
     recipients: true
     attachments: true

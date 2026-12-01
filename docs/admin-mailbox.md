@@ -4,10 +4,11 @@ Incoming mail continues to follow the existing Cloudflare forwarding rule to QQ.
 
 ## 后台使用
 
-1. 打开后台 **Email → 收件与会话回复**，点击「同步邮件」。历史较多时点「继续同步下一批」，也可通过下面的命令连续处理。
+1. 打开后台 **Email → 邮件会话**，点击「同步邮件」。历史较多时点「继续同步下一批」，也可通过下面的命令连续处理。
 2. 搜索主题或联系人，打开已有会话，点击对应邮件的「回复此邮件」或「回复全部」。核对收件人和抄送，输入本次回复；可以勾选引用原文并添加新附件。
 3. 发件地址使用 `sales@laifappe.com`，回复会携带原邮件的会话标识。发送结果不明确时，先点「查询发送状态」并核对 SMTP2GO 记录；界面会阻止直接重复发送。
-4. 「写新邮件与发送记录」保留原有写信功能。后台发送的回复保存到后台会话，不会自动出现在 QQ 的「已发送」。新来信会在下一次同步后出现。
+4. 点击「写邮件」可主动联系客户。「发送记录」按发件时间从新到旧汇总主动发信、会话回复和同步发件。搜索框支持输入完整客户邮箱或其中一部分，也可匹配抄送地址。点击主动发信可查看详情并用作模板，点击另外两类记录可在原会话中查看对应邮件。
+5. 侧栏的 **Quote Emails** 继续单独展示网站询价。后台回复保存到原会话，新来信和 QQ 中的发件在同步后可见。
 
 首次默认同步最近 90 天；选择更早日期可以补充更早历史。源码和本机环境配置完成后，还需把相同版本、迁移及受保护的环境配置部署到实际运行后台的服务器，线上页面才会出现此功能。
 
@@ -54,14 +55,16 @@ To keep new mail up to date, configure your deployment host's scheduler to run `
 - A durable import counter survives partial batches. New message storage and this counter commit together; backend reply records are excluded from the discovery set. If a batch has too little time left for discovery, a later batch resumes the decision. A probe that cannot finish within a fresh batch falls back to resumable history scanning.
 - Original MIME (maximum 25 MiB per message), attachment bytes and headers are stored in PostgreSQL private mailbox tables. No received attachments go to public R2. Include these tables in normal database backups and capacity planning. Lists fetch only metadata; attachments require ADMIN authorization and download with `nosniff`.
 - Stored attachment metadata includes inline MIME parts, such as signature images, as well as ordinary files. QQ may display only the ordinary files in its attachment count.
-- Conversations use Message-ID, In-Reply-To and References, not subject-only grouping. Legacy admin send records lacking RFC IDs remain in their separate history.
-- Detail views offer plain text and 「原邮件样式」. The rich view reads the stored original MIME on demand, preserving supported HTML styles and embedded images. External images are blocked until the administrator explicitly allows them for that preview. Very long threads report truncation.
+- Conversations use Message-ID, In-Reply-To and References. The sent history also displays standalone admin messages without RFC IDs and preserves their individual details.
+- The Unread view counts conversations with at least one unread incoming message. The count covers the whole mailbox. All administrators share this state. Opening a conversation marks its loaded snapshot read. The reader also lets administrators mark it unread again. These actions affect only the admin mailbox.
+- Apply the `20261201010000_add_mailbox_unread` migration before deploying the updated mailbox code. Messages already stored at migration time start read. Incoming messages imported afterwards start unread, including historical backfill.
+- Expanding a message loads its original presentation from the stored MIME, including supported HTML styles and embedded images. Messages without HTML display their available body directly. If the presentation fails to load, the reader offers a retry and shows any stored body text. External images require approval for the current preview. Very long threads report truncation.
 
 ## Reply behavior
 
 - Reply uses the original Reply-To, otherwise From. Reply-all also includes external To/Cc and removes own aliases, QQ login, duplicates and SRS forwarding identities. Review the editable recipients before sending.
 - The server chooses the approved enterprise sender, loads the original parent and uses SMTP2GO's standard `/email/send` endpoint with the original subject chain and custom `Message-ID`, `In-Reply-To`, and `References` headers. A missing original Message-ID cannot be fabricated. The private local MIME archive preserves reply text and attachments; it is not a byte-for-byte copy of the provider's transport MIME.
-- Replies include both HTML and plain-text versions. New text is escaped and placed above a bordered original quotation. Original HTML is sanitized and stylesheet rules are inlined, preserving supported tables, fonts, colors, backgrounds, spacing and images. Quote dates use readable English with an explicit UTC+08:00 offset. Mail with no HTML falls back to escaped text with bounded nested quote blocks; the plain-text alternative retains standard `>` prefixes.
+- Reply and Reply All open the rich-text editor in a dialog. Closing the dialog retains the draft. Formatting includes emphasis, lists, links and quotations. The outgoing HTML and the private MIME archive use the same server-cleaned rich body. Text-only drafts continue to use escaped text. The optional original quote preserves supported styles and embedded images. Both alternatives retain the original attribution with an explicit UTC+08:00 offset.
 - Referenced embedded PNG/JPEG/GIF/WebP images are copied from the original private MIME into the reply as inline images. Original ordinary attachments are not automatically forwarded. External image URLs remain in the outbound HTML; the server never downloads them, and the recipient's email client controls whether they appear. Preview images use the same embedded bytes, while external images require 「显示外部图片」.
 - Before sending, expand 「预览发送后的邮件排版」 to inspect the generated HTML. The sandbox preview cannot run scripts, submit forms or follow links. Unsupported active elements, SVG, external stylesheets, CSS background-image URLs and client-specific VML are removed; email clients can still render fonts/spacing differently. This is supported original styling, not a guarantee of identical pixels in every client. Already delivered mail is unchanged.
 - New attachments are private and limited to five files, 25 MiB combined before encoding and 25 MiB for the complete encoded MIME including body versions and quoted images; approximately 18 MiB of files is a practical ceiling. Original HTML is limited to 1 MiB before/after style expansion; quoted images to 100 unique images/18 MiB, and expanded preview to 32 MiB. Oversized content returns a clear error; cancel quotation to send only the new reply. Missing or unsupported inline images are reported in the rich preview.

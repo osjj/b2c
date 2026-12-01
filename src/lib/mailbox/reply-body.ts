@@ -1,5 +1,20 @@
 import type { MailboxMessage } from './types'
 
+export const MAX_REPLY_HTML_BYTES = 512 * 1024
+
+export function normalizeReplyLink(value: string): string | null {
+  const href = value.trim()
+  if (!/^(?:https?:\/\/|mailto:)/i.test(href) || /[\s\\\u0000-\u001f\u007f]/u.test(href)) return null
+  try {
+    const url = new URL(href)
+    if (url.username || url.password) return null
+    if (url.protocol === 'mailto:') return !url.host && url.pathname && !/%(?:0a|0d)/i.test(href) ? url.href : null
+    return url.hostname ? url.href : null
+  } catch {
+    return null
+  }
+}
+
 const MAX_QUOTED_CHARACTERS = 200000
 const MAX_HISTORY_QUOTE_DEPTH = 4
 const TRUNCATED_QUOTE_NOTICE = '[Earlier quoted content omitted due to size.]'
@@ -72,15 +87,15 @@ function quotedHtml(text: string): string {
   return output.join('')
 }
 
-/** quotedHtml must come from the server's original-MIME sanitizer, never a submitted draft. */
+/** html is the cleaned draft fragment. quotedHtml comes only from the original MIME. */
 export function buildReplyBodies(
-  input: { text: string; includeQuote: boolean },
+  input: { text: string; html?: string; includeQuote: boolean },
   parent: Pick<MailboxMessage, 'from' | 'sentAt' | 'textBody'>,
   options: { quotedHtml?: string | null } = {},
 ): { textBody: string; htmlBody: string } {
   const reply = normalizeLines(input.text)
   let textBody = reply
-  let html = `<div style="${TEXT_STYLE}">${htmlText(reply)}</div>`
+  let html = input.html || `<div style="${TEXT_STYLE}">${htmlText(reply)}</div>`
   if (input.includeQuote) {
     const original = normalizeLines(parent.textBody.slice(0, MAX_QUOTED_CHARACTERS))
     const quoted = parent.textBody.length > MAX_QUOTED_CHARACTERS ? `${original}\n${TRUNCATED_QUOTE_NOTICE}` : original

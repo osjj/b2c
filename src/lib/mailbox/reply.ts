@@ -2,13 +2,14 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import MailComposer from 'nodemailer/lib/mail-composer'
 import { simpleParser } from 'mailparser'
+import sanitizeHtml from 'sanitize-html'
 import { z } from 'zod'
 
 import { MAX_RAW_MIME_BYTES } from './config'
 import { MailboxError } from './errors'
 import { buildProviderReplyHeaders } from './provider-headers'
 import { extractProviderFailureDiagnostics, providerDiagnosticCode, providerFailureReason, readProviderFailureDiagnostics, safeProviderDiagnosticCode, type ProviderDiagnosticCode, type ProviderFailureDiagnostics } from './provider-diagnostics'
-import { buildReplyBodies } from './reply-body'
+import { buildReplyBodies, MAX_REPLY_HTML_BYTES, normalizeReplyLink } from './reply-body'
 import { readRichMailboxContent, type MailboxInlineImage } from './rich-content'
 import { safeAttachmentFilename } from './mime'
 import { buildReplyReferences, parseReplyRecipients, replySubject } from './threading'
@@ -22,7 +23,7 @@ const replyFormSchema = z.object({
   parentId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/),
   requestKey: z.uuid(), mode: z.enum(['reply', 'replyAll']),
   to: z.string().min(1).max(16000), cc: z.string().max(16000),
-  text: z.string().trim().min(1).max(100000), includeQuote: z.enum(['true', 'false']),
+  text: z.string().trim().min(1).max(100000), html: z.string().optional(), includeQuote: z.enum(['true', 'false']),
 })
 
 type ReplyAttachment = { filename: string; contentType: string; buffer: Buffer }
@@ -48,6 +49,40 @@ export interface ReplyRepository {
 export type ReplyConfig = { account: string | null; defaultSender: string; aliases: string[]; ownAddresses: string[]; apiKey: string | undefined }
 export type ReplyDependencies = { repository: ReplyRepository; fetch?: typeof fetch; now?: () => Date }
 export type ProviderOutcome = { state: 'accepted' | 'rejected' | 'unknown'; requestId?: string; errorCode?: ProviderDiagnosticCode; diagnostics?: ProviderFailureDiagnostics }
+
+function checkReplyHtmlSize(html?: string) {
+  if (html && Buffer.byteLength(html, 'utf8') > MAX_REPLY_HTML_BYTES) {
+    throw new MailboxError('REPLY_HTML_TOO_LARGE', '富文本回复超过 512 KiB，请缩短正文或减少格式。', 413)
+  }
+}
+
+function sanitizeReplyHtml(html?: string): string | undefined {
+  if (!html) return undefined
+  checkReplyHtmlSize(html)
+  let containsText = false
+  const clean = sanitizeHtml(html, {
+    allowedTags: ['strong', 'em', 'u', 'p', 'div', 'br', 'ol', 'ul', 'li', 'blockquote', 'a'],
+    allowedAttributes: { a: ['href'] },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowProtocolRelative: false,
+    nonTextTags: ['script', 'style', 'textarea', 'option', 'template', 'iframe', 'object', 'svg', 'math'],
+    transformTags: {
+      b: 'strong', i: 'em',
+      a: (_, attributes) => {
+        const href = normalizeReplyLink(attributes.href || '')
+        const attribs: Record<string, string> = href ? { href } : {}
+        return { tagName: 'a', attribs }
+      },
+    },
+    exclusiveFilter: frame => frame.tag === 'a' && !frame.attribs.href ? 'excludeTag' : false,
+    textFilter(text) {
+      if (text.trim()) containsText = true
+      return text
+    },
+  })
+  checkReplyHtmlSize(clean)
+  return containsText ? clean : undefined
+}
 
 export async function readReplyForm(request: Request): Promise<FormData> {
   const contentType = request.headers.get('content-type') || ''
@@ -87,9 +122,10 @@ export async function readReplyForm(request: Request): Promise<FormData> {
 export async function parseReplyForm(form: FormData): Promise<ReplyInput> {
   const parsed = replyFormSchema.safeParse({
     parentId: form.get('parentId'), requestKey: form.get('requestKey'), mode: form.get('mode'),
-    to: form.get('to'), cc: form.get('cc') ?? '', text: form.get('text'), includeQuote: form.get('includeQuote'),
+    to: form.get('to'), cc: form.get('cc') ?? '', text: form.get('text'), html: form.get('html') ?? undefined, includeQuote: form.get('includeQuote'),
   })
   if (!parsed.success) throw new MailboxError('INVALID_REPLY', 'Check the reply, recipients and request identifier. A reply may contain up to 100,000 characters.')
+  checkReplyHtmlSize(parsed.data.html)
   const values = form.getAll('attachments')
   if (values.some(value => typeof value === 'string') || values.length > 5) {
     throw new MailboxError('INVALID_ATTACHMENTS', 'Attach up to five files.')
@@ -114,9 +150,10 @@ export async function prepareReply(input: ReplyInput, parent: ReplyParent, confi
   const headers = buildReplyReferences(parent)
   const messageId = `<${randomUUID()}@${config.defaultSender.split('@')[1]}>`
   const subject = replySubject(parent.subject)
+  const html = sanitizeReplyHtml(input.html)
   const richContent = input.includeQuote ? await readRichMailboxContent(parent.rawMime || null) : null
   const inlineImages = richContent?.inlineImages || []
-  const { textBody, htmlBody } = buildReplyBodies(input, parent, { quotedHtml: richContent?.html })
+  const { textBody, htmlBody } = buildReplyBodies({ ...input, html }, parent, { quotedHtml: richContent?.html })
   const message: MailboxMessage = {
     id: randomUUID(), threadKey: parent.threadKey, direction: 'OUTBOUND', messageId,
     from: { address: config.defaultSender }, replyTo: [], ...recipients, subject, textBody,
@@ -146,7 +183,8 @@ export async function prepareReply(input: ReplyInput, parent: ReplyParent, confi
   }
   const payloadHash = createHash('sha256').update(JSON.stringify({
     account: config.account, parentId: input.parentId, mode: input.mode,
-    sender: config.defaultSender, ...recipients, text: input.text, includeQuote: input.includeQuote,
+    // JSON.stringify omits undefined, keeping the historical plain-text payload hash byte-for-byte.
+    sender: config.defaultSender, ...recipients, text: input.text, html, includeQuote: input.includeQuote,
     attachments: input.attachments.map(attachment => ({
       filename: attachment.filename, contentType: attachment.contentType,
       hash: createHash('sha256').update(attachment.buffer).digest('hex'),

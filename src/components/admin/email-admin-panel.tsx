@@ -1,67 +1,130 @@
 'use client'
 
-import { useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { EmailHistoryTable } from '@/components/admin/email-history-table'
-import { EmailSendForm, type EmailSendFormRef } from '@/components/admin/email-send-form'
-import { Pagination } from '@/components/admin/pagination'
+import { SquarePen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { EmailSendForm, type EmailSendFormRef } from './email-send-form'
+import { MailboxPanel, type MailView } from './mailbox-panel'
 import type { AdminEmailHistoryItem } from '@/lib/admin-email-store'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { MailboxPanel } from '@/components/admin/mailbox-panel'
 
 interface EmailAdminPanelProps {
   defaultSender: string
   smtpConfigured: boolean
-  historyItems: AdminEmailHistoryItem[]
-  pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
 }
 
 export function EmailAdminPanel({
-  defaultSender,
-  smtpConfigured,
-  historyItems,
-  pagination,
+  defaultSender, smtpConfigured,
 }: EmailAdminPanelProps) {
-  const formRef = useRef<EmailSendFormRef>(null)
   const searchParams = useSearchParams()
-  const activeTab = searchParams.get('view') === 'compose' || (searchParams.has('page') && !searchParams.has('view')) ? 'compose' : 'mailbox'
-  const handleUseAsTemplate = (item: AdminEmailHistoryItem) => {
-    formRef.current?.useTemplate(item)
+  const view = searchParams.get('view')
+  const composeOpen = view === 'compose'
+  // Old pagination links used only ?page=N. They should still open the history.
+  const defaultView = searchParams.has('page') ? 'history' : 'mailbox'
+  const workspaceView = composeOpen ? searchParams.get('from') : view
+  const currentView = workspaceView || defaultView
+  const mailView: MailView = currentView === 'history' || currentView === 'unread' ? currentView : 'mailbox'
+  const [composerMounted, setComposerMounted] = useState(composeOpen)
+  const [hasDraft, setHasDraft] = useState(false)
+  const [replaceDraftItem, setReplaceDraftItem] = useState<AdminEmailHistoryItem | null>(null)
+  const formRef = useRef<EmailSendFormRef | null>(null)
+  const composeButton = useRef<HTMLButtonElement>(null)
+  const pendingTemplate = useRef<AdminEmailHistoryItem | null>(null)
+
+  const connectComposer = useCallback((form: EmailSendFormRef | null) => {
+    formRef.current = form
+    if (form && pendingTemplate.current) {
+      const template = pendingTemplate.current
+      pendingTemplate.current = null
+      form.useTemplate(template)
+    }
+  }, [])
+
+  function changeView(next: MailView | 'compose') {
+    const params = new URLSearchParams(searchParams)
+    params.set('view', next)
+    if (next === 'compose') params.set('from', mailView)
+    else {
+      params.delete('from')
+      if (next !== 'history') {
+        params.delete('thread')
+        params.delete('message')
+      }
+    }
+    window.history.replaceState(null, '', `?${params.toString()}`)
+  }
+
+  function applyTemplateAndOpen(item: AdminEmailHistoryItem) {
+    if (formRef.current) formRef.current.useTemplate(item)
+    else pendingTemplate.current = item
+    setComposerMounted(true)
+    changeView('compose')
+    requestAnimationFrame(() => document.getElementById('to')?.focus())
+  }
+
+  function openComposer(item?: AdminEmailHistoryItem) {
+    if (item) {
+      if (formRef.current?.hasDraft()) {
+        setReplaceDraftItem(item)
+        return true
+      }
+      applyTemplateAndOpen(item)
+      return true
+    }
+    setComposerMounted(true)
+    changeView('compose')
+    requestAnimationFrame(() => document.getElementById('to')?.focus())
+    return true
+  }
+
+  function closeComposer() {
+    setComposerMounted(true)
+    setHasDraft(Boolean(formRef.current?.hasDraft()))
+    changeView(mailView)
+    requestAnimationFrame(() => composeButton.current?.focus())
   }
 
   return (
-    <Tabs value={activeTab} onValueChange={(value) => {
-      const params = new URLSearchParams(searchParams)
-      params.set('view', value)
-      window.history.replaceState(null, '', `?${params.toString()}`)
-    }} className="min-w-0 gap-5">
-      <TabsList aria-label="邮件管理视图">
-        <TabsTrigger value="mailbox">收件与会话回复</TabsTrigger>
-        <TabsTrigger value="compose">写新邮件与发送记录</TabsTrigger>
-      </TabsList>
-      <TabsContent value="mailbox" forceMount className="min-w-0 data-[state=inactive]:hidden">
-        <MailboxPanel />
-      </TabsContent>
-      <TabsContent value="compose" forceMount className="min-w-0 space-y-6 data-[state=inactive]:hidden">
-      <EmailSendForm
-        ref={formRef}
-        defaultSender={defaultSender}
-        smtpConfigured={smtpConfigured}
-      />
-      <EmailHistoryTable
-        items={historyItems}
-        page={pagination.page}
-        pageSize={pagination.limit}
-        total={pagination.total}
-        onUseAsTemplate={handleUseAsTemplate}
-      />
-      <Pagination {...pagination} />
-      </TabsContent>
-    </Tabs>
+    <div className="-mx-3 min-w-0 sm:mx-0">
+      <div hidden={composeOpen}>
+        <MailboxPanel
+          defaultSender={defaultSender}
+          headerActions={
+            <Button ref={composeButton} type="button" onClick={() => openComposer()}>
+              <SquarePen aria-hidden="true" />{hasDraft ? '继续写信' : '写邮件'}
+            </Button>
+          }
+          view={mailView}
+          visible={!composeOpen}
+          onViewChange={changeView}
+          onUseAsTemplate={openComposer}
+        />
+      </div>
+      {(composerMounted || composeOpen) && (
+        <div hidden={!composeOpen}>
+          <EmailSendForm ref={connectComposer} defaultSender={defaultSender}
+            smtpConfigured={smtpConfigured} onClose={closeComposer} />
+        </div>
+      )}
+      <Dialog open={Boolean(replaceDraftItem)} onOpenChange={(open) => { if (!open) setReplaceDraftItem(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>替换当前写信草稿？</DialogTitle>
+            <DialogDescription>
+              使用此历史邮件作为模板会覆盖「写邮件」中的现有草稿内容，当前草稿中的附件也会一并移除。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setReplaceDraftItem(null)}>保留当前草稿</Button>
+            <Button type="button" onClick={() => {
+              const target = replaceDraftItem
+              setReplaceDraftItem(null)
+              if (target) applyTemplateAndOpen(target)
+            }}>确认替换</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   )
 }

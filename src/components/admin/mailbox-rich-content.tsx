@@ -62,6 +62,16 @@ export function mailboxRichDocument(html: string, showRemoteImages = false) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${imageSources}; base-uri 'none'; form-action 'none'"><style>html{color-scheme:light}body{margin:16px;background:#fff;color:#1f2937;font-family:Arial,Helvetica,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style></head><body>${previewHtml}</body></html>`
 }
 
+/** Estimate a sensible sandboxed iframe height so short replies do not leave huge empty space. */
+export function estimateRichFrameHeightClass(html: string): 'h-[14rem]' | 'h-[22rem]' | 'h-[32rem]' {
+  const hasMediaOrTable = /<(?:img|table|blockquote)\b/i.test(html)
+  const blockBreaks = (html.match(/<(?:br|p|div|li|tr|h[1-6])\b/gi) || []).length
+  const plainLength = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length
+  if (!hasMediaOrTable && plainLength <= 260 && blockBreaks <= 6) return 'h-[14rem]'
+  if (plainLength <= 900 && blockBreaks <= 18 && (html.match(/<(?:img|table)\b/gi) || []).length <= 1) return 'h-[22rem]'
+  return 'h-[32rem]'
+}
+
 export function MailboxRichFrame({ html, hasRemoteImages, omittedImages = 0, title }: {
   html: string
   hasRemoteImages: boolean
@@ -69,14 +79,21 @@ export function MailboxRichFrame({ html, hasRemoteImages, omittedImages = 0, tit
   title: string
 }) {
   const [showRemoteImages, setShowRemoteImages] = useState(false)
+  const [tall, setTall] = useState(false)
   const document = useMemo(() => mailboxRichDocument(html, showRemoteImages), [html, showRemoteImages])
+  const baseHeight = useMemo(() => estimateRichFrameHeightClass(html), [html])
   return <div className="mt-3 space-y-2">
     {hasRemoteImages && <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
       <p>{showRemoteImages ? '已允许显示本封邮件的外部图片。' : '外部图片默认隐藏；显示后会连接发件方的图片服务器。'}</p>
       <Button type="button" variant="outline" size="sm" onClick={() => setShowRemoteImages(value => !value)}>{showRemoteImages ? '隐藏外部图片' : '显示外部图片'}</Button>
     </div>}
     {omittedImages > 0 && <p className="text-xs text-muted-foreground">有 {omittedImages} 张图片无法显示，其他正文和样式仍会保留。</p>}
-    <iframe title={title} sandbox="" referrerPolicy="no-referrer" srcDoc={document} className="h-[32rem] w-full rounded border bg-white" />
+    <iframe title={title} sandbox="" referrerPolicy="no-referrer" srcDoc={document} className={`${tall ? 'h-[46rem]' : baseHeight} w-full rounded border bg-white`} />
+    {baseHeight === 'h-[32rem]' && <div className="flex justify-end">
+      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => setTall(value => !value)}>
+        {tall ? '收起预览高度' : '展开更大视图'}
+      </Button>
+    </div>}
   </div>
 }
 
