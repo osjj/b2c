@@ -1,3 +1,4 @@
+import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -14,7 +15,7 @@ const HUB_TITLE =
 const HUB_DESCRIPTION =
   'Free PPE procurement tools: quantity and budget planning, bulk footwear size allocation, boot size conversion, glove and footwear marking decoders, hard hat guidance, and AI quote generation. No signup.'
 
-export const generateMetadata = createPageMetadata('/tools', {
+export const generateMetadata = createPageMetadata('/tools', locale => localizeToolMetadata(locale, {
   title: HUB_TITLE,
   description: HUB_DESCRIPTION,
   keywords: [
@@ -44,7 +45,7 @@ export const generateMetadata = createPageMetadata('/tools', {
     description: HUB_DESCRIPTION,
     images: ['/og-image-main.webp'],
   },
-})
+}))
 
 interface ToolEntry {
   href: string
@@ -110,6 +111,7 @@ const TASK_DETAILS: Record<string, { input: string; output: string; action: stri
 export default async function ToolsIndexPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const { labels, text } = getToolCopy(locale)
 
   const siteUrl = getStorefrontBaseUrl(locale)
 
@@ -154,70 +156,70 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, collectionJsonLd)) }} />
       <div className={styles.workbench}>
         <div className={styles.shell}>
-          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-            <Link href="/">Home</Link><ChevronRight size={12} aria-hidden="true" /><span aria-current="page">Tools</span>
+          <nav aria-label={labels.breadcrumb} className={styles.breadcrumb}>
+            <Link href="/">{labels.home}</Link><ChevronRight size={12} aria-hidden="true" /><span aria-current="page">{labels.tools}</span>
           </nav>
           <header className={styles.intro} data-tool-hero>
             <div>
-              <p className={styles.kicker}><span aria-hidden="true" />Procurement workbench</p>
-              <h1>Know what<br /> to <span>order.</span></h1>
-              <p className={styles.introCopy}>Work out quantities. Check the specification. Get the fit right.<br className={styles.desktopBreak} /> Practical PPE tools for the decisions before an order.</p>
-              <Link href="/tools#tool-directory-title" className={styles.explore}>Find your tool<ArrowRight size={17} aria-hidden="true" /></Link>
+              <p className={styles.kicker}><span aria-hidden="true" />{labels.procurementWorkbench}</p>
+              <h1>{labels.knowWhat}<br /> {labels.toOrder}<span>{labels.knowOrder}</span></h1>
+              <p className={styles.introCopy}>{labels.workOutQuantitiesCheckTheSpecificationGetThe}<br className={styles.desktopBreak} /> {labels.practicalPpeToolsForTheDecisionsBeforeAn}</p>
+              <Link href="/tools#tool-directory-title" className={styles.explore}>{labels.findYourTool}<ArrowRight size={17} aria-hidden="true" /></Link>
             </div>
             <div className={styles.introNote}>
               <div className={styles.deskGraphic} aria-hidden="true">
-                <div className={styles.graphicSheet}><span>ORDER / PLANNING</span><div className={styles.graphicBars}><i /><i /><i /><i /><i /></div><div className={styles.graphicRule} /><div className={styles.graphicRule} /></div>
+                <div className={styles.graphicSheet}><span>{labels.orderPlanning}</span><div className={styles.graphicBars}><i /><i /><i /><i /><i /></div><div className={styles.graphicRule} /><div className={styles.graphicRule} /></div>
                 <span className={styles.graphicCheck}><Check size={24} /></span>
                 <span className={styles.graphicRuler}><Ruler size={28} /></span>
                 <span className={styles.graphicScan}><ScanLine size={24} /></span>
               </div>
-              <span className={styles.smallLabel}>Built for the buying desk</span>
-              <p>From workforce numbers<br />to a clearer supplier brief.</p>
-              <span className={styles.access}>Free to use <span aria-hidden="true">/</span> No signup</span>
+              <span className={styles.smallLabel}>{labels.builtForTheBuyingDesk}</span>
+              <p>{labels.fromWorkforceNumbers}<br />{labels.toAClearerSupplierBrief}</p>
+              <span className={styles.access}>{labels.freeToUse} <span aria-hidden="true">/</span> {labels.noSignup}</span>
             </div>
           </header>
 
           <section aria-labelledby="tool-directory-title" className={styles.directory}>
             <div className={styles.sectionLine}>
-              <h2 id="tool-directory-title">Choose your task</h2>
-              <span className={styles.smallLabel}>01—{toolCount} <span aria-hidden="true">/</span> Tools</span>
+              <h2 id="tool-directory-title">{labels.chooseYourTask}</h2>
+              <span className={styles.smallLabel}>01—{text(toolCount)} <span aria-hidden="true">/</span> {labels.tools}</span>
             </div>
             <div className={styles.toolGrid}>
               {taskOrder.map((tool, index) => {
                 const Icon = icons[index]
                 return (
                 <Link key={tool.href} href={tool.href} data-tool-entry={index + 1} className={[styles.tool, index === 0 ? styles.featured : ''].join(' ')}>
-                  <div className={styles.toolMeta}><span className={styles.number}>{String(index + 1).padStart(2, '0')}</span><span>{disciplines[index]}</span><ArrowRight size={19} aria-hidden="true" /></div>
+                  <div className={styles.toolMeta}><span className={styles.number}>{text(String(index + 1).padStart(2, '0'))}</span><span>{text(disciplines[index])}</span><ArrowRight size={19} aria-hidden="true" /></div>
                   <span className={styles.toolIcon}><Icon size={24} strokeWidth={1.7} aria-hidden="true" /></span>
-                  <h3>{displayTitles[index]}</h3>
+                  <h3>{text(displayTitles[index])}</h3>
                   <dl className={styles.toolDetails}>
-                    <div><dt>Bring</dt><dd>{TASK_DETAILS[tool.href].input}</dd></div>
-                    <div><dt>Get</dt><dd>{TASK_DETAILS[tool.href].output}</dd></div>
+                    <div><dt>{labels.bring}</dt><dd>{text(TASK_DETAILS[tool.href].input)}</dd></div>
+                    <div><dt>{labels.get}</dt><dd>{text(TASK_DETAILS[tool.href].output)}</dd></div>
                   </dl>
                   {index === 0 && <svg className={styles.planDrawing} viewBox="0 0 144 90" fill="none" aria-hidden="true"><path d="M5 80H140M5 10V80" stroke="currentColor" strokeWidth="1" /><path d="M22 79V51H39V79M56 79V30H73V79M90 79V9H107V79" stroke="currentColor" strokeWidth="1.5" /><path d="M31 43L64 21L100 1" stroke="currentColor" strokeDasharray="3 4" /><path d="M118 79V48H134V79" fill="currentColor" /></svg>}
-                  <span className={styles.toolAction}>{TASK_DETAILS[tool.href].action}<ArrowRight size={16} aria-hidden="true" /></span>
+                  <span className={styles.toolAction}>{text(TASK_DETAILS[tool.href].action)}<ArrowRight size={16} aria-hidden="true" /></span>
                 </Link>
               )})}
             </div>
-            <p className={styles.directoryNote}>A planning starting point. Confirm fit, site requirements and product evidence before purchasing.</p>
+            <p className={styles.directoryNote}>{labels.aPlanningStartingPointConfirmFitSiteRequirements}</p>
           </section>
 
           <section className={styles.guides} aria-labelledby="buying-guides-title" data-tool-reading>
             <div className={styles.guideIntro}>
-              <span className={styles.smallLabel}>Field notes <span aria-hidden="true">/</span> Buying guides</span>
-              <h2 id="buying-guides-title">The detail behind<br className={styles.desktopBreak} /> the decision.</h2>
-              <p>Practical reading for specifications, fit and the questions to put to a supplier.</p>
-              <span className={styles.guideCount}>{String(TOOLS_HUB_RELATED_GUIDES.length).padStart(2, '0')} <span>guides for your next order</span></span>
+              <span className={styles.smallLabel}>{labels.fieldNotes} <span aria-hidden="true">/</span> {labels.buyingGuides}</span>
+              <h2 id="buying-guides-title">{labels.theDetailBehind}<br className={styles.desktopBreak} /> {labels.theDecision}</h2>
+              <p>{labels.practicalReadingForSpecificationsFitAndTheQuestions}</p>
+              <span className={styles.guideCount}>{text(String(TOOLS_HUB_RELATED_GUIDES.length).padStart(2, '0'))} <span>{labels.guidesForYourNextOrder}</span></span>
             </div>
             <div className={styles.guideList}>
               {TOOLS_HUB_RELATED_GUIDES.map((guide, index) => (
                 <Link href={guide.href} key={guide.href} className={styles.guide}>
-                  <span className={styles.guideNumber}>{String(index + 1).padStart(2, '0')}</span>
-                  <div><span className={styles.guideEyebrow}>{guide.eyebrow}</span><h3>{guide.title}</h3><p>{guide.description}</p></div>
+                  <span className={styles.guideNumber}>{text(String(index + 1).padStart(2, '0'))}</span>
+                  <div><span className={styles.guideEyebrow}>{text(guide.eyebrow)}</span><h3>{text(guide.title)}</h3><p>{text(guide.description)}</p></div>
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               ))}
@@ -225,10 +227,10 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
           </section>
 
           <aside className={styles.request} aria-labelledby="tool-request-title" data-tool-reading>
-            <div><span className={styles.smallLabel}>Help shape the workbench</span><h2 id="tool-request-title">What would make your next order easier?</h2><p>Tell us which purchasing task could use a better tool.</p></div>
-            <Link href="/contact?topic=tools">Suggest a tool<ArrowRight size={18} aria-hidden="true" /></Link>
+            <div><span className={styles.smallLabel}>{labels.helpShapeTheWorkbench}</span><h2 id="tool-request-title">{labels.whatWouldMakeYourNextOrderEasier}</h2><p>{labels.tellUsWhichPurchasingTaskCouldUseA}</p></div>
+            <Link href="/contact?topic=tools">{labels.suggestATool}<ArrowRight size={18} aria-hidden="true" /></Link>
           </aside>
-          <div className={styles.colophon} aria-hidden="true"><span>LAIFAPPE / PROCUREMENT RESOURCES</span><span>END OF DIRECTORY — {toolCount} TOOLS</span></div>
+          <div className={styles.colophon} aria-hidden="true"><span>{labels.laifappeProcurementResources}</span><span>{labels.endOfDirectory} {text(toolCount)} {labels.toolUpper}</span></div>
         </div>
       </div>
     </>

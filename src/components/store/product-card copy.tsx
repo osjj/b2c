@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { ProductImage, Category } from '@prisma/client'
-import { formatPrice } from '@/lib/utils'
+import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { AddToCartButton } from './add-to-cart-button'
 import { AddToQuoteButton } from './add-to-quote-button'
 import { ShieldCheck, Zap } from 'lucide-react'
@@ -105,11 +105,11 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           {/* Price */}
           <div className="flex items-baseline gap-2 mb-3">
             <span className="text-lg font-bold text-primary">
-              {formatPrice(Number(product.price))}
+              <PriceDisplay amountUsd={Number(product.price)} />
             </span>
             {hasDiscount && (
               <span className="text-xs text-muted-foreground line-through">
-                {formatPrice(Number(product.comparePrice))}
+                <PriceDisplay amountUsd={Number(product.comparePrice)} />
               </span>
             )}
           </div>

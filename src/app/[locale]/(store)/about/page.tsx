@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -7,12 +8,15 @@ import { buildPageTitle } from "@/lib/seo-title"
 // Refresh the shared company identity along with this otherwise static page.
 export const revalidate = 3600
 
-export const generateMetadata = createPageMetadata('/about', {
-  title: {
-    absolute: buildPageTitle("About Laifappe PPE Manufacturer"),
-  },
-  description:
-    "Inspect Laifappe's PPE manufacturing capability, certifications, OEM/ODM workflow, warehouse, export process, and contact details before sourcing bulk safety equipment.",
+export const generateMetadata = createPageMetadata('/about', async locale => {
+  const t = await getTranslations({ locale, namespace: 'Static' })
+  return {
+    title: {
+      absolute: buildPageTitle(t('aboutMetaTitle')),
+    },
+    description:
+      t('aboutMetaDescription'),
+  }
 })
 
 export default async function AboutPage({ params }: LocalePageProps) {

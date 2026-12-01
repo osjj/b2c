@@ -1,6 +1,7 @@
+import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { permanentRedirect } from '@/i18n/navigation'
@@ -23,20 +24,21 @@ type Props = {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale, slug: requestedSlug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
   const page = normalizeCategoryPage((await searchParams).page)
   const slug = requestedSlug === 'uncategorized' ? 'other-supplies' : requestedSlug
   const category = await getCategoryBySlug(slug, locale)
 
   if (!category) {
     return {
-      title: 'Category Not Found',
-      description: 'The requested category could not be found.',
+      title: t('categoryNotFound'),
+      description: t('theRequestedCategoryCouldNotBeFound'),
     }
   }
 
   const translations = getCategoryPageTranslations(buildCategoryPagePath(category.slug, category.parent?.slug), page, category)
   const alternates = getPageAlternates(buildCategoryPagePath(category.slug, category.parent?.slug, page), locale, translations.availableLocales)
-  const seoContent = getCategorySeoContent(category)
+  const seoContent = getCategorySeoContent(category, category.parent, locale)
 
   // Use SEO fields from database if available, otherwise fallback to defaults
   const title = buildCategoryPageTitle(category.metaTitle || seoContent.metaTitle, page)
@@ -80,6 +82,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
   const { page: pageParam, sort: sortParam } = await searchParams
   const page = normalizeCategoryPage(pageParam)
   const sort = getCatalogSort(sortParam)
@@ -121,13 +124,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     notFound()
   }
 
+  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
   const navigationCategories = buildProductCategoryNavigation(categories)
 
   const baseUrl = getStorefrontBaseUrl(locale)
   const categoryUrl = `${baseUrl}${buildCategoryPagePath(category.slug, null, page)}`
   const categoryPath = buildCategoryPagePath(category.slug)
   const isFootProtection = category.slug === 'foot-protection'
-  const seoContent = getCategorySeoContent(category)
+  const seoContent = getCategorySeoContent(category, category.parent, locale)
   const heroDescription = seoContent.heroDescription ?? category.description
   const relatedLinks = category.children.map((child) => ({
     name: child.name,
@@ -140,8 +144,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Breadcrumb items for JSON-LD
   const breadcrumbItems = [
-    { name: 'Home', url: baseUrl },
-    { name: 'Categories', url: `${baseUrl}/categories` },
+    { name: t('home'), url: baseUrl },
+    { name: t('categories'), url: `${baseUrl}/categories` },
     { name: category.name, url: `${baseUrl}/categories/${category.slug}` },
   ]
 
@@ -149,19 +153,20 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     <>
       <PageAlternatePaths alternatePaths={getCategoryPageTranslations(categoryPath, page, category).alternatePaths} />
       {/* SEO: Structured Data */}
-      <CategoryJsonLd category={category} products={products} baseUrl={baseUrl} url={categoryUrl} />
+      <CategoryJsonLd locale={locale} category={category} products={products} baseUrl={baseUrl} url={categoryUrl} />
       <BreadcrumbJsonLd items={breadcrumbItems} />
       <FaqJsonLd items={seoContent.faqs} />
 
       <CatalogListingLayout categories={navigationCategories} activeHref={categoryPath}>
         <CatalogCategoryHeader
+          publishedFrPaths={publishedFrPaths}
           name={category.name}
           headingTitle={seoContent.headingTitle}
-          description={isFootProtection ? 'Safety footwear for construction, industrial work, and on-site conditions.' : heroDescription}
+          description={isFootProtection ? t('safetyFootwearForConstructionIndustrialWorkAndOn') : heroDescription}
           topSummary={seoContent.topSummary}
           image={isFootProtection ? '/catalog/foot-protection-hero.webp' : category.image}
-          breadcrumbs={[{ name: 'Home', href: '/' }, { name: 'Categories', href: '/categories' }]}
-          subcategories={relatedLinks.length ? [{ name: 'All', href: categoryPath }, ...relatedLinks] : []}
+          breadcrumbs={[{ name: t('home'), href: '/' }, { name: t('categories'), href: '/categories' }]}
+          subcategories={relatedLinks.length ? [{ name: t('all'), href: categoryPath }, ...relatedLinks] : []}
           activeHref={categoryPath}
         />
         <CatalogProductResults
@@ -172,6 +177,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         />
         <div className="mt-12">
           <CategorySeoContent
+            publishedFrPaths={publishedFrPaths}
             category={category}
             productCount={pagination.total}
             childCount={category.children.length}

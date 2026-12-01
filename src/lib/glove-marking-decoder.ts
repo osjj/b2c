@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/routing'
+import { fillToolMessage, getToolCopy } from './tool-copy'
 export type GloveStandard = 'EN388' | 'EN407'
 export type GloveDecodeContext = { standard: GloveStandard; edition: string }
 export type GloveFieldStatus = 'rated' | 'not-tested' | 'below-level-1' | 'unresolved'
@@ -221,30 +223,31 @@ export function decodeGloveMarking(input: string, fallback?: GloveDecodeContext)
   return result
 }
 
-export function buildGloveMarkingReport(input: string, fallback?: GloveDecodeContext): string | null {
+export function buildGloveMarkingReport(input: string, fallback?: GloveDecodeContext, locale: Locale = 'en'): string | null {
   const result = decodeGloveMarking(input, fallback)
   if (result.inputError || !result.hasDecodedFields) return null
+  const { labels, text } = getToolCopy(locale)
   const lines = [
-    'Glove marking interpretation',
-    `Reference coverage checked: ${GLOVE_REFERENCE_CHECKED}`,
-    'Input (verbatim):',
+    labels.gloveMarkingInterpretation,
+    fillToolMessage(labels.referenceCoverageCheckedValue, GLOVE_REFERENCE_CHECKED),
+    labels.inputVerbatim,
     input,
-    `Explicit fallback: ${fallback ? `${fallback.standard}:${fallback.edition}` : 'none'}. Headers govern; only a matching missing edition or headerless code can use fallback.`,
+    fillToolMessage(labels.explicitFallbackValueHeadersGovernOnlyAMatching, fallback ? `${fallback.standard}:${fallback.edition}` : labels.noFallback),
   ]
   for (const section of result.sections) {
-    lines.push('', `${section.standard}:${section.edition ?? 'edition unresolved'} — ${section.marking || 'marking unresolved'}`, `Context: ${section.context}`, `Parsing coverage: ${section.complete ? 'complete' : 'incomplete'} (not a compliance determination).`)
-    for (const field of section.fields) lines.push(`${field.position}. ${field.name} [${field.code}; ${field.status}]: ${field.meaning}`)
-    for (const warning of section.warnings) lines.push(`Warning: ${warning}`)
-    for (const unknown of section.unknown) lines.push(`Unresolved scope text: ${unknown}`)
+    lines.push('', `${section.standard}:${section.edition ?? labels.unresolvedEdition} — ${section.marking || labels.unresolvedMarking}`, fillToolMessage(labels.contextValue, section.context), fillToolMessage(labels.parsingCoverageValueNotAComplianceDetermination, section.complete ? labels.reportComplete : labels.reportIncomplete))
+    for (const field of section.fields) lines.push(fillToolMessage(labels.reportField, field.position, text(field.name), field.code, text(field.status), text(field.meaning)))
+    for (const warning of section.warnings) lines.push(fillToolMessage(labels.warningValue, text(warning)))
+    for (const unknown of section.unknown) lines.push(fillToolMessage(labels.unresolvedScopeTextValue, unknown))
   }
-  for (const warning of result.warnings) lines.push(`Warning: ${warning}`)
-  for (const unknown of result.unknown) lines.push(`Unresolved input: ${unknown}`)
-  lines.push('', 'Buyer checks:')
-  GLOVE_BUYER_CHECKS.forEach((check, index) => lines.push(`${index + 1}. ${check}`))
-  lines.push('', 'Supported reference coverage:')
-  for (const editions of Object.values(GLOVE_EDITIONS)) lines.push(editions.map((edition) => edition.label).join('; '))
-  lines.push(`Sources checked ${GLOVE_REFERENCE_CHECKED}:`)
-  for (const source of GLOVE_REFERENCE_SOURCES) lines.push(`${source.title}: ${source.href}`)
+  for (const warning of result.warnings) lines.push(fillToolMessage(labels.warningValue, text(warning)))
+  for (const unknown of result.unknown) lines.push(fillToolMessage(labels.unresolvedInputValue, unknown))
+  lines.push('', labels.buyerChecks)
+  GLOVE_BUYER_CHECKS.forEach((check, index) => lines.push(`${index + 1}. ${text(check)}`))
+  lines.push('', labels.supportedReferenceCoverage)
+  for (const editions of Object.values(GLOVE_EDITIONS)) lines.push(editions.map((edition) => text(edition.label)).join('; '))
+  lines.push(fillToolMessage(labels.sourcesCheckedValue, GLOVE_REFERENCE_CHECKED))
+  for (const source of GLOVE_REFERENCE_SOURCES) lines.push(`${text(source.title)}: ${source.href}`)
   return lines.join('\n')
 }
 import { GLOVE_BUYER_CHECKS, GLOVE_EDITIONS, GLOVE_REFERENCE_CHECKED, GLOVE_REFERENCE_SOURCES } from './glove-marking-reference'

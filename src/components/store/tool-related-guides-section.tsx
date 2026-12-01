@@ -1,3 +1,4 @@
+import { useToolCopy } from '@/i18n/use-tool-copy'
 import { Link } from '@/i18n/navigation'
 import { ArrowRight, BookOpenCheck } from 'lucide-react'
 import type { ToolRelatedGuide } from '@/lib/tool-related-guides'
@@ -13,6 +14,7 @@ export function ToolRelatedGuidesSection({
   description,
   guides,
 }: ToolRelatedGuidesSectionProps) {
+  const { labels, text } = useToolCopy()
   if (guides.length === 0) {
     return null
   }
@@ -21,14 +23,12 @@ export function ToolRelatedGuidesSection({
     <section className="border border-t-2 border-t-primary bg-background p-5 sm:p-8">
       <div className="max-w-2xl">
         <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
-          <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-          Related buying guides
-        </p>
+          <BookOpenCheck className="h-4 w-4" aria-hidden="true" />{labels.relatedBuyingGuides}</p>
         <h2 className="mt-3 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">
-          {title}
+          {text(title)}
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {description}
+          {text(description)}
         </p>
       </div>
 
@@ -40,17 +40,15 @@ export function ToolRelatedGuidesSection({
             className="group flex min-w-0 flex-col border bg-card p-4 transition-colors hover:border-primary sm:p-5"
           >
             <span className="w-fit border-l-2 border-primary bg-primary/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
-              {guide.eyebrow}
+              {text(guide.eyebrow)}
             </span>
             <h3 className="mt-4 text-lg font-semibold leading-tight text-foreground group-hover:text-primary">
-              {guide.title}
+              {text(guide.title)}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {guide.description}
+              {text(guide.description)}
             </p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-              Read guide
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{labels.readGuide}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </span>
           </Link>
         ))}

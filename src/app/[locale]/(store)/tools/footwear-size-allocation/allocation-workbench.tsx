@@ -1,4 +1,6 @@
 'use client'
+import { useLocale } from 'next-intl'
+import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from '@/i18n/navigation'
@@ -30,6 +32,8 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 export function AllocationWorkbench() {
+  const { labels, text } = useToolCopy()
+  const locale = useLocale()
   const router = useRouter()
   const [rows, setRows] = useState<AllocationInputRow[]>([])
   const [sparePercent, setSparePercent] = useState('0')
@@ -74,9 +78,9 @@ export function AllocationWorkbench() {
   function loadExample() {
     clearAdjustments()
     setRows([
-      newRow({ model: 'Boot A', color: 'Black', size: '42', quantity: '10' }),
-      newRow({ model: 'Boot A', color: 'Black', size: '42', quantity: '5' }),
-      newRow({ model: 'Boot A', color: 'Black', size: '43', quantity: '8' }),
+      newRow({ model: labels.exampleBoot, color: labels.black, size: '42', quantity: '10' }),
+      newRow({ model: labels.exampleBoot, color: labels.black, size: '42', quantity: '5' }),
+      newRow({ model: labels.exampleBoot, color: labels.black, size: '43', quantity: '8' }),
     ])
     setSparePercent('10')
     setImportVersion(value => value + 1)
@@ -98,7 +102,7 @@ export function AllocationWorkbench() {
     setStatus('')
     const exportRevision = planRevision.current
     try {
-      const workbook = await buildAllocationWorkbook(plan)
+      const workbook = await buildAllocationWorkbook(plan, locale)
       if (!workbook) throw new Error('This order could not be exported. Review your size counts and final quantities, then try again.')
       if (exportRevision !== planRevision.current) throw new Error('Your plan changed while Excel was being prepared. Export again to use the latest final quantities.')
       downloadWorkbook(workbook, 'footwear-size-allocation.xlsx')
@@ -115,7 +119,7 @@ export function AllocationWorkbench() {
     setBusy('template')
     setActionError('')
     try {
-      downloadWorkbook(await buildAllocationTemplate(), 'footwear-size-allocation-template.xlsx')
+      downloadWorkbook(await buildAllocationTemplate(locale), 'footwear-size-allocation-template.xlsx')
       setStatus('Template download prepared. Replace the sample rows with your own size counts before importing.')
     } catch (error) {
       setActionError(errorMessage(error, 'The template could not be downloaded. Please try again, or paste size and quantity columns.'))
@@ -128,7 +132,7 @@ export function AllocationWorkbench() {
     if (!plan.valid || plan.rows.length === 0 || busy) return
     setActionError('')
     try {
-      router.push(saveFootwearInquiry(plan))
+      router.push(saveFootwearInquiry(plan, locale))
     } catch (error) {
       setActionError(errorMessage(error, 'The RFQ could not be prepared in this browser. Export Excel and attach the plan to a normal quote request.'))
     }
@@ -142,13 +146,13 @@ export function AllocationWorkbench() {
     <div className={styles.workbench}>
       <section data-tool-panel className={`${theme.panel} ${styles.inputPanel}`} aria-labelledby="allocation-input-title">
         <div className={styles.panelHeading}>
-          <div className={styles.headingGroup}><span className={styles.step}>01</span><div><p className={styles.eyebrow}>Enter your demand</p><h2 id="allocation-input-title">Build your size list</h2></div></div>
+          <div className={styles.headingGroup}><span className={styles.step}>01</span><div><p className={styles.eyebrow}>{labels.enterYourDemand}</p><h2 id="allocation-input-title">{labels.buildYourSizeList}</h2></div></div>
           <div className={styles.headerActions}>
-            <button type="button" className={styles.textButton} onClick={loadExample}>Load example</button>
-            <button type="button" className={styles.textButton} onClick={reset}><RotateCcw size={14} aria-hidden="true" /> Reset</button>
+            <button type="button" className={styles.textButton} onClick={loadExample}>{labels.loadExample}</button>
+            <button type="button" className={styles.textButton} onClick={reset}><RotateCcw size={14} aria-hidden="true" /> {labels.reset}</button>
           </div>
         </div>
-        <p className={styles.panelDescription}>Enter one line per size count. Model and color help keep different products separate. No employee details are needed.</p>
+        <p className={styles.panelDescription}>{labels.enterOneLinePerSizeCountModelAnd}</p>
 
         <AllocationImport key={importVersion} existingRows={rows.length} onSourceChange={clearActionFeedback} onDownloadTemplate={downloadTemplate} templateBusy={busy === 'template'} onApply={importedRows => {
           clearAdjustments()
@@ -162,14 +166,14 @@ export function AllocationWorkbench() {
         }} />
 
         <div className={styles.spareRow}>
-          <div><label htmlFor="spare-percent">Spare pairs allowance</label><p>Applied to each grouped size, then rounded up to whole pairs.</p></div>
+          <div><label htmlFor="spare-percent">{labels.sparePairsAllowance}</label><p>{labels.appliedToEachGroupedSizeThenRoundedUp}</p></div>
           <div className={styles.percentField}><input id="spare-percent" value={sparePercent} inputMode="decimal" aria-describedby={invalidSparePercent ? 'spare-help allocation-errors' : 'spare-help'} aria-invalid={invalidSparePercent || undefined} onChange={event => { clearAdjustments(); setSparePercent(event.target.value) }} /><span aria-hidden="true">%</span></div>
-          <p id="spare-help" className={styles.help}>0–100% · Up to 2 decimal places</p>
+          <p id="spare-help" className={styles.help}>{labels.text0100UpTo2DecimalPlaces}</p>
         </div>
 
-        {showErrors && <div id="allocation-errors" className={styles.errorBox} role="alert"><div className={styles.errorTitle}><AlertCircle size={17} aria-hidden="true" /><strong>Review these entries to use your order plan.</strong></div><ul>{plan.errors.map((error, index) => {
+        {showErrors && <div id="allocation-errors" className={styles.errorBox} role="alert"><div className={styles.errorTitle}><AlertCircle size={17} aria-hidden="true" /><strong>{labels.reviewTheseEntriesToUseYourOrderPlan}</strong></div><ul>{plan.errors.map((error, index) => {
           const rowIndex = rows.findIndex(row => row.id === error.rowId)
-          return <li key={index}>{rowIndex >= 0 ? `Input row ${rowIndex + 1}: ` : ''}{error.message}</li>
+          return <li key={index}>{text(rowIndex >= 0 ? `Input row ${rowIndex + 1}: ` : '')}{text(error.message)}</li>
         })}</ul></div>}
       </section>
 
@@ -180,9 +184,9 @@ export function AllocationWorkbench() {
         setStatus('')
       }} onExport={exportPlan} onInquiry={prepareInquiry} />
 
-      {actionError && <div className={styles.errorBox} role="alert"><strong>{actionError}</strong><p>Your size list is retained. You can continue editing it here.</p></div>}
-      <p className={styles.liveStatus} role="status" aria-live="polite">{status}</p>
-      <div className={styles.privacyNote}><ShieldCheck size={17} aria-hidden="true" /><p>Files are processed locally in your browser. Only your grouped final plan is carried into the RFQ form when you choose Prepare RFQ.</p></div>
+      {actionError && <div className={styles.errorBox} role="alert"><strong>{text(actionError)}</strong><p>{labels.yourSizeListIsRetainedYouCanContinue}</p></div>}
+      <p className={styles.liveStatus} role="status" aria-live="polite">{text(status)}</p>
+      <div className={styles.privacyNote}><ShieldCheck size={17} aria-hidden="true" /><p>{labels.filesAreProcessedLocallyInYourBrowserOnly}</p></div>
     </div>
   )
 }

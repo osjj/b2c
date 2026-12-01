@@ -24,10 +24,8 @@ function decimalParts(value: DecimalAmount) {
   }
 }
 
-/** Accept decimal strings to preserve all digits from a database NUMERIC column. */
-export function formatMoney(amountUsd: DecimalAmount, {
-  locale, currency, rate, roundingDecimals = defaultCurrencySettings.roundingDecimals,
-}: MoneyFormatOptions): string {
+/** Convert once in integer minor units. Decimal strings retain the database precision. */
+export function convertMoneyUnits(amountUsd: DecimalAmount, rate: DecimalAmount, roundingDecimals = 2): bigint {
   if (!Number.isInteger(roundingDecimals) || roundingDecimals < 0 || roundingDecimals > 20) {
     throw new RangeError('Currency rounding must use 0–20 decimal places')
   }
@@ -41,7 +39,15 @@ export function formatMoney(amountUsd: DecimalAmount, {
   const shift = amount.scale + exchange.scale - roundingDecimals
   const factor = BigInt(10) ** BigInt(Math.abs(shift))
   const units = shift > 0 ? (product + factor / BigInt(2)) / factor : product * factor
+  return negative ? -units : units
+}
 
+export function formatMoney(amountUsd: DecimalAmount, {
+  locale, currency, rate, roundingDecimals = defaultCurrencySettings.roundingDecimals,
+}: MoneyFormatOptions): string {
+  const signedUnits = convertMoneyUnits(amountUsd, rate, roundingDecimals)
+  const negative = signedUnits < BigInt(0)
+  const units = negative ? -signedUnits : signedUnits
   const displayFactor = BigInt(10) ** BigInt(roundingDecimals)
   const whole = units / displayFactor
   const fraction = (units % displayFactor).toString().padStart(roundingDecimals, '0')

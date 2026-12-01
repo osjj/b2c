@@ -15,5 +15,6 @@ export type AppLocale = Locale
 declare module 'next-intl' {
   interface AppConfig {
     Locale: AppLocale
+    Messages: typeof import('../messages/en').default
   }
 }

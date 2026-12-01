@@ -1,61 +1,67 @@
+import { getTranslations } from 'next-intl/server'
+import type { CopyTranslator } from '@/i18n/messages'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import styles from '../information.module.css'
 
-export const generateMetadata = createPageMetadata('/faq', {
-  title: 'FAQ | Laifappe',
-  description: 'Frequently asked questions about products, quotes, shipping, and after-sales support.',
+export const generateMetadata = createPageMetadata('/faq', async locale => {
+  const t = await getTranslations({ locale, namespace: 'Static' })
+  return {
+    title: t('faqMetaTitle'),
+    description: t('faqMetaDescription'),
+  }
 })
 
-const faqs = [
+const getFaqs = (t: CopyTranslator<'Static'>) => ([
   {
-    question: 'How do I request a quotation?',
+    question: t('howDoIRequestAQuotation'),
     answer:
-      'You can add products to the quote list and submit the Request Quote form. You can also contact us directly on the contact page for bulk or custom requirements.',
+      t('youCanAddProductsToTheQuoteListAndSubmit'),
   },
   {
-    question: 'What is the minimum order quantity?',
+    question: t('whatIsTheMinimumOrderQuantity'),
     answer:
-      'MOQ depends on product type and customization level. Standard products usually support lower MOQ, while OEM/ODM orders require higher quantities.',
+      t('moqDependsOnProductTypeAndCustomizationLevelStandardProducts'),
   },
   {
-    question: 'Do you support international shipping?',
+    question: t('doYouSupportInternationalShipping'),
     answer:
-      'Yes. We support international shipments and provide shipping options based on destination, volume, and delivery timeline.',
+      t('yesWeSupportInternationalShipmentsAndProvideShippingOptionsBased'),
   },
   {
-    question: 'How long does production and delivery take?',
+    question: t('howLongDoesProductionAndDeliveryTake'),
     answer:
-      'Lead time varies by product and order size. In-stock items ship faster, while customized products require additional production time.',
+      t('leadTimeVariesByProductAndOrderSizeInStock'),
   },
   {
-    question: 'Can I customize logo and packaging?',
+    question: t('canICustomizeLogoAndPackaging'),
     answer:
-      'Yes. We provide OEM/ODM services including logo printing, packaging, and product specification adjustments.',
+      t('yesWeProvideOemOdmServicesIncludingLogoPrintingPackaging'),
   },
   {
-    question: 'How can I track my order?',
+    question: t('howCanITrackMyOrder'),
     answer:
-      'Use the Order Lookup page or sign in to your account and view My Orders for status updates.',
+      t('useTheOrderLookupPageOrSignInToYour'),
   },
-]
+])
 
 export default async function FAQPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Static')
 
   return (
     <div className={styles.page}>
       <div className={styles.reading}>
         <header className={styles.heading}>
-          <h1>Frequently Asked Questions</h1>
-          <p>Common questions from wholesale and project procurement customers.</p>
+          <h1>{t('frequentlyAskedQuestions')}</h1>
+          <p>{t('commonQuestionsFromWholesaleAndProjectProcurementCustomers')}</p>
         </header>
 
         <div className={styles.questions}>
-          {faqs.map((item) => (
+          {getFaqs(t).map((item) => (
             <details key={item.question}>
               <summary>
                 {item.question}
@@ -67,9 +73,8 @@ export default async function FAQPage({ params }: LocalePageProps) {
         </div>
 
         <div className={styles.footer}>
-          <p>
-            Still need help?{' '}
-            <Link href="/contact">Contact our team</Link>.
+          <p>{t('stillNeedHelp')}{' '}
+            <Link href="/contact">{t('contactOurTeam')}</Link>.
           </p>
         </div>
       </div>

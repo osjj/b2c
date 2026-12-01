@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/routing'
+import { getToolCopy } from './tool-copy'
 import { z } from 'zod'
 
 import {
@@ -20,6 +22,7 @@ const fallbackSchema = z.object({
 
 const draftSchema = z.object({
   version: z.literal(1),
+  locale: z.enum(['en', 'fr']).optional(),
   id: z.string().refine(isGloveMarkingDraftId),
   createdAt: z.number().int().min(0),
   input: z.string().min(1).max(MAX_GLOVE_INPUT_LENGTH),
@@ -38,13 +41,14 @@ export function isGloveMarkingDraftId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)
 }
 
-function buildMessage(input: string, fallback?: GloveDecodeContext): string {
-  const report = buildGloveMarkingReport(input, fallback)
+function buildMessage(input: string, fallback?: GloveDecodeContext, locale: Locale = 'en'): string {
+  const { labels } = getToolCopy(locale)
+  const report = buildGloveMarkingReport(input, fallback, locale)
   if (!report) {
     throw new Error('Review the glove label input and edition context, then decode at least one supported marking before preparing an RFQ.')
   }
   const message = [
-    'Please help source gloves using the label interpretation below. Confirm the exact model, applicable edition and supporting documents; this report does not verify certification.',
+    labels.pleaseHelpSourceGlovesUsingTheLabelInterpretation,
     '',
     report,
   ].join('\n')
@@ -55,12 +59,12 @@ function buildMessage(input: string, fallback?: GloveDecodeContext): string {
 }
 
 /** Store source text and explicit context only; no stored explanation is trusted. */
-export function serializeGloveMarkingInquiry(input: string, draftId: string, fallback?: GloveDecodeContext, now = Date.now()): string {
-  const result = draftSchema.safeParse({ version: 1, id: draftId, createdAt: now, input, ...(fallback !== undefined ? { fallback } : {}) })
+export function serializeGloveMarkingInquiry(input: string, draftId: string, fallback?: GloveDecodeContext, now = Date.now(), locale: Locale = 'en'): string {
+  const result = draftSchema.safeParse({ version: 1, ...(locale === 'fr' ? { locale } : {}), id: draftId, createdAt: now, input, ...(fallback !== undefined ? { fallback } : {}) })
   if (!result.success) {
     throw new Error('The glove label input or edition context is invalid. Review it before preparing an RFQ.')
   }
-  buildMessage(result.data.input, result.data.fallback)
+  buildMessage(result.data.input, result.data.fallback, result.data.locale)
   return JSON.stringify(result.data)
 }
 
@@ -73,7 +77,7 @@ export function parseGloveMarkingInquiry(value: string | null, draftId: string, 
     return {
       id: result.data.id, createdAt: result.data.createdAt, input: result.data.input,
       ...(result.data.fallback ? { fallback: result.data.fallback } : {}),
-      message: buildMessage(result.data.input, result.data.fallback),
+      message: buildMessage(result.data.input, result.data.fallback, result.data.locale),
     }
   } catch {
     return null
@@ -81,7 +85,7 @@ export function parseGloveMarkingInquiry(value: string | null, draftId: string, 
 }
 
 /** Save a uniquely identified draft in this browser tab and return a short URL. */
-export function saveGloveMarkingInquiry(input: string, fallback?: GloveDecodeContext): string {
+export function saveGloveMarkingInquiry(input: string, fallback?: GloveDecodeContext, locale: Locale = 'en'): string {
   if (typeof window === 'undefined') throw new Error('Open the glove decoder in your browser to prepare an RFQ.')
   let draftId: string
   try {
@@ -89,7 +93,7 @@ export function saveGloveMarkingInquiry(input: string, fallback?: GloveDecodeCon
   } catch {
     throw new Error('Your browser could not create an RFQ draft. Copy the complete interpretation report and email it to sales@laifappe.com, or try another supported browser.')
   }
-  const serialized = serializeGloveMarkingInquiry(input, draftId, fallback)
+  const serialized = serializeGloveMarkingInquiry(input, draftId, fallback, Date.now(), locale)
   try {
     const key = `${GLOVE_MARKING_INQUIRY_STORAGE_PREFIX}${draftId}`
     window.sessionStorage.setItem(key, serialized)

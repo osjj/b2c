@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import type { Solution } from '@prisma/client'
 import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
@@ -6,28 +7,28 @@ import styles from './blog-layout.module.css'
 
 type SolutionSummary = Pick<Solution, 'id' | 'slug' | 'title' | 'excerpt' | 'coverImage'>
 
-const PRIORITY_HUBS = [
-  {
-    slug: 'construction-site-ppe-solution',
-    title: 'Construction PPE hub',
-    description:
-      'Review construction hazards, PPE categories, task checklists and bulk procurement requirements.',
-    features: ['Solution overview', 'Task checklists', 'Product categories', 'RFQ resources'],
-    action: 'Open construction hub',
-  },
-  {
-    slug: 'ppe-safety-equipment-for-mining-quarrying',
-    title: 'Mining & quarrying PPE hub',
-    description:
-      'Compare task, work-area, dust, noise and footwear decisions before preparing a mine or quarry PPE enquiry.',
-    features: ['Task checklist', 'Work-area guide', 'Exposure guides', 'Buyer resources'],
-    action: 'Open mining hub',
-  },
-] as const
-
 export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummary[] }) {
+  const t = useTranslations('Content')
   if (solutions.length === 0) return null
 
+  const PRIORITY_HUBS = [
+    {
+      slug: 'construction-site-ppe-solution',
+      title: t('constructionPPEHubMore'),
+      description:
+        t('reviewConstructionHazardsPPECategoriesTaskChecklistsAnd'),
+      features: [t('solutionOverview'), t('taskChecklists'), t('productCategories'), t('rFQResources')],
+      action: 'Open construction hub',
+    },
+    {
+      slug: 'ppe-safety-equipment-for-mining-quarrying',
+      title: t('miningQuarryingPPEHubMore'),
+      description:
+        t('compareTaskWorkAreaDustNoiseAndFootwear'),
+      features: [t('taskChecklist'), t('workAreaGuide'), t('exposureGuides'), t('buyerResources')],
+      action: 'Open mining hub',
+    },
+  ] as const
   const hubs = PRIORITY_HUBS.flatMap((hub) => {
     const solution = solutions.find((item) => item.slug === hub.slug)
     return solution ? [{ ...hub, solution }] : []
@@ -44,13 +45,11 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
     >
       <div className={styles.sectionHeader}>
         <div>
-          <h2 id="industry-solutions-heading" className={styles.sectionTitle}>Industry solutions</h2>
-          <p className={styles.sectionDescription}>
-            Select a work setting to review hazards, PPE options and procurement requirements.
-          </p>
+          <h2 id="industry-solutions-heading" className={styles.sectionTitle}>{t('industrySolutions')}</h2>
+          <p className={styles.sectionDescription}>{t('selectAWorkSettingToReviewHazardsPPE')}</p>
         </div>
         <span className={styles.sectionMeta}>
-          {solutions.length} industry guide{solutions.length === 1 ? '' : 's'}
+          {solutions.length} {t('industryGuide')}{solutions.length === 1 ? '' : 's'}
         </span>
       </div>
 
@@ -76,7 +75,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
                 </div>
               ) : null}
               <div className={styles.hubCopy}>
-                <p className={styles.sectionMeta}>Industry hub</p>
+                <p className={styles.sectionMeta}>{t('industryHub')}</p>
                 <h3 className={styles.hubTitle}>{hub.title}</h3>
                 <p className={styles.hubDescription}>{hub.description}</p>
                 <ul className={styles.hubFeatures}>
@@ -95,7 +94,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
       {otherSolutions.length > 0 ? (
         <details className={styles.moreGuides} open={hubs.length === 0}>
           <summary>
-            {hubs.length > 0 ? 'More industry guides' : 'Browse industry guides'}
+            {hubs.length > 0 ? t('moreIndustryGuides') : t('browseIndustryGuides')}
             <span>({otherSolutions.length})</span>
           </summary>
           <div className={styles.solutionGrid}>
@@ -107,9 +106,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
               >
                 <h3 className={styles.solutionTitle}>{solution.title}</h3>
                 {solution.excerpt ? <p className={styles.solutionExcerpt}>{solution.excerpt}</p> : null}
-                <span className={styles.textAction}>
-                  View solution
-                  <ArrowRight size={16} aria-hidden="true" />
+                <span className={styles.textAction}>{t('viewSolution')}<ArrowRight size={16} aria-hidden="true" />
                 </span>
               </Link>
             ))}

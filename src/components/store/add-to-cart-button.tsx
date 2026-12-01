@@ -1,4 +1,6 @@
 'use client'
+import { useLocale, useTranslations } from 'next-intl'
+
 
 import { useState } from 'react'
 import { ShoppingBag, Check } from 'lucide-react'
@@ -25,6 +27,9 @@ export function AddToCartButton({
   children,
   ...props
 }: AddToCartButtonProps) {
+  const locale = useLocale()
+  const t = useTranslations('Commerce')
+
   const [isLoading, setIsLoading] = useState(false)
   const [isAdded, setIsAdded] = useState(false)
   const addItem = useCartStore((state) => state.addItem)
@@ -33,7 +38,7 @@ export function AddToCartButton({
   const handleAddToCart = async () => {
     setIsLoading(true)
     try {
-      // Update Zustand store immediately for instant UI feedback
+      await addToCart(productId, quantity, variantId, locale)
       if (productName && productPrice !== undefined) {
         addItem({
           productId,
@@ -46,8 +51,6 @@ export function AddToCartButton({
         openCart()
       }
 
-      // Sync with server
-      await addToCart(productId, quantity, variantId)
       setIsAdded(true)
       setTimeout(() => setIsAdded(false), 2000)
     } catch (error) {
@@ -61,13 +64,11 @@ export function AddToCartButton({
     <Button onClick={handleAddToCart} disabled={isLoading} {...props}>
       {isAdded ? (
         <>
-          <Check className="h-4 w-4 mr-2" />
-          Added
-        </>
+          <Check className="h-4 w-4 mr-2" /> {t('added')} </>
       ) : (
         <>
           <ShoppingBag className="h-4 w-4 mr-2" />
-          {children || 'Add to Cart'}
+          {children || t('addToCart')}
         </>
       )}
     </Button>

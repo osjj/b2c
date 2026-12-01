@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams } from '@/i18n/params'
 import { permanentRedirect, Link } from '@/i18n/navigation'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import type { Metadata } from 'next'
@@ -70,14 +71,14 @@ function ProductProcurementSummary({
 }: {
   items: ProcurementSummaryItem[]
 }) {
+  const t = useTranslations('Catalog')
   if (items.length === 0) return null
 
   return (
     <div className={styles.summary}>
-      <a href="#specifications" className={styles.summaryTitle}>
-        Specifications <ArrowRight aria-hidden="true" />
+      <a href="#specifications" className={styles.summaryTitle}>{t('specifications')} <ArrowRight aria-hidden="true" />
       </a>
-      <dl aria-label="Procurement summary">
+      <dl aria-label={t('procurementSummary')}>
         {items.map((item) => (
           <div key={item.label}>
             <dt>{item.label}</dt>
@@ -105,12 +106,13 @@ function SpecificationList({ specifications }: { specifications: ProductSpecific
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug: requestedSlug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
   const product = await getProductBySlug(requestedSlug, locale)
 
   if (!product) {
     return {
-      title: 'Product Not Found',
-      description: 'The requested product could not be found.',
+      title: t('productNotFound'),
+      description: t('theRequestedProductCouldNotBeFound'),
     }
   }
 
@@ -120,13 +122,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   // Curated SEO fields win; generated fallbacks stop at clean phrase/sentence boundaries.
   const title = buildProductMetaTitle(product)
-  const description = buildProductMetaDescription(product)
+  const description = buildProductMetaDescription({ ...product, description: product.description || t('productMetaFallback', { name: product.name }) })
 
   // Parse keywords from database or generate defaults
   const keywordsFromDb = product.metaKeywords
   const keywords = keywordsFromDb
     ? keywordsFromDb.split(',').map((k: string) => k.trim())
-    : [product.name, product.category?.name, 'PPE', 'safety equipment', product.sku].filter(Boolean)
+    : [product.name, product.category?.name, locale === 'fr' ? 'EPI' : 'PPE', t('safetyEquipment'), product.sku].filter(Boolean)
 
   // OG fields with fallbacks
   const ogTitle = product.ogTitle || title
@@ -177,6 +179,7 @@ export default async function ProductDetailPage({
 }) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
   const product = await getProductBySlug(slug, locale)
 
   if (!product) {
@@ -229,19 +232,19 @@ export default async function ProductDetailPage({
   const productContent = product.content as unknown as ProductContent
   const minimumQuantity = normalizedPriceTiers.length > 0
     ? Math.min(...normalizedPriceTiers.map((tier) => tier.minQuantity)) : null
-  const minimumOrderFromTier = minimumQuantity === null ? null : `${minimumQuantity}+ units`
+  const minimumOrderFromTier = minimumQuantity === null ? null : t('arg1Units', { arg1: minimumQuantity })
   const detailSpecs = isWhiteFrpHelmet ? [
     ...visibleSpecs,
     ...getFrpHelmetProcurementSpecs(isB2B ? minimumQuantity : null),
   ] : visibleSpecs
   const procurementSummaryItems = [
-    { label: 'Material', value: findProductSpecificationValue(visibleSpecs, ['Upper material', 'Material']) },
-    { label: 'Toe', value: findProductSpecificationValue(visibleSpecs, ['Toe protection', 'Toe cap']) },
-    { label: 'MOQ', value: findProductSpecificationValue(visibleSpecs, ['Minimum order']) || minimumOrderFromTier },
-    { label: 'Package', value: findProductSpecificationValue(visibleSpecs, ['Package size']) },
-    { label: 'G.W.', value: findProductSpecificationValue(visibleSpecs, ['Gross weight']) },
-    { label: 'Origin', value: findProductSpecificationValue(visibleSpecs, ['Origin']) },
-    { label: 'Standard', value: findProductSpecificationValue(visibleSpecs, ['Standard reference', 'Standard']) },
+    { label: t('material'), value: findProductSpecificationValue(visibleSpecs, ['Upper material', 'Material']) },
+    { label: t('toe'), value: findProductSpecificationValue(visibleSpecs, ['Toe protection', 'Toe cap']) },
+    { label: t('mOQ'), value: findProductSpecificationValue(visibleSpecs, ['Minimum order']) || minimumOrderFromTier },
+    { label: t('package'), value: findProductSpecificationValue(visibleSpecs, ['Package size']) },
+    { label: t('grossWeight'), value: findProductSpecificationValue(visibleSpecs, ['Gross weight']) },
+    { label: t('origin'), value: findProductSpecificationValue(visibleSpecs, ['Origin']) },
+    { label: t('standard'), value: findProductSpecificationValue(visibleSpecs, ['Standard reference', 'Standard']) },
   ].filter((item): item is ProcurementSummaryItem => Boolean(item.value))
 
   const productAttributes = product.attributeValues
@@ -254,7 +257,7 @@ export default async function ProductDetailPage({
         .join(', ')
       const booleanValue = attributeValue.boolValue === null
         ? ''
-        : attributeValue.boolValue ? 'Yes' : 'No'
+        : attributeValue.boolValue ? t('yes') : t('no')
       const value = attributeValue.textValue
         || attributeValue.option?.value
         || (attributeValue.optionIds.length ? selectedValues : booleanValue)
@@ -267,8 +270,8 @@ export default async function ProductDetailPage({
   // Visible navigation and JSON-LD share public category destinations.
   const categoryBreadcrumbs = buildProductCategoryBreadcrumbs(product.category).filter(item => item.name)
   const breadcrumbItems = [
-    { name: 'Home', url: baseUrl },
-    { name: 'Products', url: `${baseUrl}/products` },
+    { name: t('home'), url: baseUrl },
+    { name: t('products'), url: `${baseUrl}/products` },
     ...categoryBreadcrumbs.map(({ name, href }) => ({ name, url: `${baseUrl}${href}` })),
     { name: product.name, url: `${baseUrl}${productPath}` },
   ]
@@ -287,11 +290,11 @@ export default async function ProductDetailPage({
 
       <div className={styles.page}>
         <div className={styles.shell}>
-          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-            <Link href="/">Home</Link>
+          <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
+            <Link href="/">{t('home')}</Link>
             <span className={styles.breadcrumbItem}>
               <ChevronRight aria-hidden="true" />
-              <Link href="/products">Products</Link>
+              <Link href="/products">{t('products')}</Link>
             </span>
             {categoryBreadcrumbs.map(({ name, href }) => (
               <span className={styles.breadcrumbItem} key={href}>
@@ -317,7 +320,7 @@ export default async function ProductDetailPage({
                 </span>
                 {hasDiscount && <s><PriceDisplay amountUsd={String(product.comparePrice)} /></s>}
                 {product.sku && normalizedVariants.length === 0 && (
-                  <span className={styles.sku}>SKU: {product.sku}</span>
+                  <span className={styles.sku}>{t('sKU')} {product.sku}</span>
                 )}
               </div>
             </div>
@@ -353,8 +356,7 @@ export default async function ProductDetailPage({
                     productImage={product.images[0]?.url}
                     size="lg"
                     className={styles.orderButton}
-                  >
-                    Add to Cart <ArrowRight aria-hidden="true" />
+                  >{t('addToCart')} <ArrowRight aria-hidden="true" />
                   </AddToCartButton>
                 </div>
               )}
@@ -371,7 +373,7 @@ export default async function ProductDetailPage({
         <div className={styles.shell}>
           {product.description && (
             <section id="description" className={styles.contentSection}>
-              <h2>Description</h2>
+              <h2>{t('description')}</h2>
               <p className="max-w-[75ch] whitespace-pre-line leading-relaxed">
                 {product.description}
               </p>
@@ -380,7 +382,7 @@ export default async function ProductDetailPage({
 
           {hasSpecifications && (
             <section id="specifications" className={styles.contentSection}>
-              <h2>Specifications</h2>
+              <h2>{t('specifications')}</h2>
               {detailSpecs.length > 0 ? (
                 <SpecificationList specifications={detailSpecs} />
               ) : procurementSummaryItems.length > 0 && (
@@ -388,7 +390,7 @@ export default async function ProductDetailPage({
               )}
               {productAttributes.length > 0 && (
                 <div className={detailSpecs.length > 0 || procurementSummaryItems.length > 0 ? 'mt-6' : undefined}>
-                  <h3 className="mb-2 text-sm font-semibold">Product Attributes</h3>
+                  <h3 className="mb-2 text-sm font-semibold">{t('productAttributes')}</h3>
                   <SpecificationList specifications={productAttributes} />
                 </div>
               )}
@@ -397,8 +399,7 @@ export default async function ProductDetailPage({
                   href={`/quote?source=${FRP_HELMET_INQUIRY_SOURCE}`}
                   data-source={FRP_HELMET_INQUIRY_SOURCE}
                   className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4"
-                >
-                  Request pricing and lead time <ArrowRight size={16} aria-hidden="true" />
+                >{t('requestPricingAndLeadTime')} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               )}
             </section>
@@ -406,14 +407,14 @@ export default async function ProductDetailPage({
 
           {productContent && (
             <section id="product-details" className={styles.contentSection}>
-              <h2>Product Details</h2>
+              <h2>{t('productDetails')}</h2>
               <ContentRenderer content={productContent} seamlessDetailImages />
             </section>
           )}
 
           {filteredRelated.length > 0 && (
             <section className={styles.contentSection}>
-              <h2>Related Products</h2>
+              <h2>{t('relatedProducts')}</h2>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
                 {filteredRelated.map((relatedProduct, index) => (
                   <ProductCard

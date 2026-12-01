@@ -1,6 +1,6 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getPageAlternates } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -29,26 +29,23 @@ type BlogIndexPageProps = {
 
 export const revalidate = 3600
 
-const PAGE_TITLE = 'Blog · PPE Guides & Industry Solutions'
-const PAGE_DESCRIPTION =
-  'PPE selection guides, industry solutions and procurement checklists for construction, mining, warehouse and workshop buyers.'
-
 export async function generateMetadata({ params: routeParams, searchParams }: BlogIndexPageProps): Promise<Metadata> {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const params = await searchParams
   const page = normalizeBlogPage(params.page)
-  const title = page > 1 ? `${PAGE_TITLE} · Page ${page}` : PAGE_TITLE
+  const title = page > 1 ? t('arg1PageArg2', { arg1: t('blogMetaTitle'), arg2: page }) : t('blogMetaTitle')
   const alternates = getPageAlternates(`/blog${page > 1 ? `?page=${page}` : ''}`, locale)
 
   return {
     title,
-    description: PAGE_DESCRIPTION,
+    description: t('blogMetaDescription'),
     alternates,
     openGraph: {
       locale: locale === 'en' ? 'en_US' : 'fr',
       title,
-      description: PAGE_DESCRIPTION,
+      description: t('blogMetaDescription'),
       url: alternates.canonical,
       type: 'website',
     },
@@ -58,6 +55,7 @@ export async function generateMetadata({ params: routeParams, searchParams }: Bl
 export default async function BlogIndexPage({ params: routeParams, searchParams }: BlogIndexPageProps) {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const params = await searchParams
   const page = normalizeBlogPage(params.page)
   const pageConfig = getStoreBlogPageConfig(page)
@@ -80,31 +78,24 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
   return (
     <div className={styles.page}>
       <div className={styles.frame}>
-        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+        <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <ol>
-            <li><Link href="/">Home</Link></li>
-            <li aria-current="page">Blog</li>
+            <li><Link href="/">{t('home')}</Link></li>
+            <li aria-current="page">{t('blog')}</li>
           </ol>
         </nav>
 
         <header className={styles.indexMasthead}>
           <div>
-            <h1 className={styles.indexTitle}>PPE guides &amp; industry solutions.</h1>
-            <p className={styles.indexIntro}>
-              Find industry PPE plans, product selection guides and procurement checklists
-              for construction, mining, warehouse and workshop teams.
-            </p>
+            <h1 className={styles.indexTitle}>{t('pPEGuidesIndustrySolutions')}</h1>
+            <p className={styles.indexIntro}>{t('findIndustryPPEPlansProductSelectionGuidesAnd')}</p>
           </div>
           <div className={styles.indexActions}>
-            <nav aria-label="Browse guides by content type" className={styles.jumpLinks}>
+            <nav aria-label={t('browseGuidesByContentType')} className={styles.jumpLinks}>
               {solutions.length > 0 ? (
-                <Link href="#industry-solutions" className={styles.solidButton}>
-                  Industry solutions
-                </Link>
+                <Link href="#industry-solutions" className={styles.solidButton}>{t('industrySolutions')}</Link>
               ) : null}
-              <Link href="#articles" className={solutions.length > 0 ? styles.outlineButton : styles.solidButton}>
-                Articles &amp; checklists
-              </Link>
+              <Link href="#articles" className={solutions.length > 0 ? styles.outlineButton : styles.solidButton}>{t('articlesChecklists')}</Link>
             </nav>
             <p className={styles.sectionMeta}>
               {total} article{total === 1 ? '' : 's'}
@@ -116,11 +107,11 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
 
         <div id="articles" className={styles.articleArchive}>
           {total === 0 ? (
-            <p className={styles.empty}>No articles published yet.</p>
+            <p className={styles.empty}>{t('noArticlesPublishedYet')}</p>
           ) : (
             <>
               {featured ? (
-                <section aria-label="Featured guide" className={styles.featuredSection}>
+                <section aria-label={t('featuredGuide')} className={styles.featuredSection}>
                   <Link href={`/blog/${featured.slug}`} className={styles.featuredCard}>
                     <div className={styles.featuredMedia}>
                       {featured.coverImage ? (
@@ -133,21 +124,19 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
                           priority
                         />
                       ) : (
-                        <span className={styles.imageFallback}>No cover image</span>
+                        <span className={styles.imageFallback}>{t('noCoverImage')}</span>
                       )}
                     </div>
                     <div className={styles.featuredCopy}>
-                      <p className={styles.eyebrow}>Featured guide</p>
+                      <p className={styles.eyebrow}>{t('featuredGuide')}</p>
                       <time dateTime={(featured.publishedAt ?? featured.createdAt).toISOString()} className={styles.sectionMeta}>
-                        {formatDate(featured.publishedAt ?? featured.createdAt)}
+                        {formatDate(featured.publishedAt ?? featured.createdAt, locale)}
                       </time>
                       <h2 className={styles.featuredTitle}>{featured.title}</h2>
                       {featured.excerpt ? (
                         <p className={styles.featuredExcerpt}>{featured.excerpt}</p>
                       ) : null}
-                      <span className={styles.textAction}>
-                        Read the full guide
-                        <ArrowRight size={18} aria-hidden="true" />
+                      <span className={styles.textAction}>{t('readTheFullGuide')}<ArrowRight size={18} aria-hidden="true" />
                       </span>
                     </div>
                   </Link>
@@ -158,10 +147,9 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
                 <section className={styles.postsSection}>
                   <div className={styles.sectionHeader}>
                     <h2 className={styles.sectionTitle}>
-                      {page === 1 ? 'Articles & checklists' : 'Latest articles'}
+                      {page === 1 ? t('articlesChecklists') : t('latestArticles')}
                     </h2>
-                    <span className={styles.sectionMeta}>
-                      Page {page} · Articles {visibleRange.start}–{visibleRange.end} of {total}
+                    <span className={styles.sectionMeta}>{t('page')} {page} {t('articles')} {visibleRange.start}–{visibleRange.end} of {total}
                     </span>
                   </div>
                   <div className={styles.postGrid}>

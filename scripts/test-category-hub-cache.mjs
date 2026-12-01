@@ -23,7 +23,10 @@ async function load(file, overrides = {}) {
 }
 
 const navigation = await load('../src/lib/product-category-navigation.ts')
-const categoryContent = await load('../src/lib/category-seo-content.ts')
+const categoryContent = await load('../src/lib/category-seo-content.ts', {
+  '@/content/category-seo/en': await load('../src/content/category-seo/en.ts'),
+  '@/content/category-seo/fr': await load('../src/content/category-seo/fr.ts'),
+})
 const catalogBackground = await load('../src/components/store/catalog-background.tsx', {
   '@/lib/utils': { cn: (...classes) => classes.filter(Boolean).join(' ') },
   './catalog-background.module.css': {},
@@ -52,7 +55,12 @@ const page = await load('../src/app/[locale]/(store)/categories/page.tsx', {
   '@/i18n/navigation': { Link: ({ children, href, ...props }) => createElement('a', { href, ...props }, children) },
   '@/i18n/metadata': metadata,
   '@/i18n/params': localeParams,
-  'next-intl/server': { setRequestLocale() {} },
+  'next-intl/server': {
+    setRequestLocale() {},
+    async getTranslations() {
+      return require('next-intl').createTranslator({ locale: 'en', messages: require('../src/messages/en/catalog.json') })
+    },
+  },
   'next/image': (props) => {
     const imageProps = { ...props }
     delete imageProps.fill

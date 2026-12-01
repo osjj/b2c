@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/routing'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 
 export interface ProductSearchResult {
@@ -14,11 +16,12 @@ export interface ProductSearchResult {
 
 export async function searchProductsByEmbedding(
   embedding: number[],
-  limit = 20
+  limit = 20,
+  locale: Locale = 'en',
 ): Promise<ProductSearchResult[]> {
   const vector = `[${embedding.join(',')}]`
 
-  const results = await prisma.$queryRawUnsafe<Array<{
+  const results = await prisma.$queryRaw<Array<{
     id: string
     name: string
     price: string
@@ -29,15 +32,15 @@ export async function searchProductsByEmbedding(
     image: string | null
     similarity: number
   }>>(
-    `
+    Prisma.sql`
       SELECT
         p.id,
-        p.name,
+        ${locale === 'fr' ? Prisma.sql`pt.name` : Prisma.sql`p.name`} AS name,
         p.price::text,
         p.sku,
-        p.description,
+        ${locale === 'fr' ? Prisma.sql`pt.description` : Prisma.sql`p.description`} AS description,
         p."usageScenes" AS usage_scenes,
-        c.name AS category_name,
+        ${locale === 'fr' ? Prisma.sql`ct.name` : Prisma.sql`c.name`} AS category_name,
         (
           SELECT url
           FROM product_images
@@ -45,16 +48,18 @@ export async function searchProductsByEmbedding(
           ORDER BY "sortOrder" ASC
           LIMIT 1
         ) AS image,
-        1 - (p.embedding <=> $1::vector) AS similarity
+        1 - (p.embedding <=> ${vector}::vector) AS similarity
       FROM products p
       LEFT JOIN categories c ON c.id = p."categoryId"
+      ${locale === 'fr' ? Prisma.sql`
+        JOIN product_translations pt ON pt.product_id = p.id AND pt.locale = 'fr' AND pt.status = 'PUBLISHED'
+        LEFT JOIN category_translations ct ON ct.category_id = c.id AND ct.locale = 'fr' AND ct.status = 'PUBLISHED'
+      ` : Prisma.empty}
       WHERE p."isActive" = true
         AND p.embedding IS NOT NULL
-      ORDER BY p.embedding <=> $1::vector
-      LIMIT $2
-    `,
-    vector,
-    limit
+      ORDER BY p.embedding <=> ${vector}::vector
+      LIMIT ${limit}
+    `
   )
 
   return results.map((result) => ({

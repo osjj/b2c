@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, FileText, Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -39,19 +40,12 @@ interface B2BProductActionsProps {
   summary?: ReactNode
 }
 
-const OPTION_LABELS: Record<string, string> = {
-  color: 'Color',
-  size: 'Size',
-  fit: 'Fit',
-  style: 'Style',
-  material: 'Material',
-  weightRange: 'Fit weight',
-}
+const OPTION_LABELS = ['color', 'size', 'fit', 'style', 'material', 'weightRange'] as const
 
 const OPTION_KEY_ORDER = ['color', 'style', 'size', 'material', 'fit', 'weightRange']
 
 function formatOptionKey(key: string) {
-  return OPTION_LABELS[key] || key
+  return key
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
@@ -90,6 +84,7 @@ export function B2BProductActions({
   catalog = false,
   summary,
 }: B2BProductActionsProps) {
+  const t = useTranslations('Catalog')
   const variantOptions = useMemo(
     () => variants.filter((variant) => Object.keys(variant.options).length > 0),
     [variants]
@@ -139,10 +134,12 @@ export function B2BProductActions({
           values.set(value, label || values.get(value) || value)
         }
       })
-      const label = variantOptions.find(variant => variant.optionLabels?.[key])?.optionLabels?.[key] ?? formatOptionKey(key)
+      const knownKey = OPTION_LABELS.find(option => option === key)
+      const fallbackLabel = knownKey ? t(`optionLabels.${knownKey}`) : formatOptionKey(key)
+      const label = variantOptions.find(variant => variant.optionLabels?.[key])?.optionLabels?.[key] ?? fallbackLabel
       return { key, label, values: [...values.entries()] }
     })
-  }, [optionKeys, variantOptions])
+  }, [optionKeys, variantOptions, t])
 
   const selectedVariant = useMemo(() => {
     if (!hasVariants) return undefined
@@ -222,8 +219,8 @@ export function B2BProductActions({
         && (tier.maxQuantity === null || selectedQuantity <= tier.maxQuantity)
       ) {
         return tier.maxQuantity === null
-          ? `Tiered price for ${tier.minQuantity}+ units`
-          : `Tiered price for ${tier.minQuantity}-${tier.maxQuantity} units`
+          ? t('tieredPriceForArg1Units', { arg1: tier.minQuantity })
+          : t('tieredPriceForArg1Arg2Units', { arg1: tier.minQuantity, arg2: tier.maxQuantity })
       }
     }
     return undefined
@@ -303,7 +300,7 @@ export function B2BProductActions({
 
         {!catalog && pricingTable && (
           <div className="space-y-2">
-            <p className="text-sm font-medium">Bulk Pricing</p>
+            <p className="text-sm font-medium">{t('bulkPricing')}</p>
             {pricingTable}
           </div>
         )}
@@ -354,7 +351,7 @@ export function B2BProductActions({
 
         {/* Quantity selector */}
         <div className={catalog ? cn(styles.optionRow, styles.quantityRow) : 'space-y-2'}>
-          <p className={catalog ? styles.optionLabel : 'text-sm font-medium'}>Quantity</p>
+          <p className={catalog ? styles.optionLabel : 'text-sm font-medium'}>{t('quantity')}</p>
           <QuantitySelector
             value={selectedQuantity}
             onChange={setQuantity}
@@ -365,11 +362,11 @@ export function B2BProductActions({
         {/* Current unit price and subtotal */}
         <div className={cn('flex items-baseline justify-between gap-2', catalog ? styles.priceTotals : 'border-y py-3')}>
           <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">Unit Price</p>
+            <p className="text-sm text-muted-foreground">{t('unitPrice')}</p>
             <p className="text-xl font-bold text-primary">{displayPrice(currentPrice)}</p>
           </div>
           <div className="text-right space-y-1">
-            <p className="text-sm text-muted-foreground">Subtotal</p>
+            <p className="text-sm text-muted-foreground">{t('subtotal')}</p>
             <p className="text-xl font-bold">{displayPrice(subtotal)}</p>
           </div>
         </div>
@@ -378,9 +375,8 @@ export function B2BProductActions({
         {!catalog && nextTierHint && (
           <div className="flex items-start gap-2 p-3 bg-amber-50 text-amber-800 rounded-lg text-sm">
             <Lightbulb className="h-5 w-5 shrink-0 mt-0.5" />
-            <p>
-              Add <strong>{nextTierHint.quantityNeeded}</strong> more units to unlock{' '}
-              <strong>{displayPrice(nextTierHint.nextPrice)}/unit</strong> and save{' '}
+            <p>{t('add')} <strong>{nextTierHint.quantityNeeded}</strong> {t('moreUnitsToUnlock')}{' '}
+              <strong>{displayPrice(nextTierHint.nextPrice)}/{t('unit')}</strong> {t('andSave')}{' '}
               {nextTierHint.savingsPercent}%
             </p>
           </div>
@@ -396,9 +392,7 @@ export function B2BProductActions({
       >
         {preview ? (
           <Button type="button" disabled size="lg" className="w-full">
-            <FileText className="h-4 w-4 mr-2" />
-            Add to Quote
-          </Button>
+            <FileText className="h-4 w-4 mr-2" />{t('addToQuote')}</Button>
         ) : (
           <AddToQuoteButton
             productId={productId}
@@ -412,18 +406,17 @@ export function B2BProductActions({
             size="lg"
             className={cn('w-full', catalog && [styles.orderButton, styles.quoteButton])}
           >
-            {catalog ? <>Add to Quote <ArrowRight aria-hidden="true" /></> : 'Add to Quote'}
+            {catalog ? <>{t('addToQuote')} <ArrowRight aria-hidden="true" /></> : t('addToQuote')}
           </AddToQuoteButton>
         )}
       </div>
       {catalog && pricingTable && (
         <details className={styles.tierPricing}>
-          <summary>Bulk Pricing</summary>
+          <summary>{t('bulkPricing')}</summary>
           {pricingTable}
           {nextTierHint && (
-            <p>
-              Add <strong>{nextTierHint.quantityNeeded}</strong> more units to unlock{' '}
-              <strong>{displayPrice(nextTierHint.nextPrice)}/unit</strong> and save{' '}
+            <p>{t('add')} <strong>{nextTierHint.quantityNeeded}</strong> {t('moreUnitsToUnlock')}{' '}
+              <strong>{displayPrice(nextTierHint.nextPrice)}/{t('unit')}</strong> {t('andSave')}{' '}
               {nextTierHint.savingsPercent}%.
             </p>
           )}

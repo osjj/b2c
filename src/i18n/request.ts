@@ -5,6 +5,6 @@ import {routing} from './routing'
 export default getRequestConfig(async ({requestLocale}) => {
   const requested = await requestLocale
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale
-  const common = (await import(`../messages/${locale}/common.json`)).default
-  return {locale, messages: {Common: common}, timeZone: 'UTC'}
+  const messages = (await (locale === 'fr' ? import('../messages/fr') : import('../messages/en'))).default
+  return {locale, messages, timeZone: 'UTC'}
 })

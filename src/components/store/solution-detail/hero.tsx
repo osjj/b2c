@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl'
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { formatUsageSceneLabel, type UsageScene } from '@/lib/usage-scenes'
@@ -23,17 +24,19 @@ export function SolutionHero({
   sectionLink,
   procurement,
 }: SolutionHeroProps) {
+  const locale = useLocale()
+  const t = useTranslations('Content')
   return (
     <section className={styles.hero}>
       <div className={styles.heroCopy}>
-        {!procurement && <p className={styles.eyebrow}>Basic Information</p>}
+        {!procurement && <p className={styles.eyebrow}>{t('basicInformation')}</p>}
         <h1 className={styles.heroTitle}>{title}</h1>
         {procurement ?? (excerpt ? <p className={styles.heroExcerpt}>{excerpt}</p> : null)}
         {!procurement && usageScenes.length > 0 ? (
           <div className={styles.heroScenes}>
             <Shield size={16} aria-hidden="true" />
             <span>
-              {usageScenes.slice(0, 2).map((scene) => formatUsageSceneLabel(scene as UsageScene)).join(' · ')}
+              {usageScenes.slice(0, 2).map((scene) => formatUsageSceneLabel(scene as UsageScene, locale)).join(' · ')}
               {usageScenes.length > 2 && ` +${usageScenes.length - 2}`}
             </span>
           </div>
@@ -57,7 +60,7 @@ export function SolutionHero({
             priority
           />
         ) : (
-          <span>Cover image not set</span>
+          <span>{t('coverImageNotSet')}</span>
         )}
       </div>
     </section>

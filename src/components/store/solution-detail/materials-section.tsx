@@ -1,22 +1,15 @@
+import { useTranslations } from 'next-intl'
 import { Package } from 'lucide-react'
 import type { MaterialItem } from '@/types/solution'
 
-const MATERIAL_META: Record<string, { label: string }> = {
-  'abs-plastic': { label: 'ABS Plastic' },
-  'cowhide-leather': { label: 'Cowhide Leather' },
-  'rubber': { label: 'Rubber' },
-  'nylon': { label: 'Nylon' },
-  'polyester': { label: 'Polyester' },
-  'steel': { label: 'Steel' },
-  'kevlar': { label: 'Kevlar' },
-  'nitrile': { label: 'Nitrile' },
-}
+const MATERIAL_KEYS = ["abs-plastic", "cowhide-leather", "rubber", "nylon", "polyester", "steel", "kevlar", "nitrile"] as const
 
 interface MaterialsSectionProps {
   materials: MaterialItem[] | null
 }
 
 export function MaterialsSection({ materials }: MaterialsSectionProps) {
+  const t = useTranslations('Content')
   if (!materials?.length) return null
 
   return (
@@ -25,15 +18,15 @@ export function MaterialsSection({ materials }: MaterialsSectionProps) {
         <div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/30">
           <div className="flex items-center gap-2">
             <Package className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold">Materials</h2>
+            <h2 className="text-sm font-semibold">{t('materials')}</h2>
           </div>
           <span className="text-xs text-muted-foreground">{materials.length} types</span>
         </div>
         <div className="p-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {materials.map((item) => {
-              const meta = MATERIAL_META[item.material]
-              if (!meta) return null
+              const key = MATERIAL_KEYS.find(value => value === item.material)
+              if (!key) return null
 
               return (
                 <div
@@ -44,7 +37,7 @@ export function MaterialsSection({ materials }: MaterialsSectionProps) {
                     <Package className="h-3.5 w-3.5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-medium text-foreground">{meta.label}</h3>
+                    <h3 className="text-sm font-medium text-foreground">{t(`materialsList.${key}`)}</h3>
                     {item.description && (
                       <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
                         {item.description}

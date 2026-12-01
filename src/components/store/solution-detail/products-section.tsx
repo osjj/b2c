@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { ShoppingBag, ArrowRight } from 'lucide-react'
 import { ProductCard } from '@/components/store/product-card'
@@ -30,6 +31,7 @@ interface ProductsSectionProps {
 }
 
 export function ProductsSection({ products, industryName }: ProductsSectionProps) {
+  const t = useTranslations('Content')
   if (!products?.length) return null
 
   return (
@@ -38,14 +40,13 @@ export function ProductsSection({ products, industryName }: ProductsSectionProps
         <div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/30">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold">Recommended Products</h2>
+            <h2 className="text-sm font-semibold">{t('recommendedProducts')}</h2>
             <span className="text-xs text-muted-foreground">for {industryName}</span>
           </div>
           <Link
             href="/products"
             className="flex items-center gap-1 text-xs text-primary hover:underline"
-          >
-            View all <ArrowRight className="h-3 w-3" />
+          >{t('viewAll')} <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
         <div className="p-3">

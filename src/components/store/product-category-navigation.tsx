@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { ChevronDown } from 'lucide-react'
 import type { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
@@ -10,7 +11,8 @@ export function ProductCategoryNavigation({
   categories: ReturnType<typeof buildProductCategoryNavigation>
   activeHref?: string
 }) {
-  const entries = [{ name: 'All Products', href: '/products' }, ...categories]
+  const t = useTranslations('Catalog')
+  const entries = [{ name: t('allProducts'), href: '/products' }, ...categories]
   const activeEntry = entries
     .filter(({ href }) => activeHref === href || activeHref.startsWith(`${href}/`))
     .reduce<(typeof entries)[number] | undefined>(
@@ -32,19 +34,19 @@ export function ProductCategoryNavigation({
 
   return (
     <aside className={styles.categoryRail}>
-      <nav className={styles.desktopCategoryNav} aria-label="Product categories">
-        <p className={styles.categoryNavHeading}>Product Categories</p>
+      <nav className={styles.desktopCategoryNav} aria-label={t('productCategories')}>
+        <p className={styles.categoryNavHeading}>{t('productCategoriesMore')}</p>
         {links}
       </nav>
       <details className={styles.mobileCategoryNav} open>
         <summary>
-          <span className={styles.categoryNavHeading}>Product Categories</span>
+          <span className={styles.categoryNavHeading}>{t('productCategoriesMore')}</span>
           <span className={styles.currentCategory}>
             {activeEntry?.name}
             <ChevronDown size={16} aria-hidden="true" />
           </span>
         </summary>
-        <nav aria-label="Product categories">{links}</nav>
+        <nav aria-label={t('productCategories')}>{links}</nav>
       </details>
     </aside>
   )

@@ -1,3 +1,6 @@
+import type { Locale } from '@/i18n/routing'
+import type { Currency } from '@/lib/currency/config'
+import { getToolCopy } from '@/lib/tool-copy'
 import { EXPOSURES, PPE_ITEMS, ROLES, SHIFTS, type Exposure, type RoleKey, type Shift } from './data'
 
 export const ASSUMPTIONS_DATE = '2026-10-03'
@@ -75,7 +78,7 @@ export function calculatePlan(headcount: string, role: RoleKey, shift: Shift, ex
   if (!Object.values(totals).every(Number.isFinite)) errors.items = 'The combined cost is too large. Reduce the inputs.'
   return { valid: valid && !errors.items, errors, rows: valid ? rows : [], totals, applicableItems, combined, roleMeta, shiftMeta, exposureMeta }
 }
-export function exportPlanCsv(headcount: string, role: RoleKey, shift: Shift, exposure: Exposure, assumptions: Assumptions, priceDate: string): string | null {
+export function exportPlanCsv(headcount: string, role: RoleKey, shift: Shift, exposure: Exposure, assumptions: Assumptions, priceDate: string, locale: Locale = 'en', currency: Currency = 'USD'): string | null {
   const plan = calculatePlan(headcount, role, shift, exposure, assumptions)
   if (!plan.valid || !/^\d{4}-\d{2}-\d{2}$/.test(priceDate)) return null
   const cells: (string | number)[][] = [
@@ -91,5 +94,6 @@ export function exportPlanCsv(headcount: string, role: RoleKey, shift: Shift, ex
     ...plan.rows.map(r => [r.name, r.unit, r.price, r.rate, r.reusable ? r.usage : '', r.pack, r.monthlyQty.toFixed(4), r.annualQty.toFixed(4), r.monthlyPurchase, r.annualPurchase, r.monthlyCost.toFixed(2), r.annualCost.toFixed(2), r.monthlyPurchaseCost.toFixed(2), r.annualPurchaseCost.toFixed(2)]),
     ['Total', '', '', '', '', '', '', '', '', '', plan.totals.monthly.toFixed(2), plan.totals.annual.toFixed(2), plan.totals.monthlyPurchase.toFixed(2), plan.totals.annualPurchase.toFixed(2)],
   ]
-  return cells.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const { text } = getToolCopy(locale)
+  return cells.map(row => row.map(cell => typeof cell === 'string' ? text(cell).replaceAll('USD', currency) : cell).map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n')
 }

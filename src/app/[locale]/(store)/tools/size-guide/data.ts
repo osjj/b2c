@@ -36,9 +36,10 @@ export const SIZE_CHART: SizeRow[] = [
   { mm: 330, usMen: '15', usWomen: '—', uk: '14', eu: '49', cn: '49', jp: '33.0' },
 ]
 
-export type System = 'mm' | 'usMen' | 'usWomen' | 'uk' | 'eu' | 'cn' | 'jp'
+export type System = 'mm' | 'cm' | 'usMen' | 'usWomen' | 'uk' | 'eu' | 'cn' | 'jp'
 
 export const SYSTEMS: { key: System; label: string; abbr: string }[] = [
+  { key: 'cm', label: 'Foot length (cm)', abbr: 'cm' },
   { key: 'mm', label: 'Foot length (mm)', abbr: 'mm' },
   { key: 'usMen', label: "US men's", abbr: 'US M' },
   { key: 'usWomen', label: "US women's", abbr: 'US W' },

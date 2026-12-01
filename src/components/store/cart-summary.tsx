@@ -1,52 +1,55 @@
 'use client'
+import { useTranslations } from 'next-intl'
 
 import { Link } from '@/i18n/navigation'
-import { useCart } from '@/hooks/use-cart'
+import type { CartItem } from '@/stores/cart'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { formatPrice } from '@/lib/utils'
+import { useCurrency } from '@/components/currency/CurrencyProvider'
+import { convertMoneyUnits } from '@/lib/currency/money'
+import { chargeTotals, formatStoredMoney } from '@/lib/currency/commerce'
 
-export function CartSummary() {
-  const { totalPrice, totalItems } = useCart()
+export function CartSummary({ items, totalItems }: { items: CartItem[]; totalItems: number }) {
+  const t = useTranslations('Commerce')
+  const { locale, currency, settings } = useCurrency()
+  const rate = settings.rates[currency]
+  const formatPrice = (charged: number) => formatStoredMoney(charged, locale, currency)
 
-  const shippingFee = totalPrice >= 100 ? 0 : 10
-  const total = totalPrice + shippingFee
+  const { subtotal: totalPrice, shippingFee, total } = chargeTotals(items, rate)
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Order Summary</CardTitle>
+        <CardTitle>{t('orderSummary')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Subtotal ({totalItems} items)</span>
+          <span className="text-muted-foreground">{t('subtotal68ba')}{totalItems} {t('items91a9')}</span>
           <span>{formatPrice(totalPrice)}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Shipping</span>
+          <span className="text-muted-foreground">{t('shipping')}</span>
           <span>
             {shippingFee === 0 ? (
-              <span className="text-green-600">Free</span>
+              <span className="text-green-600">{t('free')}</span>
             ) : (
               formatPrice(shippingFee)
             )}
           </span>
         </div>
         {shippingFee > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Free shipping on orders over $100
-          </p>
+          <p className="text-sm text-muted-foreground"> {t('freeShippingThreshold', { amount: formatPrice(Number(convertMoneyUnits(100, rate)) / 100) })} </p>
         )}
         <Separator />
         <div className="flex justify-between text-lg font-bold">
-          <span>Total</span>
+          <span>{t('total')}</span>
           <span>{formatPrice(total)}</span>
         </div>
       </CardContent>
       <CardFooter>
         <Button asChild className="w-full" size="lg">
-          <Link href="/checkout">Proceed to Checkout</Link>
+          <Link href="/checkout">{t('proceedToCheckout')}</Link>
         </Button>
       </CardFooter>
     </Card>

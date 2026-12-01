@@ -1,7 +1,7 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getPageAlternates } from '@/i18n/metadata'
 import { Link, permanentRedirect } from '@/i18n/navigation'
-import { setRequestLocale } from 'next-intl/server'
 import Image from 'next/image'
 import { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
@@ -35,16 +35,17 @@ type Props = {
 export async function generateMetadata({ params: routeParams, searchParams }: Props): Promise<Metadata> {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
   const params = await searchParams
   const search = typeof params.search === 'string' ? params.search : ''
   const page = normalizeCategoryPage(params.page)
 
-  let title = 'Wholesale PPE Products & Safety Equipment'
-  let description = 'Browse PPE products from Laifappe for bulk sourcing: safety gloves, steel toe footwear, workwear, helmets, eye protection, and respiratory equipment.'
+  let title = t('wholesalePPEProductsSafetyEquipment')
+  let description = t('browsePPEProductsFromLaifappeForBulkSourcing')
 
   if (search) {
-    title = `Search results for "${search}"`
-    description = `Find ${search} in our collection of safety equipment and PPE products.`
+    title = t('searchResultsForArg1', { arg1: search })
+    description = t('searchDescription', { search })
   }
 
   if (page > 1) {
@@ -77,6 +78,7 @@ export async function generateMetadata({ params: routeParams, searchParams }: Pr
 export default async function ProductsPage({ params: routeParams, searchParams }: Props) {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
   const params = await searchParams
   const page = normalizeCategoryPage(params.page)
   const category = typeof params.category === 'string' ? params.category : ''
@@ -138,10 +140,9 @@ export default async function ProductsPage({ params: routeParams, searchParams }
             <div className={styles.heroStripes} aria-hidden="true">
               <span /><span /><span />
             </div>
-            <h1 className={styles.heroTitle}>All <span>Products</span></h1>
-            <p className={styles.heroDescription}>Work safety equipment<br />for industrial buyers</p>
-            <a href="#catalog-products" className={styles.browseButton}>
-              Browse Products <ArrowRight size={19} aria-hidden="true" />
+            <h1 className={styles.heroTitle}>{t('allProductsPrefix')} <span>{t('products')}</span></h1>
+            <p className={styles.heroDescription}>{t('workSafetyEquipment')}<br />{t('forIndustrialBuyers')}</p>
+            <a href="#catalog-products" className={styles.browseButton}>{t('browseProducts')} <ArrowRight size={19} aria-hidden="true" />
             </a>
           </div>
           <div className={styles.heroArt}>
@@ -155,11 +156,11 @@ export default async function ProductsPage({ params: routeParams, searchParams }
           </div>
         </header>
       ) : (
-        <h1 className={styles.categoryTitle}>{search ? `Search results for “${search}”` : 'All Products'}</h1>
+        <h1 className={styles.categoryTitle}>{search ? t('searchResultsForArg1', { arg1: search }) : t('allProducts')}</h1>
       )}
       {showOverview && featuredProducts.length > 0 && (
         <section className={styles.featureSection} aria-labelledby="featured-products">
-          <h2 className="sr-only" id="featured-products">Featured Products</h2>
+          <h2 className="sr-only" id="featured-products">{t('featuredProducts')}</h2>
           <div className={styles.featureStrip}>
             {featuredProducts.map(({ product, label }) => (
               <ProductCard key={product.id} product={product} variant="featured" featuredLabel={label} />
@@ -169,11 +170,11 @@ export default async function ProductsPage({ params: routeParams, searchParams }
       )}
       <CatalogProductResults
         {...listing}
-        emptyText={search ? 'No products match your search.' : 'No products found.'}
+        emptyText={search ? t('noProductsMatchYourSearch') : t('noProductsFound')}
         toolbar={<CatalogSortForm path="/products" sort={sort.value} search={search} />}
       />
       {search && listing.products.length === 0 && (
-        <Link href="/products" className={styles.browseButton}>View All Products <ArrowRight size={19} aria-hidden="true" /></Link>
+        <Link href="/products" className={styles.browseButton}>{t('viewAllProducts')} <ArrowRight size={19} aria-hidden="true" /></Link>
       )}
     </CatalogListingLayout>
   )

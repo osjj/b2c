@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 
 export interface CartItem {
   productId: string
+  slug?: string
   variantId?: string
   name: string
   price: number

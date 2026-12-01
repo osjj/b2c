@@ -1,3 +1,4 @@
+import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -15,7 +16,7 @@ const DESCRIPTION =
 const QUOTE_HREF = '/quote'
 const QUOTE_SOURCE = 'tool-ppe-calculator'
 
-export const generateMetadata = createPageMetadata('/tools/ppe-calculator', {
+export const generateMetadata = createPageMetadata('/tools/ppe-calculator', locale => localizeToolMetadata(locale, {
   title: TITLE,
   description: DESCRIPTION,
   keywords: [
@@ -49,7 +50,7 @@ export const generateMetadata = createPageMetadata('/tools/ppe-calculator', {
     description: DESCRIPTION,
     images: ['/og-image-main.webp'],
   },
-})
+}))
 
 const REPLACEMENT_GUIDE = [
   {
@@ -118,6 +119,7 @@ const FAQ = [
 export default async function PpeCalculatorPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const { labels, text } = getToolCopy(locale)
   const siteUrl = getStorefrontBaseUrl(locale)
 
   const faqJsonLd = {
@@ -160,15 +162,15 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
     <div className={[theme.page, "min-h-screen pb-24"].join(" ")}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, faqJsonLd)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(toolJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, toolJsonLd)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
       />
 
       <nav className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] pt-4 text-xs">
@@ -180,27 +182,18 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
           </li>
           <ChevronRight className="h-3 w-3" />
           <li>
-            <Link href="/tools" className="hover:text-foreground transition-colors">
-              Tools
-            </Link>
+            <Link href="/tools" className="hover:text-foreground transition-colors">{labels.tools}</Link>
           </li>
           <ChevronRight className="h-3 w-3" />
-          <li className="text-foreground font-medium">PPE Calculator</li>
+          <li className="text-foreground font-medium">{labels.ppeCalculator}</li>
         </ol>
       </nav>
 
       {/* Hero */}
       <header data-tool-hero className={[theme.hero, "mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]"].join(" ")}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">
-          Planning Tool · Free
-        </p>
-        <h1 className="mb-5 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-          PPE Quantity Calculator
-        </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Start with a construction, mining or warehouse example, or enter your own workforce.
-          Adjust issue rates and prices to see monthly and annual quantities, cost per worker and a downloadable CSV.
-        </p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">{labels.planningToolFree}</p>
+        <h1 className="mb-5 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{labels.ppeQuantityCalculator}</h1>
+        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{labels.startWithAConstructionMiningOrWarehouseExample}</p>
       </header>
 
       <div className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]">
@@ -209,61 +202,47 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
 
       {/* How it works */}
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-6">
-          How to calculate PPE needs
-        </h2>
-        <p className="max-w-[76ch] text-muted-foreground text-base leading-[1.85] mb-6">
-          A replenishment plan starts with assessed tasks, selected items, workforce size, usage records and supplier prices. The defaults are illustrative; the editable inputs use this logic:
-        </p>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-6">{labels.howToCalculatePpeNeeds}</h2>
+        <p className="max-w-[76ch] text-muted-foreground text-base leading-[1.85] mb-6">{labels.aReplenishmentPlanStartsWithAssessedTasksSelected}</p>
         <div className="rounded-none border bg-background p-6 text-sm leading-relaxed">
-          <span className="text-primary font-semibold">Monthly quantity</span> ={' '}
-          <span className="text-foreground">Workers</span> ×{' '}
-          <span className="text-foreground">Baseline rate per worker</span> ×{' '}
-          <span className="text-foreground">Role multiplier</span> ×{' '}
-          <span className="text-foreground">Shift multiplier</span> ×{' '}
-          <span className="text-foreground">Exposure multiplier</span>
+          <span className="text-primary font-semibold">{labels.monthlyQuantity}</span> ={' '}
+          <span className="text-foreground">{labels.workers}</span> ×{' '}
+          <span className="text-foreground">{labels.baselineRatePerWorker}</span> ×{' '}
+          <span className="text-foreground">{labels.roleMultiplier}</span> ×{' '}
+          <span className="text-foreground">{labels.shiftMultiplier}</span> ×{' '}
+          <span className="text-foreground">{labels.exposureMultiplier}</span>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-3 mt-8">
           <div className="rounded-none border bg-background p-5">
             <Clock className="h-5 w-5 text-primary mb-2" />
-            <h3 className="font-semibold text-foreground mb-1">Shift pattern</h3>
-            <p className="text-sm text-muted-foreground">
-              Illustrative factors: single shift 1.0, extended 1.5, continuous 2.2. Avoid double-counting the workforce.
-            </p>
+            <h3 className="font-semibold text-foreground mb-1">{labels.shiftPattern}</h3>
+            <p className="text-sm text-muted-foreground">{labels.illustrativeFactorsSingleShift10Extended1}</p>
           </div>
           <div className="rounded-none border bg-background p-5">
             <RefreshCw className="h-5 w-5 text-primary mb-2" />
-            <h3 className="font-semibold text-foreground mb-1">Exposure level</h3>
-            <p className="text-sm text-muted-foreground">
-              Illustrative factors: low 0.7, medium 1.0, high 1.6. Adjust item usage from your own records.
-            </p>
+            <h3 className="font-semibold text-foreground mb-1">{labels.exposureLevel}</h3>
+            <p className="text-sm text-muted-foreground">{labels.illustrativeFactorsLow07Medium10}</p>
           </div>
           <div className="rounded-none border bg-background p-5">
             <FileCheck className="h-5 w-5 text-primary mb-2" />
-            <h3 className="font-semibold text-foreground mb-1">Stock and initial issue</h3>
-            <p className="text-sm text-muted-foreground">
-              The estimate excludes initial issue and current stock. Set reserves according to lead times and the site plan.
-            </p>
+            <h3 className="font-semibold text-foreground mb-1">{labels.stockAndInitialIssue}</h3>
+            <p className="text-sm text-muted-foreground">{labels.theEstimateExcludesInitialIssueAndCurrentStock}</p>
           </div>
         </div>
       </section>
 
       {/* Replacement schedule */}
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-3">
-          Replacement decisions and budget assumptions
-        </h2>
-        <p className="max-w-[76ch] text-muted-foreground text-base leading-relaxed mb-6">
-          A budget cycle does not determine when PPE remains safe. Use the product instructions, inspection findings and site program; the calculator cycles are editable planning assumptions.
-        </p>
-        <div className="overflow-x-auto border bg-background" role="region" aria-label="PPE replacement intervals" tabIndex={0}>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-3">{labels.replacementDecisionsAndBudgetAssumptions}</h2>
+        <p className="max-w-[76ch] text-muted-foreground text-base leading-relaxed mb-6">{labels.aBudgetCycleDoesNotDetermineWhenPpe}</p>
+        <div className="overflow-x-auto border bg-background" role="region" aria-label={labels.ppeReplacementIntervals} tabIndex={0}>
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-muted/60">
-                <th className="border-b px-4 py-3 text-left font-semibold">PPE Item</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">Replacement interval</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">Basis for replacement</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.ppeItem2}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.replacementInterval}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.basisForReplacement}</th>
               </tr>
             </thead>
             <tbody>
@@ -272,9 +251,9 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
                   key={row.item}
                   className="border-b last:border-b-0 odd:bg-background even:bg-muted/20"
                 >
-                  <td className="px-4 py-3 align-top font-medium">{row.item}</td>
-                  <td className="px-4 py-3 align-top text-foreground/85">{row.interval}</td>
-                  <td className="px-4 py-3 align-top text-foreground/85">{row.lifespan}</td>
+                  <td className="px-4 py-3 align-top font-medium">{text(row.item)}</td>
+                  <td className="px-4 py-3 align-top text-foreground/85">{text(row.interval)}</td>
+                  <td className="px-4 py-3 align-top text-foreground/85">{text(row.lifespan)}</td>
                 </tr>
               ))}
             </tbody>
@@ -284,17 +263,15 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
 
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
         <ToolRelatedGuidesSection
-          title="Use these guides to refine your PPE quantities"
-          description="The calculator gives a planning number. These buying guides help you adjust that number by task, replacement rate, and PPE category before sending an RFQ."
+          title={labels.useTheseGuidesToRefineYourPpeQuantities}
+          description={labels.theCalculatorGivesAPlanningNumberTheseBuying}
           guides={TOOL_RELATED_GUIDES['ppe-calculator']}
         />
       </section>
 
       {/* FAQ */}
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-8">
-          Frequently asked questions
-        </h2>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-8">{labels.frequentlyAskedQuestions}</h2>
         <div className="space-y-5">
           {FAQ.map((item) => (
             <details
@@ -302,10 +279,10 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
               className="group rounded-none border bg-background p-5 [&_summary::-webkit-details-marker]:hidden"
             >
               <summary className="flex items-start justify-between gap-4 cursor-pointer font-semibold text-foreground list-none">
-                <span>{item.q}</span>
+                <span>{text(item.q)}</span>
                 <ChevronRight className="h-5 w-5 flex-shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
               </summary>
-              <p className="mt-3 text-muted-foreground leading-relaxed">{item.a}</p>
+              <p className="mt-3 text-muted-foreground leading-relaxed">{text(item.a)}</p>
             </details>
           ))}
         </div>
@@ -317,20 +294,10 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
           <div className="flex items-start gap-4">
             <Info className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
             <div>
-              <h2 className="mb-3 text-2xl font-extrabold leading-tight">
-                Next step: get a tailored quote
-              </h2>
-              <p className="text-muted-foreground leading-relaxed mb-5">
-                Once you have a consumption estimate, send it to our sourcing team for a
-                quote, or use the{' '}
-                <Link href="/tools/ai-quote" className="text-primary font-semibold hover:underline">
-                  AI Quote Generator
-                </Link>{' '}
-                to match it to specific SKUs from our catalog with real pricing. Or learn
-                the standards behind the items in our{' '}
-                <Link href="/blog/construction-safety-footwear-guide" className="text-primary font-semibold hover:underline">
-                  construction safety footwear guide
-                </Link>
+              <h2 className="mb-3 text-2xl font-extrabold leading-tight">{labels.nextStepGetATailoredQuote}</h2>
+              <p className="text-muted-foreground leading-relaxed mb-5">{labels.onceYouHaveAConsumptionEstimateSendIt}{' '}
+                <Link href="/tools/ai-quote" className="text-primary font-semibold hover:underline">{labels.aiQuoteGenerator}</Link>{' '}{labels.toMatchItToSpecificSkusFromOur}{' '}
+                <Link href="/blog/construction-safety-footwear-guide" className="text-primary font-semibold hover:underline">{labels.constructionSafetyFootwearGuide}</Link>
                 .
               </p>
               <div className="flex flex-wrap gap-3">
@@ -338,21 +305,15 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
                   href={QUOTE_HREF}
                   data-source={QUOTE_SOURCE}
                   className="inline-flex items-center gap-2 rounded-none bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Request quote
-                </Link>
+                >{labels.requestQuote}</Link>
                 <Link
                   href="/tools/ai-quote"
                   className="inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                >
-                  Open AI Quote
-                </Link>
+                >{labels.openAiQuote}</Link>
                 <Link
                   href="/products"
                   className="inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                >
-                  Browse catalog
-                </Link>
+                >{labels.browseCatalog}</Link>
               </div>
             </div>
           </div>

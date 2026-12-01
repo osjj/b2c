@@ -107,3 +107,12 @@ test('denied or silently unavailable storage gives a recoverable failure', () =>
     })
   }
 })
+
+test('a French draft keeps the original label and rebuilds a French technical interpretation', () => {
+  const original = 'EN388:2016+A1:2018 4X43CP; SAMPLE-REF'
+  const stored = serializeGloveMarkingInquiry(original, draftId, undefined, now, 'fr')
+  const draft = parseGloveMarkingInquiry(stored, draftId, now)
+  assert.equal(draft?.input, original)
+  assert.match(draft?.message ?? '', /Interprétation du marquage/)
+  assert.match(draft?.message ?? '', /SAMPLE-REF/)
+})

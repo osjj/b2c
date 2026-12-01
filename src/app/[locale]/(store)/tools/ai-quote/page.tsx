@@ -1,4 +1,6 @@
 'use client'
+import { useQuoteCurrency } from '@/components/tools/ai-quote/use-quote-currency'
+import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@/i18n/navigation'
@@ -15,7 +17,7 @@ import { QuoteTable } from '@/components/tools/ai-quote/QuoteTable'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { calculateQuoteTotal } from '@/lib/ai-quote'
+import { priceQuote } from '@/lib/ai-quote'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
 import type { AiQuoteResponse, QuoteItem } from '@/types/ai-quote'
 import theme from '../tools-theme.module.css'
@@ -43,6 +45,8 @@ const STEPS = [
 ] as const
 
 export default function AiQuotePage() {
+  const { labels, text } = useToolCopy()
+  const { options, display } = useQuoteCurrency()
   const [description, setDescription] = useState('')
   const [items, setItems] = useState<QuoteItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -86,7 +90,7 @@ export default function AiQuotePage() {
       const response = await fetch('/api/tools/ai-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ description: description.trim() }),
+        body: JSON.stringify({ description: description.trim(), locale: options.locale, currency: options.currency }),
       })
 
       const data = (await response.json()) as AiQuoteResponse
@@ -116,37 +120,30 @@ export default function AiQuotePage() {
     setActiveStep(0)
   }
 
-  const total = calculateQuoteTotal(items)
+  const { total } = priceQuote(items, options)
 
   return (
     <div className={theme.page}>
       <div className={styles.shell}>
-        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-          <Link href="/">Home</Link>
+        <nav aria-label={labels.breadcrumb} className={styles.breadcrumb}>
+          <Link href="/">{labels.home}</Link>
           <ChevronRight size={15} aria-hidden="true" />
-          <Link href="/tools">Tools</Link>
+          <Link href="/tools">{labels.tools}</Link>
           <ChevronRight size={15} aria-hidden="true" />
-          <span aria-current="page">AI Quote</span>
+          <span aria-current="page">{labels.aiQuote}</span>
         </nav>
 
         <section data-tool-hero className={styles.hero} aria-labelledby="quote-title">
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
-              <Sparkles size={16} aria-hidden="true" />
-              AI-Powered Tool
-            </p>
-            <h1 id="quote-title">
-              Describe Your Needs,
-              <span>Get an Instant Quote</span>
+              <Sparkles size={16} aria-hidden="true" />{labels.aiPoweredTool}</p>
+            <h1 id="quote-title">{labels.describeYourNeeds}<span>{labels.getAnInstantQuote}</span>
             </h1>
-            <p>
-              Enter your workforce, job roles, and site hazards. Our AI runs semantic search
-              against your real product catalog and generates a quote you can edit and export.
-            </p>
+            <p>{labels.enterYourWorkforceJobRolesAndSiteHazards}</p>
           </div>
 
-          <aside className={styles.retrieval} aria-label="Retrieval Pipeline">
-            <p>Retrieval Pipeline</p>
+          <aside className={styles.retrieval} aria-label={labels.retrievalPipeline}>
+            <p>{labels.retrievalPipeline}</p>
             <ol>
               {STEPS.map((step, index) => {
                 const isCurrentlyActive = index === activeStep && isLoading
@@ -156,8 +153,8 @@ export default function AiQuotePage() {
                       {isCurrentlyActive ? <Loader2 size={17} className="motion-safe:animate-spin" /> : '0' + (index + 1)}
                     </span>
                     <div>
-                      <strong>{step.label}</strong>
-                      <span>{step.sub}</span>
+                      <strong>{text(step.label)}</strong>
+                      <span>{text(step.sub)}</span>
                     </div>
                   </li>
                 )
@@ -171,11 +168,8 @@ export default function AiQuotePage() {
             <div className={styles.panelHeading}>
               <span aria-hidden="true">01</span>
               <div>
-                <h2 id="quote-requirements">Describe Your Requirements</h2>
-                <p id="quote-input-help">
-                  Include job roles, headcount, work environment, key hazards, and whether you need a
-                  complete kit.
-                </p>
+                <h2 id="quote-requirements">{labels.describeYourRequirements}</h2>
+                <p id="quote-input-help">{labels.includeJobRolesHeadcountWorkEnvironmentKeyHazards}</p>
               </div>
             </div>
 
@@ -185,17 +179,17 @@ export default function AiQuotePage() {
                 onChange={(event) => setDescription(event.target.value)}
                 aria-labelledby="quote-requirements"
                 aria-describedby="quote-input-help"
-                placeholder="e.g. We have 50 welders who need head, eye, hand, and respiratory protection. The site has sparks, high heat, and fumes."
+                placeholder={labels.eGWeHave50WeldersWhoNeed}
                 className={styles.input}
                 disabled={isLoading}
               />
 
               <div className={styles.examples}>
-                <p>Example briefs</p>
+                <p>{labels.exampleBriefs}</p>
                 {EXAMPLES.map((example) => (
-                  <button key={example} type="button" disabled={isLoading} onClick={() => setDescription(example)}>
+                  <button key={example} type="button" disabled={isLoading} onClick={() => setDescription(text(example))}>
                     <ChevronRight size={15} aria-hidden="true" />
-                    {example}
+                    {text(example)}
                   </button>
                 ))}
               </div>
@@ -210,38 +204,32 @@ export default function AiQuotePage() {
                 >
                   {isLoading ? (
                     <>
-                      <Loader2 className="motion-safe:animate-spin" aria-hidden="true" />
-                      Generating...
-                    </>
+                      <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> {labels.genProgress} </>
                   ) : (
-                    <>
-                      Generate Quote
-                      <WandSparkles aria-hidden="true" />
+                    <>{labels.generateQuote}<WandSparkles aria-hidden="true" />
                     </>
                   )}
                 </Button>
-                <Button type="button" variant="outline" size="lg" className={styles.secondary} onClick={handleReset}>
-                  Reset
-                </Button>
+                <Button type="button" variant="outline" size="lg" className={styles.secondary} onClick={handleReset}>{labels.reset}</Button>
               </div>
 
-              <div className={styles.generation} aria-label="Generation Pipeline">
-                <p><ShieldCheck size={16} aria-hidden="true" /> Generation Pipeline</p>
+              <div className={styles.generation} aria-label={labels.generationPipeline}>
+                <p><ShieldCheck size={16} aria-hidden="true" /> {labels.generationPipeline}</p>
                 <ol>
                   {STEPS.map((step, index) => {
                     const isCurrentlyActive = index === activeStep && isLoading
                     const isDone = index < activeStep || (!isLoading && items.length > 0)
                     return (
                       <li key={step.label} data-done={isDone} aria-current={isCurrentlyActive ? 'step' : undefined}>
-                        <span>Step {index + 1}</span>
-                        <strong>{step.label}</strong>
+                        <span>{labels.step} {index + 1}</span>
+                        <strong>{text(step.label)}</strong>
                       </li>
                     )
                   })}
                 </ol>
               </div>
 
-              {error ? <p className={styles.error} role="alert">{error}</p> : null}
+              {error ? <p className={styles.error} role="alert">{text(error)}</p> : null}
             </div>
           </section>
 
@@ -250,18 +238,16 @@ export default function AiQuotePage() {
               <span aria-hidden="true">02</span>
               <div className={styles.resultHeading}>
                 <div>
-                  <h2 id="quote-results">Quote Results</h2>
+                  <h2 id="quote-results">{labels.quoteResults}</h2>
                   <p aria-live="polite">
                     {items.length > 0
-                      ? items.length + (items.length === 1 ? ' item generated' : ' items generated') + ' — edit quantities or remove items as needed.'
-                      : 'Your editable quote will appear here after generation.'}
+                      ? `${items.length} ${text(items.length === 1 ? 'item generated' : 'items generated')} — ${text('edit quantities or remove items as needed.')}`
+                      : labels.yourEditableQuoteWillAppearHereAfterGeneration}
                   </p>
                 </div>
                 {items.length > 0 ? (
                   <Button type="button" variant="ghost" className={styles.regenerate} onClick={handleReset}>
-                    <RefreshCw aria-hidden="true" />
-                    Regenerate
-                  </Button>
+                    <RefreshCw aria-hidden="true" />{labels.regenerate}</Button>
                 ) : null}
               </div>
             </div>
@@ -270,33 +256,33 @@ export default function AiQuotePage() {
               {isLoading ? (
                 <div className={styles.empty} role="status">
                   <Loader2 size={32} className="motion-safe:animate-spin" aria-hidden="true" />
-                  <p>Generating your quote…</p>
+                  <p>{labels.generatingYourQuote}</p>
                 </div>
               ) : items.length > 0 ? (
                 <div className={styles.resultBody}>
                   <dl className={styles.metrics}>
                     <div>
-                      <dt>Items</dt>
+                      <dt>{labels.items}</dt>
                       <dd>{items.length}</dd>
                     </div>
                     <div>
-                      <dt>Quantity</dt>
+                      <dt>{labels.quantity}</dt>
                       <dd>{items.reduce((sum, item) => sum + item.quantity, 0)}</dd>
                     </div>
                     <div>
-                      <dt>Total</dt>
-                      <dd>¥{total.toFixed(2)}</dd>
+                      <dt>{labels.total}</dt>
+                      <dd>{display(total)}</dd>
                     </div>
                   </dl>
 
-                  <div className={styles.resultTable} role="region" aria-label="Editable quote items" tabIndex={0}>
+                  <div className={styles.resultTable} role="region" aria-label={labels.editableQuoteItems} tabIndex={0}>
                     <QuoteTable items={items} onChange={setItems} />
                   </div>
 
                   <div className={styles.exports}>
                     <div>
-                      <h3>Export This Quote</h3>
-                      <p>Any quantity edits or removed items will be reflected in the export.</p>
+                      <h3>{labels.exportThisQuote}</h3>
+                      <p>{labels.anyQuantityEditsOrRemovedItemsWillBe}</p>
                     </div>
                     <ExportButtons items={items} />
                   </div>
@@ -304,11 +290,8 @@ export default function AiQuotePage() {
               ) : (
                 <div className={styles.empty}>
                   <Sparkles size={34} aria-hidden="true" />
-                  <h3>Waiting for Your Input</h3>
-                  <p>
-                    Describe your workforce and hazards to begin. The AI will search your product
-                    catalog and generate an editable, exportable procurement quote.
-                  </p>
+                  <h3>{labels.waitingForYourInput}</h3>
+                  <p>{labels.describeYourWorkforceAndHazardsToBeginThe}</p>
                 </div>
               )}
             </div>
@@ -317,8 +300,8 @@ export default function AiQuotePage() {
 
         <div className={styles.guides} data-tool-reading>
           <ToolRelatedGuidesSection
-            title="Guides to prepare a better quote request"
-            description="Use these high-intent buying guides when you need to turn the generated shortlist into quantities, standards, kit structure, and supplier questions."
+            title={labels.guidesToPrepareABetterQuoteRequest}
+            description={labels.useTheseHighIntentBuyingGuidesWhenYou}
             guides={TOOL_RELATED_GUIDES['ai-quote']}
           />
         </div>

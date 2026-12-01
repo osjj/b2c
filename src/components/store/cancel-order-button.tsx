@@ -1,4 +1,6 @@
 'use client'
+import { commerceErrorKey } from '@/lib/currency/commerce-errors'
+import { useTranslations } from 'next-intl'
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -23,6 +25,8 @@ interface CancelOrderButtonProps {
 }
 
 export function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
+  const t = useTranslations('Commerce')
+
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
@@ -31,9 +35,9 @@ export function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
     startTransition(async () => {
       const result = await cancelOrder(orderId)
       if (result.error) {
-        toast.error(result.error)
+        toast.error(t(commerceErrorKey(result.error)))
       } else {
-        toast.success('Order cancelled successfully')
+        toast.success(t('cancelledSuccess'))
         router.refresh()
       }
       setOpen(false)
@@ -43,17 +47,15 @@ export function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive">Cancel Order</Button>
+        <Button variant="destructive">{t('cancelOrder')}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Cancel Order?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to cancel this order? This action cannot be undone.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t('cancelOrder65ad')}</AlertDialogTitle>
+          <AlertDialogDescription> {t('areYouSureYouWantToCancelThis')} </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep Order</AlertDialogCancel>
+          <AlertDialogCancel>{t('keepOrder')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleCancel}
             disabled={pending}
@@ -62,7 +64,7 @@ export function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
             {pending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              'Cancel Order'
+              t('cancelOrder')
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

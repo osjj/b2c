@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from 'next-intl'
 import { Link, usePathname } from "@/i18n/navigation"
 import {
   ArrowRight,
@@ -50,6 +51,8 @@ export function ProductsNavMenu({
   mobile = false,
   onNavigate,
 }: ProductsNavMenuProps) {
+  const t = useTranslations('Home')
+
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -184,15 +187,13 @@ export function ProductsNavMenu({
           href="/products"
           aria-current={active ? "page" : undefined}
           onClick={navigate}
-        >
-          Products
-        </Link>
+        >{t('products')}</Link>
         {hasCategories && (
           <button
             ref={toggleRef}
             className={styles.toggle}
             type="button"
-            aria-label="Browse product categories"
+            aria-label={t('browseProductCategories')}
             aria-controls={panelId}
             aria-expanded={open}
             onClick={() => {
@@ -205,17 +206,16 @@ export function ProductsNavMenu({
         )}
       </div>
       {open && hasCategories && (
-        <section ref={panelRef} className={styles.panel} id={panelId} aria-label="Product categories">
+        <section ref={panelRef} className={styles.panel} id={panelId} aria-label={t('productCategories')}>
           <div className={styles.catalogIntro}>
-            <p className={styles.catalogLabel}>Product catalog</p>
-            <p className={styles.catalogTitle}>Find your protection.</p>
-            <p className={styles.catalogDescription}>Browse our range by category.</p>
-            <Link className={styles.allProducts} href="/products" aria-current={pathname === "/products" ? "page" : undefined} onClick={navigate}>
-              All products <ArrowRight size={16} aria-hidden="true" />
+            <p className={styles.catalogLabel}>{t('productCatalog')}</p>
+            <p className={styles.catalogTitle}>{t('findYourProtection')}</p>
+            <p className={styles.catalogDescription}>{t('browseOurRangeByCategory')}</p>
+            <Link className={styles.allProducts} href="/products" aria-current={pathname === "/products" ? "page" : undefined} onClick={navigate}>{t('allProducts')}{' '}<ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles.catalogContent}>
-            <p className={styles.panelLabel}>Shop by category</p>
+            <p className={styles.panelLabel}>{t('shopByCategory')}</p>
             <ul className={styles.categories}>
               {categories.map((category, index) => {
                 const Icon = categoryIcons[category.slug] ?? Package

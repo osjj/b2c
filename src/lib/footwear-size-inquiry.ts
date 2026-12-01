@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/routing'
+import { getToolCopy, fillToolMessage } from './tool-copy'
 import { z } from 'zod'
 
 import {
@@ -31,6 +33,7 @@ const draftRowSchema = z.object({
 
 const draftSchema = z.object({
   version: z.literal(1),
+  locale: z.enum(['en', 'fr']).optional(),
   id: z.string().refine(isFootwearInquiryDraftId),
   createdAt: z.number().int().min(0),
   sparePercent: z.number().min(0).max(100).refine(value => /^\d+(?:\.\d{1,2})?$/.test(String(value))),
@@ -87,19 +90,21 @@ function restorePlan(stored: StoredDraft): AllocationPlan | null {
   return plan
 }
 
-function buildMessage(plan: AllocationPlan): string {
-  const labels = new Map(FOOTWEAR_SYSTEMS.map(system => [system.value, system.label]))
+function buildMessage(plan: AllocationPlan, locale: Locale = 'en'): string {
+  const { labels, text } = getToolCopy(locale)
+  const systems = new Map(FOOTWEAR_SYSTEMS.map(system => [system.value, text(system.label)]))
   const rows = plan.rows.map((row, index) => {
-    const model = row.model ? JSON.stringify(row.model) : 'unspecified'
-    const color = row.color ? JSON.stringify(row.color) : 'unspecified'
-    return `${index + 1}. Model ${model}; color ${color}; ${labels.get(row.system)} ${row.size}: base ${row.quantity}, spares ${row.orderQuantity - row.quantity}, order ${row.orderQuantity} pairs${row.overridden ? ' (manual adjustment)' : ''}.`
+    const model = row.model ? JSON.stringify(row.model) : labels.notSpecified
+    const color = row.color ? JSON.stringify(row.color) : labels.notSpecified
+    return fillToolMessage(labels.reportLine, index + 1, model, color, systems.get(row.system) ?? row.system, row.size,
+      row.quantity, row.orderQuantity - row.quantity, row.orderQuantity, row.overridden ? labels.noteManual : '')
   })
   const message = [
-    'Please quote safety footwear for this confirmed size allocation.',
-    `All quantities are pairs. Suggested spare rate: ${plan.sparePercent}%; final quantities below include any manual adjustments.`,
+    labels.pleaseQuoteSafetyFootwearForThisConfirmedSize,
+    fillToolMessage(labels.allQuantitiesArePairsSuggestedSpareRateValue, plan.sparePercent),
     ...rows,
-    `Totals: base ${plan.totals.workers}; final spares ${plan.totals.spares}; final order ${plan.totals.order} pairs.`,
-    "Please confirm the exact model's size chart, width, sample fit, available colors, MOQ and delivery terms. Sizes remain in their entered system; no regional conversion has been applied.",
+    fillToolMessage(labels.totalsBaseValueFinalSparesValueFinalOrder, plan.totals.workers, plan.totals.spares, plan.totals.order),
+    labels.pleaseConfirmTheExactModelSSizeChart,
   ].join('\n')
   if (message.length > FOOTWEAR_INQUIRY_MESSAGE_LIMIT) {
     throw new Error('This plan is too long for the 6000-character RFQ message. Export Excel and email it to sales@laifappe.com, or create a smaller plan. Your allocation has been kept.')
@@ -108,12 +113,12 @@ function buildMessage(plan: AllocationPlan): string {
 }
 
 /** Save only validated aggregate quantities; regenerate the message when reading. */
-export function serializeFootwearInquiry(plan: AllocationPlan, draftId: string, now = Date.now()): string {
+export function serializeFootwearInquiry(plan: AllocationPlan, draftId: string, now = Date.now(), locale: Locale = 'en'): string {
   if (!plan.valid || plan.errors.length > 0) {
     throw new Error('Correct the allocation errors before sending a valid plan to the RFQ.')
   }
   const result = draftSchema.safeParse({
-    version: 1, id: draftId, createdAt: now, sparePercent: plan.sparePercent,
+    version: 1, ...(locale === 'fr' ? { locale } : {}), id: draftId, createdAt: now, sparePercent: plan.sparePercent,
     rows: plan.rows.map(row => ({
       model: row.model, color: row.color, system: row.system, size: row.size,
       quantity: row.quantity, orderQuantity: row.orderQuantity, overridden: row.overridden,
@@ -132,7 +137,7 @@ export function serializeFootwearInquiry(plan: AllocationPlan, draftId: string, 
     || restored.totals.order !== plan.totals.order) {
     throw new Error('The allocation quantities are not consistent. Recalculate the plan before sending it to the RFQ.')
   }
-  buildMessage(restored)
+  buildMessage(restored, locale)
   return JSON.stringify(result.data)
 }
 
@@ -144,14 +149,14 @@ export function parseFootwearInquiry(value: string | null, draftId: string, now 
     if (!result.success || result.data.id !== draftId || now < result.data.createdAt || now - result.data.createdAt >= DRAFT_TTL_MS) return null
     const plan = restorePlan(result.data)
     if (!plan) return null
-    return { id: result.data.id, createdAt: result.data.createdAt, plan, message: buildMessage(plan) }
+    return { id: result.data.id, createdAt: result.data.createdAt, plan, message: buildMessage(plan, result.data.locale) }
   } catch {
     return null
   }
 }
 
 /** Store a unique draft in this tab's session and return its opaque handoff URL. */
-export function saveFootwearInquiry(plan: AllocationPlan): string {
+export function saveFootwearInquiry(plan: AllocationPlan, locale: Locale = 'en'): string {
   if (typeof window === 'undefined') throw new Error('Open the size allocator in your browser to prepare an RFQ.')
   let draftId: string
   try {
@@ -159,7 +164,7 @@ export function saveFootwearInquiry(plan: AllocationPlan): string {
   } catch {
     throw new Error('Your browser could not create an RFQ draft. Export Excel and email it to sales@laifappe.com, or try again in a supported browser.')
   }
-  const serialized = serializeFootwearInquiry(plan, draftId)
+  const serialized = serializeFootwearInquiry(plan, draftId, Date.now(), locale)
   try {
     const key = `${FOOTWEAR_INQUIRY_STORAGE_PREFIX}${draftId}`
     window.sessionStorage.setItem(key, serialized)

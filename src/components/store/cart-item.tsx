@@ -1,18 +1,25 @@
 'use client'
+import { useTranslations } from 'next-intl'
 
 import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
 import { Minus, Plus, Trash2 } from 'lucide-react'
-import { useCart, type CartItem as CartItemType } from '@/hooks/use-cart'
+import type { CartItem as CartItemType } from '@/stores/cart'
 import { Button } from '@/components/ui/button'
-import { formatPrice } from '@/lib/utils'
+import { useCurrency } from '@/components/currency/CurrencyProvider'
+import { chargeTotals, formatStoredMoney } from '@/lib/currency/commerce'
 
 interface CartItemProps {
   item: CartItemType
+  updateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>
+  removeItem: (productId: string, variantId?: string) => Promise<void>
 }
 
-export function CartItem({ item }: CartItemProps) {
-  const { updateQuantity, removeItem } = useCart()
+export function CartItem({ item, updateQuantity, removeItem }: CartItemProps) {
+  const t = useTranslations('Commerce')
+  const { locale, currency, settings } = useCurrency()
+  const rate = settings.rates[currency]
+  const formatPrice = (charged: number) => formatStoredMoney(charged, locale, currency)
 
   const handleDecrease = () => {
     if (item.quantity > 1) {
@@ -39,21 +46,19 @@ export function CartItem({ item }: CartItemProps) {
             className="object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-            No image
-          </div>
+          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs"> {t('noImage')} </div>
         )}
       </div>
 
       <div className="flex-1 min-w-0">
         <Link
-          href={`/products/${item.productId}`}
+          href={item.slug ? `/products/${item.slug}` : '/products'}
           className="font-medium hover:text-primary line-clamp-2"
         >
           {item.name}
         </Link>
         <p className="text-lg font-bold mt-1">
-          {formatPrice(item.price)}
+          {formatPrice(chargeTotals([item], rate).lines[0].price)}
         </p>
 
         <div className="flex items-center justify-between mt-3">
@@ -80,7 +85,7 @@ export function CartItem({ item }: CartItemProps) {
 
           <div className="flex items-center gap-4">
             <span className="font-bold">
-              {formatPrice(item.price * item.quantity)}
+              {formatPrice(chargeTotals([item], rate).lines[0].total)}
             </span>
             <Button
               variant="ghost"

@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from 'next-intl'
+import { getPathname } from '@/i18n/navigation'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import {
   ArrowRight,
@@ -17,6 +19,8 @@ interface BlogCommercialLinksSectionProps {
 }
 
 export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogCommercialLinksSectionProps) {
+  const locale = useLocale()
+  const t = useTranslations('Content')
   if (!links) {
     return null
   }
@@ -32,12 +36,9 @@ export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogComm
   return (
     <section className={styles.section} aria-labelledby="article-related-ppe">
       <header className={styles.header}>
-        <p className={styles.kicker}>Related PPE</p>
-        <h2 id="article-related-ppe" className={styles.title}>Source the PPE covered in this guide</h2>
-        <p className={styles.intro}>
-          Move from research to a buyer shortlist with the matching solution page,
-          category paths, selected PPE options, and RFQ next steps.
-        </p>
+        <p className={styles.kicker}>{t('relatedPPE')}</p>
+        <h2 id="article-related-ppe" className={styles.title}>{t('sourceThePPECoveredInThisGuide')}</h2>
+        <p className={styles.intro}>{t('moveFromResearchToABuyerShortlistWith')}</p>
       </header>
 
       {featuredCategory && (
@@ -68,26 +69,26 @@ export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogComm
       <div className={styles.directory}>
         <div className={styles.column}>
           {visible(links.solution) && <div className={styles.group}>
-            <SectionLabel icon={Boxes} label="Solution" />
+            <SectionLabel icon={Boxes} label={t('solution')} />
             <ul className={styles.links}>
               <SourcingLink link={links.solution} />
             </ul>
           </div>}
           {(showConstructionChecklist || Boolean(resources?.length)) && (
             <div className={styles.group}>
-              <SectionLabel icon={FileText} label="Buyer resources" />
+              <SectionLabel icon={FileText} label={t('buyerResources')} />
               <ul className={styles.links}>
                 {showConstructionChecklist && (
                   <li>
-                    <Link
+                    <a
                       data-download-asset="construction-ppe-checklist"
                       data-download-source="blog-commercial-links"
                       href="/downloads/construction-ppe-checklist.pdf"
                       className={styles.link}
                     >
-                      <span>Download checklist</span>
+                      <span>{t('downloadChecklist')}{locale === 'fr' && ' (EN)'}</span>
                       <ArrowRight size={15} aria-hidden="true" />
-                    </Link>
+                    </a>
                   </li>
                 )}
                 {resources?.map((resource) => (
@@ -100,7 +101,7 @@ export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogComm
 
         {categories.length > 0 && (
           <div className={styles.group}>
-            <SectionLabel icon={Tags} label="PPE categories" />
+            <SectionLabel icon={Tags} label={t('pPECategoriesMore')} />
             <ul className={styles.links}>
               {categories.map((category) => (
                 <SourcingLink key={category.href} link={category} />
@@ -111,7 +112,7 @@ export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogComm
 
         {products.length > 0 && (
           <div className={`${styles.group} ${styles.shortlist}`}>
-            <SectionLabel icon={ShoppingBag} label="Buyer shortlist" />
+            <SectionLabel icon={ShoppingBag} label={t('buyerShortlist')} />
             <ul className={styles.links}>
               {products.map((product) => (
                 <SourcingLink key={product.href} link={product} />
@@ -125,12 +126,17 @@ export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogComm
 }
 
 function SourcingLink({ link }: { link: BlogCommercialLink }) {
+  const locale = useLocale()
+  const downloadRoute = link.href.startsWith('/downloads/')
+  const attachment = downloadRoute && /\.[a-z0-9]+(?:[?#]|$)/i.test(link.href)
+  const ResourceLink = downloadRoute ? 'a' : Link
+  const href = downloadRoute && !attachment ? getPathname({ href: link.href, locale }) : link.href
   return (
     <li>
-      <Link href={link.href} data-source={link.source} className={styles.link}>
-        <span>{link.label}</span>
+      <ResourceLink href={href} data-source={link.source} className={styles.link}>
+        <span>{link.label}{attachment && locale === 'fr' && ' (EN)'}</span>
         <ArrowRight size={15} aria-hidden="true" />
-      </Link>
+      </ResourceLink>
     </li>
   )
 }

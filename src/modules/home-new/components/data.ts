@@ -1,3 +1,4 @@
+import type { CopyTranslator } from '@/i18n/messages'
 export const ASSET_BASE = "/newpage/xuanchuan"
 
 const factoryTourAssetUrls = {
@@ -14,40 +15,40 @@ export type CategoryCard = {
   preferredSubcategories?: readonly string[]
 }
 
-export const categories: CategoryCard[] = [
+export const getProtectionCards = (t: CopyTranslator<'Home'>): CategoryCard[] => ([
   {
     slug: "hand-protection",
-    name: "Hand protection",
+    name: t('handProtection'),
     preferredSubcategories: ["cut-resistant-gloves", "welding-gloves", "nitrile-coated-gloves"],
   },
   {
     slug: "foot-protection",
-    name: "Foot protection",
+    name: t('footProtection'),
   },
   {
     slug: "head-protection",
-    name: "Head protection",
+    name: t('headProtection'),
     preferredSubcategories: ["safety-helmets", "bump-caps", "hearing-protection"],
   },
   {
     slug: "body-protection",
-    name: "Body protection",
+    name: t('bodyProtection'),
     preferredSubcategories: ["hi-vis-workwear", "rainwear", "general-workwear"],
   },
   {
     slug: "eye-protection",
-    name: "Eye protection",
+    name: t('eyeProtection'),
     preferredSubcategories: ["safety-glasses", "safety-goggles", "face-shields"],
   },
   {
     slug: "respiratory-protection",
-    name: "Respiratory",
+    name: t('respiratory'),
   },
   {
     slug: "fall-protection",
-    name: "Fall protection",
+    name: t('fallProtection'),
   },
-]
+])
 
 export type ProductCard = {
   tag: string
@@ -107,38 +108,38 @@ export type CatalogProofProduct = {
   name: string
 }
 
-export const catalogProofProducts: CatalogProofProduct[] = [
+export const getCatalogProofProducts = (t: CopyTranslator<'Home'>): CatalogProofProduct[] => ([
   {
     image: "https://shop.laifappe.com/products/1768788267415-92ot6n.webp",
     certification: "EN 388",
-    name: "Nitrile coated work gloves",
+    name: t('nitrileCoatedWorkGloves'),
   },
   {
     image: "https://shop.laifappe.com/products/1775980746266-0-5jol54.webp",
     certification: "CE EN397",
-    name: "Vented ABS safety helmet",
+    name: t('ventedAbsSafetyHelmet'),
   },
   {
     image: "/homepage/hero-safety-shoes.webp",
     certification: "EN ISO 20345",
-    name: "Steel-toe safety shoes",
+    name: t('steelToeSafetyShoes'),
   },
   {
     image: "https://shop.laifappe.com/products/1775991463161-0-mb86vn.webp",
     certification: "EN 166",
-    name: "Anti-fog safety glasses",
+    name: t('antiFogSafetyGlasses'),
   },
   {
     image: "https://shop.laifappe.com/products/1769917430784-uk0l1k.webp",
     certification: "EN 407",
-    name: "Leather welding gloves",
+    name: t('leatherWeldingGloves'),
   },
   {
     image: "https://shop.laifappe.com/products/1768835454170-5gbnjn.webp",
     certification: "ANSI / ISEA",
-    name: "Industrial FRP helmet",
+    name: t('industrialFrpHelmet'),
   },
-]
+])
 
 export const industries = [
   {
@@ -169,82 +170,82 @@ export const industries = [
   },
 ]
 
-export const facilityImages = [
+export const getFacilityImages = (t: CopyTranslator<'Home'>) => ([
   {
     image: "https://shop.laifappe.com/homepage/hero01-e2ec99111d.webp",
-    alt: "Laifappe production line",
+    alt: t('laifappeProductionLine'),
     tag: "PRODUCTION LINE",
-    caption: "Seven active lines - Foshan, 2025",
+    caption: t('sevenActiveLinesFoshan2025'),
     tall: true,
   },
   {
     image: "https://shop.laifappe.com/homepage/hero02-2a99dcb0f1.webp",
-    alt: "Quality control station",
+    alt: t('qualityControlStation'),
     tag: "QC LAB",
-    caption: "Batch testing before shipment",
+    caption: t('batchTestingBeforeShipment'),
   },
   {
     image: "https://shop.laifappe.com/homepage/hero03-f50b7e747b.webp",
-    alt: "Manufacturing equipment",
+    alt: t('manufacturingEquipment'),
     tag: "EQUIPMENT",
-    caption: "Precision manufacturing",
+    caption: t('precisionManufacturing'),
   },
   {
     image: "https://shop.laifappe.com/homepage/canku02-5cbd18a7cb.webp",
-    alt: "Warehouse inventory",
+    alt: t('warehouseInventory'),
     tag: "WAREHOUSE",
-    caption: "Ready-to-ship inventory",
+    caption: t('readyToShipInventory'),
   },
-]
+])
 
-export const factoryTourImages = [
+export const getFactoryTourImages = (t: CopyTranslator<'Home'>) => ([
   {
     src: factoryTourAssetUrls.chuangfang,
-    alt: "Laifappe factory building exterior",
-    title: "Factory building",
+    alt: t('laifappeFactoryBuildingExterior'),
+    title: t('factoryBuilding'),
   },
   {
     src: factoryTourAssetUrls.chhuangfan2,
-    alt: "Laifappe factory entrance with company signage",
-    title: "Factory entrance",
+    alt: t('laifappeFactoryEntranceWithCompanySignage'),
+    title: t('factoryEntrance'),
   },
   {
     src: factoryTourAssetUrls.chuangfang3,
-    alt: "Laifappe factory exterior and loading area",
-    title: "Factory exterior",
+    alt: t('laifappeFactoryExteriorAndLoadingArea'),
+    title: t('factoryExterior'),
   },
   {
     src: factoryTourAssetUrls.officeTeam02,
-    alt: "Laifappe office team workspace",
-    title: "Office team",
+    alt: t('laifappeOfficeTeamWorkspace'),
+    title: t('officeTeam'),
   },
   {
     src: factoryTourAssetUrls.canku03,
-    alt: "Laifappe warehouse storage area",
-    title: "Warehouse",
+    alt: t('laifappeWarehouseStorageArea'),
+    title: t('warehouse'),
   },
-]
+])
 
-export const testimonials = [
+export const getTestimonials = (t: CopyTranslator<'Home'>) => ([
   {
     quote:
-      "We've been sourcing PPE from Laifappe for 5 years. Their quality consistency and on-time delivery have been exceptional. The custom branding service is a great bonus.",
-    name: "Michael Chen",
-    role: "Procurement Director",
-    logo: "BUILDCORP",
+      t('weVeBeenSourcingPpeFromLaifappeFor5Years'),
+    name: t('michaelChen'),
+    role: t('procurementDirector'),
+    logo: t('buildcorp'),
   },
   {
     quote:
-      "We've worked with Laifappe for many years. They understand our requirements very well. Their OEM service is outstanding, fast and precise.",
-    name: "Sarah Williams",
-    role: "CEO",
-    logo: "SAFETYFIRST",
+      t('weVeWorkedWithLaifappeForManyYearsTheyUnderstand'),
+    name: t('sarahWilliams'),
+    role: t('ceo'),
+    logo: t('safetyfirst'),
   },
   {
     quote:
-      "The flame-resistant workwear meets all our strict safety requirements. Their technical support team helped us choose the right products for offshore operations.",
-    name: "Ahmed Hassan",
-    role: "HSE Manager",
-    logo: "PETROGLOBAL",
+      t('theFlameResistantWorkwearMeetsAllOurStrictSafetyRequirements'),
+    name: t('ahmedHassan'),
+    role: t('hseManager'),
+    logo: t('petroglobal'),
   },
-]
+])

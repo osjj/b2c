@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { HelpCircle, ChevronDown } from 'lucide-react'
 import type { ContentBlock } from '@/components/store/content-renderer'
@@ -68,6 +69,7 @@ function FaqAccordionItem({ faq, isOpen, onToggle }: { faq: FaqItem; isOpen: boo
 }
 
 export function FaqSection({ content }: FaqSectionProps) {
+  const t = useTranslations('Content')
   const [openIndex, setOpenIndex] = useState<number>(0)
 
   if (!content?.blocks?.length) return null
@@ -81,7 +83,7 @@ export function FaqSection({ content }: FaqSectionProps) {
         <div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/30">
           <div className="flex items-center gap-2">
             <HelpCircle className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold">FAQ</h2>
+            <h2 className="text-sm font-semibold">{t('fAQ')}</h2>
           </div>
           <span className="text-xs text-muted-foreground">{faqs.length} questions</span>
         </div>

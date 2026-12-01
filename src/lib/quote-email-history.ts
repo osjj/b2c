@@ -4,6 +4,9 @@ import { prisma } from '@/lib/prisma'
 import { parseQuoteEmailRecord, QUOTE_EMAIL_REQUEST_PREFIX } from '@/lib/quote-email-outbox'
 
 export type QuoteEmailHistoryItem = {
+  locale?: 'en' | 'fr'
+  currency?: 'USD' | 'EUR'
+  exchangeRate?: string
   id: string
   sender: string
   recipient: string
@@ -96,7 +99,7 @@ export async function getQuoteEmailHistory({
     // Explicit projection keeps private fingerprints and lease ownership out
     // of the client component even though the admin is authorized to read.
     return {
-      id: record.id, sender: record.sender, recipient: record.recipient, subject: record.subject,
+      id: record.id, locale: record.locale, currency: record.currency, exchangeRate: record.exchangeRate, sender: record.sender, recipient: record.recipient, subject: record.subject,
       customerEmail: record.customerEmail, phone: record.phone, name: record.name,
       companyName: record.companyName, source: record.source, entryPage: record.entryPage,
       referrer: record.referrer, message: record.message, textBody: record.textBody,

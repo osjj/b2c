@@ -1,6 +1,6 @@
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { Link, getPathname, redirect } from '@/i18n/navigation'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { auth } from '@/lib/auth'
 import { buildPageTitle } from '@/lib/seo-title'
@@ -8,27 +8,26 @@ import { User, Package, MapPin, Settings } from 'lucide-react'
 import styles from '../../customer-pages.module.css'
 
 const accountLinks = [
-  { href: '/account', label: 'Profile', icon: User },
-  { href: '/account/orders', label: 'Orders', icon: Package },
-  { href: '/account/addresses', label: 'Addresses', icon: MapPin },
-  { href: '/account/settings', label: 'Settings', icon: Settings },
+  { href: '/account', label: 'profile' as const, icon: User },
+  { href: '/account/orders', label: 'orders' as const, icon: Package },
+  { href: '/account/addresses', label: 'addresses' as const, icon: MapPin },
+  { href: '/account/settings', label: 'settings' as const, icon: Settings },
 ]
 
-export const metadata: Metadata = {
-  title: {
-    default: buildPageTitle('My Account'),
-    template: '%s | Account | Laifappe',
-  },
-  description: 'Manage your Laifappe profile, saved addresses, and account order history.',
-  robots: {
-    index: false,
-    follow: true,
-  },
+export async function generateMetadata({params}: LocalePageProps): Promise<Metadata> {
+  const {locale} = await getLocaleParams(params)
+  const t = await getTranslations({locale, namespace: 'Commerce'})
+  return {
+    title: {default: buildPageTitle(t('accountMetaTitle')), template: t('accountMetaTemplate')},
+    description: t('accountMetaDescription'),
+    robots: {index: false, follow: true},
+  }
 }
 
 export default async function AccountLayout({ children, params }: LocalePageProps & { children: React.ReactNode }) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Commerce')
 
   const session = await auth()
 
@@ -40,7 +39,7 @@ export default async function AccountLayout({ children, params }: LocalePageProp
     <div className={styles.page}>
       <div className={`container ${styles.accountBody}`}>
         <aside>
-          <nav aria-label="Account navigation" className={styles.accountNav}>
+          <nav aria-label={t('accountNavigation')} className={styles.accountNav}>
             {accountLinks.map((link) => {
               const Icon = link.icon
               return (
@@ -50,7 +49,7 @@ export default async function AccountLayout({ children, params }: LocalePageProp
                   className={styles.accountLink}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               )
             })}

@@ -1,3 +1,4 @@
+import type { CopyTranslator } from '@/i18n/messages'
 import { COMPANY_NAME } from "@/lib/company"
 
 export const aboutImageUrls = {
@@ -19,160 +20,160 @@ export const aboutImageUrls = {
   zhengshu: "https://shop.laifappe.com/homepage/zhengshu-a1b9e78882.webp",
 } as const
 
-export const heroStats = [
-  { value: "2003", label: "Founded in Foshan" },
-  { value: "7", label: "Production lines" },
-  { value: "100+", label: "Technicians" },
-  { value: "50+", label: "Export countries" },
-]
+export const getHeroStats = (t: CopyTranslator<'About'>) => ([
+  { value: "2003", label: t('foundedInFoshan') },
+  { value: "7", label: t('productionLines') },
+  { value: "100+", label: t('technicians') },
+  { value: "50+", label: t('exportCountries') },
+])
 
-export const auditPills = [
-  "Factory direct PPE programs",
-  "Certificate files on request",
-  "OEM / ODM sample approval",
-  "Pre-shipment packing photos",
-  "Global logistics coordination",
-]
+export const getAuditPills = (t: CopyTranslator<'About'>) => ([
+  t('factoryDirectPpePrograms'),
+  t('certificateFilesOnRequest'),
+  t('oemOdmSampleApproval'),
+  t('preShipmentPackingPhotos'),
+  t('globalLogisticsCoordination'),
+])
 
-export const supplierFacts = [
-  { label: "Business", value: COMPANY_NAME },
-  { label: "Founded", value: "2003" },
-  { label: "Location", value: "Foshan, Guangdong, China" },
-  { label: "Focus", value: "Industrial PPE manufacturing and sourcing" },
-  { label: "Main categories", value: "Gloves, safety shoes, helmets, workwear, eye and respiratory protection" },
-]
+export const getSupplierFacts = (t: CopyTranslator<'About'>) => ([
+  { label: t('business'), value: COMPANY_NAME },
+  { label: t('founded'), value: "2003" },
+  { label: t('location'), value: t('foshanGuangdongChina') },
+  { label: t('focus'), value: t('industrialPpeManufacturingAndSourcing') },
+  { label: t('mainCategories'), value: t('glovesSafetyShoesHelmetsWorkwearEyeAndRespiratoryProtection') },
+])
 
-export const companyIntroParagraphs = [
-  "Founded in Foshan in 2003, Yuelaifa started by supplying a broad range of labor protection products for local factories, construction teams, distributors, and project buyers. The product range expanded from daily-use PPE into gloves, safety footwear, workwear, safety helmets, eye and face protection, respiratory protection, fall protection, and jobsite safety accessories.",
-  "As the Yuelaifa and Laifappe brands developed, the company built a more complete B2B supply model: product selection, factory production, sample confirmation, OEM/ODM customization, quality inspection, packaging, and export coordination. Today, Laifappe supports buyers who need both ready-to-source PPE categories and factory-backed production for repeat purchasing programs.",
-  "Our factory production covers core PPE categories including work gloves, safety shoes, helmets, protective clothing, and related safety equipment. We keep the sourcing process practical: confirm specifications, review samples, prepare documents, inspect packing, and coordinate shipment before bulk orders leave the facility.",
-]
+export const getCompanyIntroParagraphs = (t: CopyTranslator<'About'>) => ([
+  t('foundedInFoshanIn2003YuelaifaStartedBySupplyingA'),
+  t('asTheYuelaifaAndLaifappeBrandsDevelopedTheCompanyBuilt'),
+  t('ourFactoryProductionCoversCorePpeCategoriesIncludingWorkGloves'),
+])
 
-export const companyHighlights = [
-  { value: "2003", label: "Established" },
-  { value: "7", label: "Core PPE categories" },
-  { value: "OEM", label: "Branding support" },
-  { value: "B2B", label: "Procurement focus" },
-]
+export const getCompanyHighlights = (t: CopyTranslator<'About'>) => ([
+  { value: "2003", label: t('established') },
+  { value: "7", label: t('corePpeCategories') },
+  { value: "OEM", label: t('brandingSupport') },
+  { value: "B2B", label: t('procurementFocus') },
+])
 
-export const companyIntroImages = [
+export const getCompanyIntroImages = (t: CopyTranslator<'About'>) => ([
   {
     image: aboutImageUrls.chuangfang,
-    title: "Factory campus entrance",
-    description: "Yuelaifa production campus and company entrance in Foshan.",
+    title: t('factoryCampusEntrance'),
+    description: t('yuelaifaProductionCampusAndCompanyEntranceInFoshan'),
   },
   {
     image: aboutImageUrls.chhuangfan2,
-    title: "Company building facade",
-    description: "Real office and factory building with visible Yuelaifa signage.",
+    title: t('companyBuildingFacade'),
+    description: t('realOfficeAndFactoryBuildingWithVisibleYuelaifaSignage'),
   },
   {
     image: aboutImageUrls.chuangfang3,
-    title: "Workshop, warehouse, and packing",
-    description: "Production floor, material storage, and packing workflow in one sourcing process.",
+    title: t('workshopWarehouseAndPacking'),
+    description: t('productionFloorMaterialStorageAndPackingWorkflowInOneSourcing'),
   },
-]
+])
 
-export const businessScope = [
-  "Head, hand, foot, body, eye, respiratory, and fall protection",
-  "Yuelaifa / Laifappe branded PPE and private-label programs",
-  "Factory production for gloves, safety shoes, helmets, workwear, and related PPE",
-  "Bulk order coordination, sample approval, packaging, certificates, and export shipment",
-]
+export const getBusinessScope = (t: CopyTranslator<'About'>) => ([
+  t('headHandFootBodyEyeRespiratoryAndFallProtection'),
+  t('yuelaifaLaifappeBrandedPpeAndPrivateLabelPrograms'),
+  t('factoryProductionForGlovesSafetyShoesHelmetsWorkwearAndRelated'),
+  t('bulkOrderCoordinationSampleApprovalPackagingCertificatesAndExportShipment'),
+])
 
-export const presencePhotos = [
+export const getPresencePhotos = (t: CopyTranslator<'About'>) => ([
   {
     image: aboutImageUrls.factoryFacility,
-    title: "Factory facility",
-    label: "Production plant",
-    description: "Factory equipment and production space for protective and safety products.",
+    title: t('factoryFacility'),
+    label: t('productionPlant'),
+    description: t('factoryEquipmentAndProductionSpaceForProtectiveAndSafetyProducts'),
   },
   {
     image: aboutImageUrls.zhanshiting,
-    title: "Showroom and store display",
-    label: "Real product display",
-    description: "PPE categories displayed for sample review, comparison, and buyer visits.",
+    title: t('showroomAndStoreDisplay'),
+    label: t('realProductDisplay'),
+    description: t('ppeCategoriesDisplayedForSampleReviewComparisonAndBuyerVisits'),
   },
   {
     image: aboutImageUrls.officeTeam02,
-    title: "Office team",
-    label: "Sales and operations",
-    description: "Office workspace for quotation, order follow-up, document preparation, and customer support.",
+    title: t('officeTeam'),
+    label: t('salesAndOperations'),
+    description: t('officeWorkspaceForQuotationOrderFollowUpDocumentPreparationAnd'),
   },
   {
     image: aboutImageUrls.zhanghui01,
-    title: "Customer discussions",
-    label: "Buyer meeting",
-    description: "Face-to-face product review with distributors and overseas procurement buyers.",
+    title: t('customerDiscussions'),
+    label: t('buyerMeeting'),
+    description: t('faceToFaceProductReviewWithDistributorsAndOverseasProcurement'),
   },
-]
+])
 
-export const factorySteps = [
+export const getFactorySteps = (t: CopyTranslator<'About'>) => ([
   {
     number: "01",
-    title: "Material and specification review",
-    description: "Confirm materials, performance requirements, size grading, color, packaging, and target standards.",
+    title: t('materialAndSpecificationReview'),
+    description: t('confirmMaterialsPerformanceRequirementsSizeGradingColorPackagingAndTarget'),
   },
   {
     number: "02",
-    title: "Controlled production",
-    description: "Coordinate production lines around confirmed samples, order quantity, labeling, and delivery window.",
+    title: t('controlledProduction'),
+    description: t('coordinateProductionLinesAroundConfirmedSamplesOrderQuantityLabelingAnd'),
   },
   {
     number: "03",
-    title: "In-process inspection",
-    description: "Check workmanship, fit, labeling, packing details, and product consistency before final carton sealing.",
+    title: t('inProcessInspection'),
+    description: t('checkWorkmanshipFitLabelingPackingDetailsAndProductConsistencyBefore'),
   },
   {
     number: "04",
-    title: "Shipment documentation",
-    description: "Provide product photos, packing details, certificates, and logistics coordination before dispatch.",
+    title: t('shipmentDocumentation'),
+    description: t('provideProductPhotosPackingDetailsCertificatesAndLogisticsCoordinationBefore'),
   },
-]
+])
 
-export const certifications = [
-  { mark: "CE", label: "EU compliance documents" },
-  { mark: "ISO", label: "9001 quality management" },
-  { mark: "ANSI", label: "ISEA product standards" },
-  { mark: "EN", label: "388 / 397 / 166 / 20345" },
-  { mark: "BSCI", label: "Audit support" },
-]
+export const getCertifications = (t: CopyTranslator<'About'>) => ([
+  { mark: t('ce'), label: t('euComplianceDocuments') },
+  { mark: t('iso'), label: t('9001QualityManagement') },
+  { mark: t('ansi'), label: t('iseaProductStandards') },
+  { mark: t('en'), label: "388 / 397 / 166 / 20345" },
+  { mark: t('bsci'), label: t('auditSupport') },
+])
 
-export const oemCapabilities = [
+export const getOemCapabilities = (t: CopyTranslator<'About'>) => ([
   {
-    title: "Material Options",
-    description: "Select fabrics, coating, leather, outsole, shell, lenses, reflective tape, labels, and carton formats.",
-  },
-  {
-    title: "Product Specification",
-    description: "Refine fit, grip, protection level, comfort, color, size range, and compliance requirements.",
+    title: t('materialOptions'),
+    description: t('selectFabricsCoatingLeatherOutsoleShellLensesReflectiveTapeLabels'),
   },
   {
-    title: "Private Label Packaging",
-    description: "Support logo application, hang tags, barcode labels, polybags, color boxes, and export cartons.",
+    title: t('productSpecification'),
+    description: t('refineFitGripProtectionLevelComfortColorSizeRangeAnd'),
   },
   {
-    title: "Sample Approval",
-    description: "Review samples for material, workmanship, color, packaging, and documents before bulk production.",
+    title: t('privateLabelPackaging'),
+    description: t('supportLogoApplicationHangTagsBarcodeLabelsPolybagsColorBoxes'),
   },
-]
+  {
+    title: t('sampleApproval2'),
+    description: t('reviewSamplesForMaterialWorkmanshipColorPackagingAndDocumentsBefore'),
+  },
+])
 
-export const deliverySteps = [
-  { title: "Quote", detail: "Itemized unit price, MOQ, packaging, certificate scope, and lead time." },
-  { title: "Sample", detail: "Sample review or photo confirmation before order scale-up." },
-  { title: "Production", detail: "Batch production with in-process checks and packaging confirmation." },
-  { title: "Shipping", detail: "FOB, CIF, DDP, sea freight, air freight, or express shipment support." },
-]
+export const getDeliverySteps = (t: CopyTranslator<'About'>) => ([
+  { title: t('quote'), detail: t('itemizedUnitPriceMoqPackagingCertificateScopeAndLeadTime') },
+  { title: t('sample'), detail: t('sampleReviewOrPhotoConfirmationBeforeOrderScaleUp') },
+  { title: t('production'), detail: t('batchProductionWithInProcessChecksAndPackagingConfirmation') },
+  { title: t('shipping'), detail: t('fobCifDdpSeaFreightAirFreightOrExpressShipment') },
+])
 
-export const buyerProof = [
+export const getBuyerProof = (t: CopyTranslator<'About'>) => ([
   {
     image: aboutImageUrls.zhanghui01,
-    title: "Trade show product review",
-    description: "Buyers can compare materials, product categories, and sample quality directly with our team.",
+    title: t('tradeShowProductReview'),
+    description: t('buyersCanCompareMaterialsProductCategoriesAndSampleQualityDirectly'),
   },
   {
     image: aboutImageUrls.zhanghui02,
-    title: "Distributor conversations",
-    description: "We support PPE importers and distributors with catalog, certificate, packaging, and repeat order details.",
+    title: t('distributorConversations'),
+    description: t('weSupportPpeImportersAndDistributorsWithCatalogCertificatePackaging'),
   },
-]
+])

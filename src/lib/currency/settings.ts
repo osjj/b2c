@@ -12,13 +12,15 @@ export const currencySettingsSchema = z.strictObject({
   roundingDecimals: z.number().int().min(0).max(20),
 })
 
-const readCurrencySettings = unstable_cache(async (): Promise<CurrencySettings> => {
+export async function readCurrentCurrencySettings(): Promise<CurrencySettings> {
   const row = await prisma.setting.findUnique({
     where: { key: currencySettingsKey },
     select: { value: true },
   })
   return row ? currencySettingsSchema.parse(row.value) : defaultCurrencySettings
-}, [currencySettingsKey], { tags: [currencySettingsTag] })
+}
+
+const readCurrencySettings = unstable_cache(readCurrentCurrencySettings, [currencySettingsKey], { tags: [currencySettingsTag] })
 
 export async function getCurrencySettings(): Promise<CurrencySettings> {
   try {

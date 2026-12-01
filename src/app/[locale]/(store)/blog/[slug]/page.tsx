@@ -1,8 +1,9 @@
+import { useTranslations } from 'next-intl'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPublishedFrPaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
@@ -39,12 +40,13 @@ export const dynamic = 'force-static'
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const post = await getBlogPostBySlug(slug, locale)
 
   if (!post) {
     return {
-      title: 'Article Not Found',
-      description: 'The requested article could not be found.',
+      title: t('articleNotFound'),
+      description: t('theRequestedArticleCouldNotBeFound'),
     }
   }
 
@@ -52,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const title = post.seoTitle || post.title
   const description =
-    post.seoDescription || post.excerpt || `Read ${post.title} on our blog.`
+    post.seoDescription || post.excerpt || t('readArg1OnOurBlog', { arg1: post.title })
 
   const keywords = post.seoKeywords
     ? post.seoKeywords.split(',').map((k) => k.trim()).filter(Boolean)
@@ -103,6 +105,7 @@ function estimateReadingTime(content: EditorContent): number {
 export default async function BlogDetailPage({ params }: Props) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const post = await getBlogPostBySlug(slug, locale)
 
   if (!post) {
@@ -118,20 +121,20 @@ export default async function BlogDetailPage({ params }: Props) {
   const tocItems = extractTocFromContent(content)
   const faqItems = extractFaqFromContent(content)
   const readingMinutes = estimateReadingTime(content)
-  const commercialLinks = getBlogCommercialLinks(slug)
+  const commercialLinks = getBlogCommercialLinks(slug, locale)
   const relatedTools = getToolRecommendationsForBlog({
     slug,
     title: post.title,
     excerpt: post.excerpt,
-  })
+  }, locale)
   const showToolShortcuts = shouldShowBlogToolShortcuts(slug)
   const baseUrl = getStorefrontBaseUrl(locale)
   const postPath = `/blog/${post.slug}`
   const postUrl = `${baseUrl}${postPath}`
   const description =
-    post.seoDescription || post.excerpt || `Read ${post.title} on the Laifappe blog.`
+    post.seoDescription || post.excerpt || t('readArg1OnTheLaifappeBlog', { arg1: post.title })
   const breadcrumbItems = [
-    { name: 'Home', url: baseUrl },
+    { name: t('home'), url: baseUrl },
     { name: 'Blog', url: `${baseUrl}/blog` },
     { name: post.title, url: postUrl },
   ]
@@ -152,16 +155,16 @@ export default async function BlogDetailPage({ params }: Props) {
       <BreadcrumbJsonLd items={breadcrumbItems} />
       <FaqJsonLd items={faqItems} />
       <div className={styles.frame}>
-        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+        <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <ol>
-            <li><Link href="/">Home</Link></li>
-            <li><Link href="/blog">Blog</Link></li>
+            <li><Link href="/">{t('home')}</Link></li>
+            <li><Link href="/blog">{t('blog')}</Link></li>
             <li aria-current="page">{post.title}</li>
           </ol>
         </nav>
 
         <header className={styles.detailMasthead}>
-          <p className={styles.eyebrow}>Safety Guide</p>
+          <p className={styles.eyebrow}>{t('safetyGuide')}</p>
           <h1 className={styles.detailTitle}>{post.title}</h1>
           {slug === 'construction-safety-footwear-guide' ? (
             <ProcurementBrief kind="footwear" locale={locale} publishedFrPaths={publishedFrPaths} />
@@ -170,8 +173,7 @@ export default async function BlogDetailPage({ params }: Props) {
               {slug === 'demolition-concrete-cutting-ppe-checklist' && (!publishedFrPaths || canShowStorefrontLink('/solutions/ppe-for-demolition-and-concrete-cutting-work', publishedFrPaths)) && (
                 <Link className={styles.solidButton} style={{ marginTop: '0.75rem' }}
                   href="/solutions/ppe-for-demolition-and-concrete-cutting-work"
-                  data-source="demolition-checklist">
-                  View contractor kits and request a quote <ArrowRight size={16} aria-hidden="true" />
+                  data-source="demolition-checklist">{t('viewContractorKitsAndRequestAQuote')} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               )}
               {post.excerpt && <p className={styles.detailIntro}>{post.excerpt}</p>}
@@ -180,12 +182,11 @@ export default async function BlogDetailPage({ params }: Props) {
           <div className={styles.detailMeta}>
             <time dateTime={displayDate.toISOString()}>
               <CalendarDays size={15} aria-hidden="true" />
-              {formatDate(displayDate)}
+              {formatDate(displayDate, locale)}
             </time>
             <span>
               <Clock size={15} aria-hidden="true" />
-              {readingMinutes} min read
-            </span>
+              {readingMinutes} {t('minRead')}</span>
           </div>
         </header>
 
@@ -214,7 +215,7 @@ export default async function BlogDetailPage({ params }: Props) {
             <div className={styles.articleBody}>
               {content?.blocks?.length ? (
                 <div className={styles.readingSheet}>
-                  <BlogContentRenderer content={content} afterBlocks={inlineProducts} />
+                  <BlogContentRenderer imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={inlineProducts} />
                 </div>
               ) : null}
               {commercialLinks || relatedTools.length > 0 ? (
@@ -241,6 +242,7 @@ function BlogPlanningTools({
   tools: ReturnType<typeof getToolRecommendationsForBlog>
   compact?: boolean
 }) {
+  const t = useTranslations('Content')
   if (tools.length === 0) {
     return null
   }
@@ -248,17 +250,17 @@ function BlogPlanningTools({
   return (
     <section className={styles.resourcePanel}>
       {compact ? (
-        <h2 className={styles.resourceTitle}>Planning tools</h2>
+        <h2 className={styles.resourceTitle}>{t('planningTools')}</h2>
       ) : (
         <>
-          <p className={styles.resourceKicker}>Related Tools</p>
-          <h2 className={styles.resourceTitle}>Turn this guide into a faster PPE shortlist</h2>
+          <p className={styles.resourceKicker}>{t('relatedTools')}</p>
+          <h2 className={styles.resourceTitle}>{t('turnThisGuideIntoAFasterPPEShortlist')}</h2>
         </>
       )}
       <p className={styles.resourceCopy}>
         {compact
-          ? 'Use these tools before moving from this guide into quantities, sizing, labels, or RFQ planning.'
-          : 'Use the matching tools to check footwear sizing, decode certification labels, or estimate order quantities before you move from research to purchasing.'}
+          ? t('useTheseToolsBeforeMovingFromThisGuide')
+          : t('useTheMatchingToolsToCheckFootwearSizing')}
       </p>
       <ul className={styles.toolList}>
         {(compact ? tools.slice(0, 3) : tools).map((tool, index) => (
@@ -281,6 +283,7 @@ function BlogPlanningTools({
 }
 
 function BlogLightCta({ links }: { links: ReturnType<typeof getBlogCommercialLinks> }) {
+  const t = useTranslations('Content')
   if (!links) {
     return null
   }
@@ -288,10 +291,8 @@ function BlogLightCta({ links }: { links: ReturnType<typeof getBlogCommercialLin
   return (
     <section className={styles.buyerPanel}>
       <div>
-        <h2 className={styles.resourceTitle}>Buyer next step</h2>
-        <p className={styles.resourceCopy}>
-          Turn this guide into a sourced PPE shortlist with standards, quantities, and role-based kit notes.
-        </p>
+        <h2 className={styles.resourceTitle}>{t('buyerNextStep')}</h2>
+        <p className={styles.resourceCopy}>{t('turnThisGuideIntoASourcedPPEShortlist')}</p>
       </div>
       <Link href={links.cta.href} data-source={links.cta.source} className={styles.solidButton}>
         {links.cta.label}
@@ -302,15 +303,14 @@ function BlogLightCta({ links }: { links: ReturnType<typeof getBlogCommercialLin
 }
 
 function BlogFooter() {
+  const t = useTranslations('Content')
   return (
     <div className={styles.detailFooter}>
       <Link
         href="/blog"
         className={styles.textAction}
       >
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back to all articles
-      </Link>
+        <ArrowLeft size={16} aria-hidden="true" />{t('backToAllArticles')}</Link>
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server'
+import type { CopyTranslator } from '@/i18n/messages'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -6,81 +8,77 @@ import { Mail, MessageCircle, Clock, MapPin, ArrowRight, FileText } from 'lucide
 import { RequestQuoteButton } from '@/components/store/request-quote-button'
 import styles from './contact-page.module.css'
 
-export const generateMetadata = createPageMetadata('/contact', {
-  title: 'Contact Us | Laifappe',
-  description: 'Email Laifappe sales for PPE product inquiries, quotations, catalogs, and OEM/ODM cooperation.',
+export const generateMetadata = createPageMetadata('/contact', async locale => {
+  const t = await getTranslations({ locale, namespace: 'Static' })
+  return {
+    title: t('contactMetaTitle'),
+    description: t('contactMetaDescription'),
+  }
 })
 
-const contacts = [
+const getContacts = (t: CopyTranslator<'Static'>) => ([
   {
-    title: 'Email Sales',
+    title: t('emailSales'),
     value: 'sales@laifappe.com',
     href: 'mailto:sales@laifappe.com',
     icon: Mail,
-    note: 'Preferred channel for quotations, catalogs, OEM/ODM projects, and purchase lists.',
+    note: t('preferredChannelForQuotationsCatalogsOemOdmProjectsAndPurchase'),
     featured: true,
   },
   {
-    title: 'WhatsApp / WeChat',
+    title: t('whatsappWechat'),
     value: '+86 180 2930 9938',
     href: 'https://wa.me/8618029309938',
     icon: MessageCircle,
-    note: 'Fast response for urgent requests',
+    note: t('fastResponseForUrgentRequests'),
   },
   {
-    title: 'Service Hours',
-    value: 'Mon-Sat, 09:00-18:00 (UTC+8)',
+    title: t('serviceHours'),
+    value: t('monSat09001800Utc8'),
     href: '',
     icon: Clock,
-    note: 'Typical response within 24 hours',
+    note: t('typicalResponseWithin24Hours'),
   },
-]
+])
 
 export default async function ContactPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Static')
 
   return (
     <div className={styles.page}>
       <div className={styles.container}>
         <div className={styles.hero}>
           <header className={styles.intro}>
-            <p className={styles.kicker}>Contact</p>
-            <h1>Talk To Our PPE Team</h1>
-            <p className={styles.summary}>
-              Email your product requirements, target quantity, and delivery timeline. Our sales team will reply with a clear quotation plan.
-            </p>
+            <p className={styles.kicker}>{t('contact')}</p>
+            <h1>{t('talkToOurPpeTeam')}</h1>
+            <p className={styles.summary}>{t('emailYourProductRequirementsTargetQuantityAndDeliveryTimelineOur')}</p>
             <div className={styles.actions}>
               <a className={`${styles.action} ${styles.primary}`} href="mailto:sales@laifappe.com">
-                <Mail size={18} aria-hidden="true" />
-                Email Sales
-              </a>
+                <Mail size={18} aria-hidden="true" />{t('emailSales')}</a>
               <RequestQuoteButton className={styles.action} variant="outline">
-                <FileText size={18} aria-hidden="true" />
-                Request Quote
-              </RequestQuoteButton>
-              <Link className={styles.action} href="/products">
-                Browse Products
-                <ArrowRight size={18} aria-hidden="true" />
+                <FileText size={18} aria-hidden="true" />{t('requestQuote')}</RequestQuoteButton>
+              <Link className={styles.action} href="/products">{t('browseProducts')}<ArrowRight size={18} aria-hidden="true" />
               </Link>
             </div>
           </header>
           <aside className={styles.office} aria-labelledby="contact-office-title">
             <MapPin size={24} aria-hidden="true" />
-            <h2 id="contact-office-title">Office &amp; Factory</h2>
-            <p className={styles.officeLocation}>Foshan, Guangdong, China</p>
-            <p>OEM/ODM projects and bulk procurement are supported.</p>
+            <h2 id="contact-office-title">{t('officeFactory')}</h2>
+            <p className={styles.officeLocation}>{t('foshanGuangdongChina')}</p>
+            <p>{t('oemOdmProjectsAndBulkProcurementAreSupported')}</p>
           </aside>
         </div>
 
         <ul className={styles.contacts}>
-          {contacts.map((item) => {
+          {getContacts(t).map((item) => {
             const Icon = item.icon
             const content = (
               <>
                 <div className={styles.methodTop}>
                   <Icon size={22} aria-hidden="true" />
-                  {item.featured && <span className={styles.preferred}>Preferred</span>}
+                  {item.featured && <span className={styles.preferred}>{t('preferred')}</span>}
                 </div>
                 <h2>{item.title}</h2>
                 <p className={styles.value}>{item.value}</p>

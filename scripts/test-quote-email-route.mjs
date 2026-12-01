@@ -27,6 +27,8 @@ const outbox = {
   },
 }
 const mocks = {
+  '@/lib/prisma': `export const prisma={quote:{findFirst:async()=>null}}`,
+  '@/lib/currency/snapshot': `export async function readCommerceSnapshot(selection){return {...selection,exchangeRate:selection.currency==='USD'?'1.00000000':require('rfq-state').control.rate}}`,
   'next/server': `export class NextRequest extends Request {}; export const NextResponse={json:(value,init)=>new Response(JSON.stringify(value),{...init,headers:{'content-type':'application/json',...init?.headers}})}; export function after(callback){const c=require('rfq-state').control;if(c.afterFailure)throw Error('PRIVATE scheduler detail');c.callbacks.push(callback)}`,
   'next/cache': `export function revalidatePath(){}`,
   '@/lib/quote-email-outbox': `const o=require('rfq-state').outbox;export const enqueueQuoteEmail=o.enqueueQuoteEmail;export const deliverQuoteEmail=o.deliverQuoteEmail;export const QuoteEmailConflictError=o.QuoteEmailConflictError`,
@@ -117,5 +119,19 @@ void omitted
 response = await post(legacyInput)
 assert.equal(response.status, 200, 'Existing callers without submissionId remain supported')
 assert.equal((await response.json()).success, true)
+
+reset()
+control.rate = '0.92000000'
+const french = { ...input, locale: 'fr', currency: 'EUR', exchangeRate: 9001 }
+assert.equal((await post(french)).status, 200)
+const original = control.records.get(input.submissionId)
+assert.equal(original.exchangeRate, '0.92000000')
+assert.match(original.textBody, /Language: fr/)
+assert.match(original.htmlBody, /EUR/)
+control.rate = '0.81000000'
+assert.equal((await post(french)).status, 200)
+assert.equal(control.records.get(input.submissionId).exchangeRate, '0.92000000')
+assert.equal((await post({ ...french, currency: 'USD' })).status, 409)
+assert.equal((await post({ ...french, locale: 'es' })).status, 400)
 
 process.stdout.write('Fast RFQ route: capture, validation, replay, conflict and deferred delivery checks passed.\n')

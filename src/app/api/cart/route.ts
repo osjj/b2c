@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCartItems, addToCart, updateCartItem, removeFromCart, clearCart } from '@/actions/cart'
 
 // GET /api/cart - Get cart items
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const items = await getCartItems()
+    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
     return NextResponse.json({ items })
   } catch (error) {
     console.error('Get cart error:', error)
@@ -28,8 +28,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    await addToCart(productId, quantity, variantId)
-    const items = await getCartItems()
+    await addToCart(productId, quantity, variantId, request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
+    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
 
     return NextResponse.json({ items })
   } catch (error) {
@@ -55,7 +55,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     await updateCartItem(productId, quantity, variantId)
-    const items = await getCartItems()
+    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
 
     return NextResponse.json({ items })
   } catch (error) {
@@ -86,7 +86,7 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const items = await getCartItems()
+    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
     return NextResponse.json({ items })
   } catch (error) {
     console.error('Delete cart error:', error)

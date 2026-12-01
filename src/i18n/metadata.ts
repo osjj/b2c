@@ -21,9 +21,10 @@ export function getPageAlternates(path: string, locale: Locale, availableLocales
 }
 
 /** Give a static page locale-specific URLs without consulting request headers. */
-export function createPageMetadata(path: string, metadata: Metadata) {
+export function createPageMetadata(path: string, source: Metadata | ((locale: Locale) => Metadata | Promise<Metadata>)) {
   return async function generateMetadata({ params }: LocalePageProps, parent: ResolvingMetadata): Promise<Metadata> {
     const { locale } = await getLocaleParams(params)
+    const metadata = typeof source === 'function' ? await source(locale) : source
     const alternates = getPageAlternates(path, locale)
     const inherited = metadata.openGraph ? undefined : (await parent).openGraph
     const openGraph: Metadata['openGraph'] = metadata.openGraph ?? {

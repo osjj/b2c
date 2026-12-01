@@ -1,6 +1,6 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import { Suspense } from 'react'
 import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
@@ -38,24 +38,16 @@ import {
 import { formatUsageSceneLabel, USAGE_SCENES } from '@/types/solution'
 import styles from './solutions-index.module.css'
 
-const pageTitle = 'Industry Solutions | Laifappe'
-const pageDescription =
-  'Discover comprehensive PPE solutions tailored for your industry. From construction to chemical processing, we have the safety equipment you need.'
-
-export const generateMetadata = createPageMetadata('/solutions', {
-  title: pageTitle,
-  description: pageDescription,
-  openGraph: {
-    title: pageTitle,
-    description: pageDescription,
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: pageTitle,
-    description: pageDescription,
-  },
-  keywords: ['PPE', 'safety solutions', 'industry PPE', 'protective equipment', 'workplace safety'],
+export const generateMetadata = createPageMetadata('/solutions', async locale => {
+  const t = await getTranslations({ locale, namespace: 'Content' })
+  const title = t('solutionsMetaTitle')
+  const description = t('solutionsMetaDescription')
+  return {
+    title, description,
+    openGraph: { title, description, type: 'website' },
+    twitter: { title, description, card: 'summary_large_image' },
+    keywords: t('solutionsMetaKeywords').split(', '),
+  }
 })
 
 const STORE_EXCLUDED_SOLUTION_SLUGS = [
@@ -65,31 +57,6 @@ const STORE_EXCLUDED_SOLUTION_SLUGS = [
 ]
 
 const heroImage = 'https://shop.laifappe.com/homepage/hero/hero04-e302dc0bc7.webp'
-
-const priorityHubs = [
-  {
-    title: 'Construction PPE Hub',
-    description:
-      'Build site-ready PPE plans around construction hazards, standards, task checklists, and procurement paths.',
-    highlights: ['Head protection', 'Fall protection', 'Hi-vis apparel'],
-    href: '/solutions/construction-site-ppe-solution',
-    image: 'https://shop.laifappe.com/solutions/ppe-for-steel-structure-installation-work-cover-1772011042333.webp',
-    imageAlt: 'Construction crew installing structural steel while wearing site PPE',
-    imagePosition: 'object-[center_34%]',
-    Icon: Building2,
-  },
-  {
-    title: 'Mining & Quarrying PPE Hub',
-    description:
-      'Plan quarry and mine PPE around dust, impact, visibility, noise, work zones, and bulk RFQ requirements.',
-    highlights: ['Respiratory planning', 'Eye protection', 'Hearing protection'],
-    href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
-    image: 'https://shop.laifappe.com/solutions/ppe-safety-equipment-for-mining-quarrying-cover-1772443454027.webp',
-    imageAlt: 'Mining and quarry PPE for drilling, crushing, haul roads, and processing work',
-    imagePosition: 'object-[center_74%]',
-    Icon: Pickaxe,
-  },
-] as const
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   HardHat,
@@ -110,6 +77,7 @@ export default async function SolutionsPage({
 }) {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const params = await searchParams
   const page = normalizeSolutionsPage(params.page)
   const sceneFilter = params.scene
@@ -128,46 +96,66 @@ export default async function SolutionsPage({
     locale === 'fr' ? getPublishedSolutionCards(locale) : null,
   ])
 
+  const priorityHubs = [
+    {
+      title: t('constructionPPEHub'),
+      description:
+        t('buildSiteReadyPPEPlansAroundConstructionHazards'),
+      highlights: [t('headProtection'), t('fallProtection'), t('hiVisApparel')],
+      href: '/solutions/construction-site-ppe-solution',
+      image: 'https://shop.laifappe.com/solutions/ppe-for-steel-structure-installation-work-cover-1772011042333.webp',
+      imageAlt: t('constructionCrewInstallingStructuralSteelWhileWearingSite'),
+      imagePosition: 'object-[center_34%]',
+      Icon: Building2,
+    },
+    {
+      title: t('miningQuarryingPPEHub'),
+      description:
+        t('planQuarryAndMinePPEAroundDustImpact'),
+      highlights: [t('respiratoryPlanning'), t('eyeProtection'), t('hearingProtection')],
+      href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
+      image: 'https://shop.laifappe.com/solutions/ppe-safety-equipment-for-mining-quarrying-cover-1772443454027.webp',
+      imageAlt: t('miningAndQuarryPPEForDrillingCrushingHaul'),
+      imagePosition: 'object-[center_74%]',
+      Icon: Pickaxe,
+    },
+  ] as const
   const visibleHubs = frenchCards ? priorityHubs.flatMap((hub) => {
     const card = frenchCards.find(({ slug }) => hub.href === `/solutions/${slug}`)
     return card ? [{ ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title }] : []
   }) : priorityHubs
   const solutionCategories = buildStoreSolutionCategories(categories)
-  const allScenes = USAGE_SCENES.map((scene) => [scene, formatUsageSceneLabel(scene)] as const)
+  const allScenes = USAGE_SCENES.map((scene) => [scene, formatUsageSceneLabel(scene, locale)] as const)
   const primaryScenes = allScenes.slice(0, 5)
   const additionalScenes = allScenes.slice(5)
   const activeSceneLabel = sceneFilter
-    ? formatUsageSceneLabel(sceneFilter as (typeof USAGE_SCENES)[number])
-    : 'All Solutions'
+    ? formatUsageSceneLabel(sceneFilter as (typeof USAGE_SCENES)[number], locale)
+    : t('allSolutions')
   const totalPages = getStoreSolutionsTotalPages(pagination.total)
   const totalSolutionCount = sceneFilter ? pagination.total : pagination.total + visibleHubs.length
   const solutionIndexStart = pageConfig.skip + 1
   const browseCountLabel = sceneFilter
-    ? `${pagination.total} matching solutions`
-    : `${pagination.total} additional solutions`
+    ? t('arg1MatchingSolutions', { arg1: pagination.total })
+    : t('arg1AdditionalSolutions', { arg1: pagination.total })
 
   return (
     <div className={styles.page}>
       <div className={styles.frame}>
-        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-          <Link href="/">Home</Link>
+        <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
+          <Link href="/">{t('home')}</Link>
           <ChevronRight size={14} aria-hidden="true" />
-          <span aria-current="page">Solutions</span>
+          <span aria-current="page">{t('solutions')}</span>
         </nav>
 
         <section aria-labelledby="solutions-title">
           <div className={styles.hero}>
             <div className={styles.heroCopy}>
-              <p className={styles.kicker}>Industry solutions</p>
-              <p className={styles.heroEyebrow}>Procurement-ready PPE paths</p>
-              <h1 id="solutions-title">PPE solutions built around <span>real work.</span></h1>
-              <p className={styles.heroDescription}>
-                Match workplace hazards to practical PPE categories, documentation, and quote-ready sourcing paths.
-              </p>
+              <p className={styles.kicker}>{t('industrySolutions')}</p>
+              <p className={styles.heroEyebrow}>{t('procurementReadyPPEPaths')}</p>
+              <h1 id="solutions-title">{t('pPESolutionsBuiltAround')} <span>{t('realWork')}</span></h1>
+              <p className={styles.heroDescription}>{t('matchWorkplaceHazardsToPracticalPPECategoriesDocumentation')}</p>
               <RequestQuoteButton className={styles.solidAction}>
-                <FileText size={17} aria-hidden="true" />
-                Get a Quote
-              </RequestQuoteButton>
+                <FileText size={17} aria-hidden="true" />{t('getAQuote')}</RequestQuoteButton>
             </div>
 
             <div className={styles.heroMedia}>
@@ -183,18 +171,16 @@ export default async function SolutionsPage({
           </div>
 
           <div className={styles.heroStats}>
-            <HeroStat icon={Shield} value={locale === 'en' ? String(totalSolutionCount) + '+' : String(totalSolutionCount)} label="Solutions" />
-            <HeroStat icon={LayoutGrid} value={String(solutionCategories.length)} label="Categories" />
-            <HeroStat icon={Globe2} value="50+" label="Countries" />
+            <HeroStat icon={Shield} value={locale === 'en' ? String(totalSolutionCount) + '+' : String(totalSolutionCount)} label={t('solutions')} />
+            <HeroStat icon={LayoutGrid} value={String(solutionCategories.length)} label={t('categories')} />
+            <HeroStat icon={Globe2} value="50+" label={t('countries')} />
           </div>
         </section>
 
         {visibleHubs.length > 0 && <section className={styles.section} aria-labelledby="solution-hubs-title">
           <div className={styles.sectionHead}>
-            <h2 id="solution-hubs-title">Priority Industry Hubs</h2>
-            <a href="#all-solutions" className={styles.textAction}>
-              Browse all solutions
-              <ArrowRight size={16} aria-hidden="true" />
+            <h2 id="solution-hubs-title">{t('priorityIndustryHubs')}</h2>
+            <a href="#all-solutions" className={styles.textAction}>{t('browseAllSolutions')}<ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>
 
@@ -226,8 +212,7 @@ export default async function SolutionsPage({
                   <ul className={styles.hubHighlights}>
                     {hub.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
                   </ul>
-                  <span className={styles.cardAction}>
-                    Open Hub <ArrowRight size={16} aria-hidden="true" />
+                  <span className={styles.cardAction}>{t('openHub')} <ArrowRight size={16} aria-hidden="true" />
                   </span>
                 </div>
               </Link>
@@ -238,16 +223,15 @@ export default async function SolutionsPage({
         <section id="all-solutions" className={styles.section} aria-labelledby="explore-solutions-title">
           <div className={styles.archiveHeader}>
             <div>
-              <h2 id="explore-solutions-title">Explore Solutions</h2>
-              <p className={styles.resultCount}>
-                Showing <strong>{activeSceneLabel}</strong>
+              <h2 id="explore-solutions-title">{t('exploreSolutions')}</h2>
+              <p className={styles.resultCount}>{t('showing')} <strong>{activeSceneLabel}</strong>
                 <span className={styles.resultDivider} aria-hidden="true">/</span>
                 {browseCountLabel}
               </p>
             </div>
 
-            <nav className={styles.sceneNav} aria-label="Filter solutions by work scene">
-              <SceneFilter href="/solutions" active={!sceneFilter} label="All Solutions" />
+            <nav className={styles.sceneNav} aria-label={t('filterSolutionsByWorkScene')}>
+              <SceneFilter href="/solutions" active={!sceneFilter} label={t('allSolutions')} />
               {primaryScenes.map(([value, label]) => (
                 <SceneFilter
                   href={'/solutions?scene=' + value}
@@ -257,8 +241,7 @@ export default async function SolutionsPage({
                 />
               ))}
               <details className={styles.moreScenes}>
-                <summary className={styles.sceneFilter}>
-                  More <ChevronDown size={15} aria-hidden="true" />
+                <summary className={styles.sceneFilter}>{t('more')} <ChevronDown size={15} aria-hidden="true" />
                 </summary>
                 <div className={styles.additionalScenes}>
                   {additionalScenes.map(([value, label]) => (
@@ -277,9 +260,9 @@ export default async function SolutionsPage({
           {solutions.length === 0 ? (
             <div className={styles.empty}>
               <Shield size={34} aria-hidden="true" />
-              <h3>No solutions found</h3>
-              <p>Try another work scene or browse all solutions.</p>
-              <Link href="/solutions" className={styles.outlineAction}>View all solutions</Link>
+              <h3>{t('noSolutionsFound')}</h3>
+              <p>{t('tryAnotherWorkSceneOrBrowseAllSolutions')}</p>
+              <Link href="/solutions" className={styles.outlineAction}>{t('viewAllSolutions')}</Link>
             </div>
           ) : (
             <>
@@ -309,13 +292,12 @@ export default async function SolutionsPage({
                     <div className={styles.archiveCopy}>
                       <p className={styles.archiveScene}>
                         {solution.usageScenes[0]
-                          ? formatUsageSceneLabel(solution.usageScenes[0] as (typeof USAGE_SCENES)[number])
-                          : 'General'}
+                          ? formatUsageSceneLabel(solution.usageScenes[0] as (typeof USAGE_SCENES)[number], locale)
+                          : t('general')}
                       </p>
                       <h3>{solution.title}</h3>
                       {solution.excerpt ? <p className={styles.archiveExcerpt}>{solution.excerpt}</p> : null}
-                      <span className={styles.cardAction}>
-                        View solution <ArrowRight size={16} aria-hidden="true" />
+                      <span className={styles.cardAction}>{t('viewSolution')} <ArrowRight size={16} aria-hidden="true" />
                       </span>
                     </div>
                   </Link>
@@ -332,8 +314,7 @@ export default async function SolutionsPage({
                     />
                   </Suspense>
                 ) : null}
-                <Link href="/products" className={styles.outlineAction}>
-                  View All Products <ArrowRight size={16} aria-hidden="true" />
+                <Link href="/products" className={styles.outlineAction}>{t('viewAllProducts')} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
             </>
@@ -343,11 +324,10 @@ export default async function SolutionsPage({
         {solutionCategories.length > 0 && <section className={styles.section} aria-labelledby="solution-categories-title">
           <div className={styles.sectionHead}>
             <div>
-              <h2 id="solution-categories-title">PPE Categories</h2>
-              <p>Move from industry planning to head-to-toe equipment.</p>
+              <h2 id="solution-categories-title">{t('pPECategories')}</h2>
+              <p>{t('moveFromIndustryPlanningToHeadToToe')}</p>
             </div>
-            <Link href="/categories" className={styles.textAction}>
-              View all categories <ChevronRight size={16} aria-hidden="true" />
+            <Link href="/categories" className={styles.textAction}>{t('viewAllCategories')} <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles.categoryGrid}>
@@ -375,23 +355,21 @@ export default async function SolutionsPage({
             <div className={styles.quoteCopy}>
               <span className={styles.quoteIcon}><Shield size={25} aria-hidden="true" /></span>
               <div>
-                <h2 id="solutions-quote-title">Ready to build a role-based PPE plan?</h2>
-                <p>Share the worksite, tasks, standards, sizes, and delivery requirements.</p>
+                <h2 id="solutions-quote-title">{t('readyToBuildARoleBasedPPEPlan')}</h2>
+                <p>{t('shareTheWorksiteTasksStandardsSizesAndDelivery')}</p>
               </div>
             </div>
             <div className={styles.quoteActions}>
               <RequestQuoteButton className={styles.solidAction}>
-                <FileText size={17} aria-hidden="true" />
-                Get Quote
-              </RequestQuoteButton>
-              <Link href="/products" className={styles.quoteCatalog}>View Catalog</Link>
+                <FileText size={17} aria-hidden="true" />{t('getQuote')}</RequestQuoteButton>
+              <Link href="/products" className={styles.quoteCatalog}>{t('viewCatalog')}</Link>
             </div>
           </div>
           <div className={styles.trustItems}>
-            <TrustItem icon={Award} text="Standards documentation" />
-            <TrustItem icon={Factory} text="OEM/ODM available" />
-            <TrustItem icon={Truck} text="Global shipping" />
-            <TrustItem icon={Users} text="24-hour response" />
+            <TrustItem icon={Award} text={t('standardsDocumentation')} />
+            <TrustItem icon={Factory} text={t('oEMODMAvailable')} />
+            <TrustItem icon={Truck} text={t('globalShipping')} />
+            <TrustItem icon={Users} text={t('itemHourResponse')} />
           </div>
         </section>
       </div>

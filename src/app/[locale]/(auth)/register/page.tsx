@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useActionState } from 'react'
 import { Link } from '@/i18n/navigation'
 import { register, type RegisterState } from '@/actions/auth'
@@ -9,6 +10,8 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 
 export default function RegisterPage() {
+  const t = useTranslations('Static')
+
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(
     register,
     {}
@@ -17,10 +20,8 @@ export default function RegisterPage() {
   return (
     <Card>
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-extrabold text-center">Create Account</CardTitle>
-        <CardDescription className="text-center">
-          Enter your information to create an account
-        </CardDescription>
+        <CardTitle className="text-2xl font-extrabold text-center">{t('createAccount')}</CardTitle>
+        <CardDescription className="text-center">{t('enterYourInformationToCreateAnAccount')}</CardDescription>
       </CardHeader>
       <form action={formAction}>
         <CardContent className="space-y-4">
@@ -30,11 +31,11 @@ export default function RegisterPage() {
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">{t('name')}</Label>
             <Input
               id="name"
               name="name"
-              placeholder="Your name"
+              placeholder={t('yourName')}
               required
             />
             {state.errors?.name && (
@@ -42,7 +43,7 @@ export default function RegisterPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('email')}</Label>
             <Input
               id="email"
               name="email"
@@ -55,7 +56,7 @@ export default function RegisterPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('password')}</Label>
             <Input
               id="password"
               name="password"
@@ -67,7 +68,7 @@ export default function RegisterPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <Label htmlFor="confirmPassword">{t('confirmPassword')}</Label>
             <Input
               id="confirmPassword"
               name="confirmPassword"
@@ -81,13 +82,10 @@ export default function RegisterPage() {
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? 'Creating account...' : 'Create Account'}
+            {pending ? t('creatingAccount') : t('createAccount')}
           </Button>
-          <p className="text-sm text-center text-gray-600">
-            Already have an account?{' '}
-            <Link href="/login" className="text-primary hover:underline">
-              Login
-            </Link>
+          <p className="text-sm text-center text-gray-600">{t('alreadyHaveAnAccount')}{' '}
+            <Link href="/login" className="text-primary hover:underline">{t('login')}</Link>
           </p>
         </CardFooter>
       </form>

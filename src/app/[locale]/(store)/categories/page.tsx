@@ -1,6 +1,6 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { LucideIcon } from 'lucide-react'
@@ -30,19 +30,20 @@ const categoryIcons: Record<string, LucideIcon> = {
   'other-supplies': Boxes,
 }
 
-export const generateMetadata = createPageMetadata('/categories', {
-  title: { absolute: buildPageTitle('Product Categories') },
-  description: 'Browse our complete range of PPE products organized by category. Find safety gloves, shoes, workwear, and more protective equipment.',
-  openGraph: {
-    title: 'Product Categories',
-    description: 'Browse our complete range of PPE products organized by category.',
-    type: 'website',
-  },
+export const generateMetadata = createPageMetadata('/categories', async locale => {
+  const t = await getTranslations({ locale, namespace: 'Catalog' })
+  const title = t('productCategoriesMore')
+  return {
+    title: { absolute: buildPageTitle(title) },
+    description: t('catalogMetaDescription'),
+    openGraph: { title, description: t('catalogMetaShort'), type: 'website' },
+  }
 })
 
 export default async function CategoriesPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Catalog')
 
   const catalog = await getCategories({}, locale)
   const categoriesById = new Map(catalog.map((category) => [category.id, category]))
@@ -53,7 +54,7 @@ export default async function CategoriesPage({ params }: LocalePageProps) {
     return [{
       ...category,
       href: entry.href,
-      description: getCategorySeoContent(category, category.parent).heroDescription ?? category.description,
+      description: getCategorySeoContent(category, category.parent, locale).heroDescription ?? category.description,
     }]
   })
 
@@ -63,15 +64,9 @@ export default async function CategoriesPage({ params }: LocalePageProps) {
       <CatalogHero className="py-20">
         <div className="container mx-auto px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-sm tracking-[0.2em] uppercase text-primary mb-2 animate-fade-up">
-              Browse
-            </p>
-            <h1 className="font-extrabold text-4xl md:text-6xl mb-4 animate-fade-up stagger-1">
-              Categories
-            </h1>
-            <p className="text-muted-foreground animate-fade-up stagger-2">
-              Explore our collections organized by category.
-            </p>
+            <p className="text-sm tracking-[0.2em] uppercase text-primary mb-2 animate-fade-up">{t('browse')}</p>
+            <h1 className="font-extrabold text-4xl md:text-6xl mb-4 animate-fade-up stagger-1">{t('categories')}</h1>
+            <p className="text-muted-foreground animate-fade-up stagger-2">{t('exploreOurCollectionsOrganizedByCategory')}</p>
           </div>
         </div>
       </CatalogHero>
@@ -122,7 +117,7 @@ export default async function CategoriesPage({ params }: LocalePageProps) {
           </div>
         ) : (
           <div className="text-center py-16">
-            <p className="text-muted-foreground">No categories found.</p>
+            <p className="text-muted-foreground">{t('noCategoriesFound')}</p>
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import { ArrowRight, CheckCircle2, FileText, Mail } from 'lucide-react'
 import { QuoteRequestForm } from '@/modules/home-new/components'
@@ -13,10 +13,15 @@ import { FootwearAllocationInquiry } from '@/components/store/footwear-allocatio
 import { GloveMarkingInquiry } from '@/components/store/glove-marking-inquiry'
 import styles from './quote-page.module.css'
 
-export const generateMetadata = createPageMetadata('/quote', {
-  title: 'Request a PPE Quote | Laifappe',
-  description:
-    'Tell Laifappe what PPE you need and get a construction PPE quote within 24 hours.',
+export const generateMetadata = createPageMetadata('/quote', async locale => {
+  const t = await getTranslations({ locale, namespace: 'Commerce' })
+  const title = t('quoteMetaTitle')
+  const description = t('quoteMetaDescription')
+  return {
+    title, description,
+    openGraph: { title, description, type: 'website' },
+    twitter: { title, description, card: 'summary_large_image' },
+  }
 })
 
 type QuotePageProps = {
@@ -27,39 +32,41 @@ type QuotePageProps = {
 export default async function QuotePage({ params: routeParams, searchParams }: QuotePageProps) {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Commerce')
+
   const params = await searchParams
   const context = await resolveCaseInquiryContext(params.case, (slug) => getPublishedCase(slug, locale))
   const source = context?.source ?? (params.request === 'bulk-ppe-document-request'
     ? 'bulk-ppe-document-request'
     : quotePageSource(params.source))
-  let initialMessage = context?.initialMessage ?? getProcurementInquiryMessage(source)
+  let initialMessage = context ? t('caseInquiry', {title: context.title}) : getProcurementInquiryMessage(source, locale)
   if (!context && !params.tool && source === FRP_HELMET_INQUIRY_SOURCE) {
-    initialMessage = FRP_HELMET_INQUIRY_MESSAGE
+    initialMessage = locale === 'fr' ? t('frpInquiry') : FRP_HELMET_INQUIRY_MESSAGE
   }
   if (!context && !params.tool && source === DEMOLITION_KIT_SOURCE) {
-    initialMessage = await getDemolitionKitMessage()
+    initialMessage = await getDemolitionKitMessage(locale)
   }
   if (!context && !params.tool && source === 'bulk-ppe-document-request') {
-    initialMessage = 'Please quote model 9009V (white, FFP2 NR) at 500, 2,000 and 10,000 units. Please confirm MOQ, availability, delivery terms and freight to [destination], and provide the complete EU type-examination certificate with annex and the EU declaration of conformity for the offered model.'
+    initialMessage = t('respiratorInquiry')
   }
 
   return (
     <div className={styles.page} data-quote-page>
       <div className={styles.container}>
         <header className={styles.heading}>
-          <h1>Request a PPE quote</h1>
+          <h1>{t('requestAPpeQuote')}</h1>
         </header>
 
         <div className={styles.layout}>
           <div className={styles.formArea} data-quote-theme="industrial">
             {context && (
-              <aside aria-label="Your procurement case reference" className={styles.caseReference}>
-                <p>Discuss a similar project</p>
+              <aside aria-label={t('yourProcurementCaseReference')} className={styles.caseReference}>
+                <p>{t('discussASimilarProject')}</p>
                 <Link href={context.caseHref}>
                   <span>{context.title}</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <p>Edit the message below to describe your own PPE requirements.</p>
+                <p>{t('editTheMessageBelowToDescribeYourOwn')}</p>
               </aside>
             )}
             {!context && params.tool === 'footwear-size-allocation' ? (
@@ -73,14 +80,12 @@ export default async function QuotePage({ params: routeParams, searchParams }: Q
 
           <aside className={styles.details} aria-labelledby="quote-details-title">
             <h2 id="quote-details-title">
-              <FileText size={20} aria-hidden="true" />
-              Optional details that help us quote faster
-            </h2>
+              <FileText size={20} aria-hidden="true" /> {t('optionalDetailsThatHelpUsQuoteFaster')} </h2>
             <ul className={styles.checklist}>
               {[
-                'Product type or jobsite use: high-vis clothing, respirators, gloves, helmets, footwear, or mixed PPE kits.',
-                'Estimated quantity, size range, standards, or delivery country if you already know them.',
-                'You can start with a short message. We will ask for missing details during follow-up.',
+                t('productChecklist'),
+                t('quantityChecklist'),
+                t('detailsChecklist'),
               ].map((item) => (
                 <li key={item}>
                   <CheckCircle2 size={17} aria-hidden="true" />
@@ -89,14 +94,10 @@ export default async function QuotePage({ params: routeParams, searchParams }: Q
               ))}
             </ul>
             <div className={styles.actions}>
-              <Link href="/downloads/construction-ppe-rfq-template" data-source="quote-page">
-                RFQ template
-                <ArrowRight size={16} aria-hidden="true" />
+              <Link href="/downloads/construction-ppe-rfq-template" data-source="quote-page"> {t('rfqTemplate')} <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <a href="mailto:sales@laifappe.com">
-                <Mail size={16} aria-hidden="true" />
-                Email sales
-              </a>
+                <Mail size={16} aria-hidden="true" /> {t('emailSales')} </a>
             </div>
           </aside>
         </div>

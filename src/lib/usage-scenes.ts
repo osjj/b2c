@@ -1,3 +1,5 @@
+import type { AppLocale } from '@/i18n/routing'
+
 export const USAGE_SCENES = [
   'construction',
   'height-work',
@@ -68,10 +70,25 @@ const INDUSTRY_TO_USAGE_SCENES: Record<string, UsageScene[]> = {
   ],
 }
 
-export const formatUsageSceneLabel = (scene: UsageScene): string =>
-  scene
+const frenchUsageScenes: Record<UsageScene, string> = {
+  "construction": "Construction",
+  "height-work": "Travail en hauteur",
+  "steel-work": "Travaux de charpente métallique",
+  "falling-objects": "Chutes d’objets",
+  "fall-protection": "Protection antichute",
+  "heavy-duty": "Travaux intensifs",
+  "impact-resistant": "Résistance aux chocs",
+  "slip-resistant": "Résistance au glissement",
+  "cut-resistant": "Protection contre les coupures",
+  "eye-protection": "Protection oculaire",
+  "dusty-work": "Travail en milieu poussiéreux",
+  "wet-ground": "Sols humides"
+}
+
+export const formatUsageSceneLabel = (scene: UsageScene, locale: AppLocale = 'en'): string =>
+  locale === 'fr' ? frenchUsageScenes[scene] : scene
     .split('-')
-    .map((segment) => (segment.length ? segment[0].toUpperCase() + segment.slice(1) : segment))
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
     .join(' ')
 
 export const mapIndustryToUsageScenes = (industry: string): UsageScene[] =>

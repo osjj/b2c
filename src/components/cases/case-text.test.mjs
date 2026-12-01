@@ -29,7 +29,7 @@ function renderProse(buyerProfile, sectionBody = '') {
     seoTitle: '', seoDescription: '', version: 1, publishedAt: null,
     createdAt: '2026-10-30T00:00:00.000Z', updatedAt: '2026-10-30T00:00:00.000Z',
   } })
-  return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: {}, timeZone: 'UTC' }, detail))
+  return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: { Content: nodeRequire('../../messages/en/content.json') }, timeZone: 'UTC' }, detail))
 }
 
 const annual = 'https://www.abujaelectricity.com/wp-content/uploads/2025/10/Signed-2024-AEDC-FS.pdf'

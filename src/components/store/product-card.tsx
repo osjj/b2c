@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { ProductImage, Category } from '@prisma/client'
@@ -45,6 +46,7 @@ export function ProductCard({
   variant = 'default',
   featuredLabel,
 }: ProductCardProps) {
+  const t = useTranslations('Catalog')
   const CardImage = deferImage ? ViewportImage : Image
   const imageUrl = product.images[0]?.url || '/placeholder.jpg'
   const hasDiscount = product.comparePrice && Number(product.comparePrice) > Number(product.price)
@@ -72,7 +74,7 @@ export function ProductCard({
   const actionClass = isCatalog ? styles.cardAction : 'flex-1 text-xs h-8'
   const actionLabel = isCatalog ? (
     <>
-      {isB2B ? 'Add to Quote' : 'Add to Cart'}
+      {isB2B ? t('addToQuote') : t('addToCart')}
       <ArrowRight size={15} aria-hidden="true" />
     </>
   ) : undefined
@@ -101,7 +103,7 @@ export function ProductCard({
   const price = (
     <>
       <span className={isCatalog ? styles.cardPriceAmount : 'text-lg font-bold text-accent'}>
-        {showFromPrice && <span className="text-sm font-normal">From </span>}
+        {showFromPrice && <span className="text-sm font-normal">{t('from')} </span>}
         <PriceDisplay amountUsd={displayPrice} />
       </span>
       {!showFromPrice && hasDiscount && (
@@ -166,9 +168,7 @@ export function ProductCard({
             <div className="absolute top-3 left-3 flex flex-col gap-2">
               {product.isFeatured && (
                 <span className="inline-flex items-center gap-1 bg-primary text-primary-foreground text-[10px] font-semibold px-2 py-1 rounded">
-                  <Zap className="w-3 h-3" />
-                  HOT
-                </span>
+                  <Zap className="w-3 h-3" />{t('hOT')}</span>
               )}
               {hasDiscount && (
                 <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded">
@@ -186,7 +186,7 @@ export function ProductCard({
           <div className="flex items-center gap-1.5 mb-2">
             <ShieldCheck className="w-3 h-3 text-primary" />
             <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">
-              {product.category?.name || 'Other Supplies'}
+              {product.category?.name || t('otherSupplies')}
             </span>
           </div>
 

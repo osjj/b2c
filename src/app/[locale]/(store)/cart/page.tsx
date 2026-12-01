@@ -1,4 +1,5 @@
 'use client'
+import { useTranslations } from 'next-intl'
 
 import { Link } from '@/i18n/navigation'
 import { ShoppingBag, ArrowRight } from 'lucide-react'
@@ -10,7 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import styles from '../../customer-pages.module.css'
 
 export default function CartPage() {
-  const { items, isHydrated, totalItems } = useCart()
+  const t = useTranslations('Commerce')
+
+  const { items, isHydrated, totalItems, updateQuantity, removeItem } = useCart()
 
   if (!isHydrated) {
     return <CartPageSkeleton />
@@ -21,14 +24,10 @@ export default function CartPage() {
       <div className="container py-16">
         <div className={`max-w-md mx-auto text-center ${styles.centered}`}>
           <ShoppingBag className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Your cart is empty</h1>
-          <p className="text-muted-foreground mb-6">
-            Looks like you haven&apos;t added anything to your cart yet.
-          </p>
+          <h1 className="text-2xl font-bold mb-2">{t('yourCartIsEmpty')}</h1>
+          <p className="text-muted-foreground mb-6"> {t('looksLikeYouHavenTAddedAnythingTo')} </p>
           <Button asChild>
-            <Link href="/products">
-              Continue Shopping
-              <ArrowRight className="ml-2 h-4 w-4" />
+            <Link href="/products"> {t('continueShopping')} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
         </div>
@@ -38,8 +37,7 @@ export default function CartPage() {
 
   return (
     <div className="container py-8">
-      <h1 className="text-2xl font-bold mb-8">
-        Shopping Cart ({totalItems} {totalItems === 1 ? 'item' : 'items'})
+      <h1 className="text-2xl font-bold mb-8"> {t('cartCount', {count: totalItems})}
       </h1>
 
       <div className="grid lg:grid-cols-3 gap-8">
@@ -48,7 +46,7 @@ export default function CartPage() {
             {items.map((item) => (
               <CartItem
                 key={`${item.productId}-${item.variantId || ''}`}
-                item={item}
+                item={item} removeItem={removeItem} updateQuantity={updateQuantity}
               />
             ))}
           </div>
@@ -57,14 +55,12 @@ export default function CartPage() {
             <Link
               href="/products"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Continue Shopping
-            </Link>
+            > {t('continueShopping')} </Link>
           </div>
         </div>
 
         <div className="lg:col-span-1">
-          <CartSummary />
+          <CartSummary items={items} totalItems={totalItems} />
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import Image from 'next/image'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { getPathname, Link } from '@/i18n/navigation'
 import { Suspense, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
@@ -35,6 +36,7 @@ export function CatalogListingLayout({
 export function CatalogCategoryHeader({
   name,
   headingTitle,
+  publishedFrPaths,
   description,
   topSummary,
   image,
@@ -43,6 +45,7 @@ export function CatalogCategoryHeader({
   activeHref,
 }: {
   name: string
+  publishedFrPaths?: ReadonlySet<string>
   headingTitle?: string
   description?: string | null
   topSummary?: CategorySeoContentData['topSummary']
@@ -51,9 +54,10 @@ export function CatalogCategoryHeader({
   subcategories: CatalogLink[]
   activeHref?: string
 }) {
+  const t = useTranslations('Catalog')
   return (
     <header className={styles.categoryHeader}>
-      <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+      <nav className={styles.breadcrumbs} aria-label={t('breadcrumb')}>
         {breadcrumbs.map(({ name, href }) => (
           <span key={href}>
             <Link href={href}>{name}</Link>
@@ -80,7 +84,7 @@ export function CatalogCategoryHeader({
         )}
       </div>
       {topSummary && (
-        <section className={styles.categoryB2bSummary} aria-label={`${name} B2B procurement summary`}>
+        <section className={styles.categoryB2bSummary} aria-label={t('arg1B2BProcurementSummary', { arg1: name })}>
           <div className={styles.categoryB2bCopy}>
             <p className={styles.categoryB2bEyebrow}>{topSummary.eyebrow}</p>
             <p className={styles.categoryB2bBody}>{topSummary.body}</p>
@@ -92,16 +96,16 @@ export function CatalogCategoryHeader({
               </ul>
             )}
           </div>
-          <div className={styles.categoryB2bAction}>
+          {(!publishedFrPaths || canShowStorefrontLink(topSummary.ctaHref, publishedFrPaths)) && <div className={styles.categoryB2bAction}>
             <Link href={topSummary.ctaHref} className={styles.browseButton}>
               {topSummary.ctaLabel}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          </div>}
         </section>
       )}
       {subcategories.length > 0 && (
-        <nav aria-label="Browse by Type" className={styles.subcategories}>
+        <nav aria-label={t('browseByType')} className={styles.subcategories}>
           <ul>
             {subcategories.map(({ href, name }) => (
               <li key={href}>
@@ -121,18 +125,19 @@ export function CatalogProductResults({
   products,
   pagination,
   toolbar,
-  emptyText = 'No products found in this category.',
+  emptyText,
   variant = 'catalog',
 }: ListingData & {
   toolbar?: ReactNode
   emptyText?: string
   variant?: 'catalog' | 'category'
 }) {
+  const t = useTranslations('Catalog')
   return (
     <section className={styles.results} id="catalog-products" aria-labelledby="catalog-results-heading">
-      <h2 className="sr-only" id="catalog-results-heading">Product Results</h2>
+      <h2 className="sr-only" id="catalog-results-heading">{t('productResults')}</h2>
       <div className={styles.toolbar}>
-        <p>Showing <strong>{products.length}</strong> of <strong>{pagination.total}</strong> products</p>
+        <p>{t.rich('resultCount', { count: products.length, total: pagination.total, strong: text => <strong>{text}</strong> })}</p>
         {toolbar}
       </div>
       {products.length > 0 ? (
@@ -147,7 +152,7 @@ export function CatalogProductResults({
           ))}
         </div>
       ) : (
-        <p className={styles.empty}>{emptyText}</p>
+        <p className={styles.empty}>{emptyText ?? t('emptyCategory')}</p>
       )}
       {pagination.totalPages > 1 && (
         <div className={styles.pagination}>
@@ -173,15 +178,16 @@ export function CatalogSortForm({
   sort: CatalogSortValue
   search?: string
 }) {
+  const t = useTranslations('Catalog')
   const locale = useLocale()
   return (
     <form className={styles.sortForm} action={`${getPathname({ href: path, locale })}#catalog-products`}>
       {search && <input type="hidden" name="search" value={search} />}
-      <label htmlFor="catalog-sort">Sort by</label>
+      <label htmlFor="catalog-sort">{t('sortBy')}</label>
       <select id="catalog-sort" name="sort" defaultValue={sort}>
-        {catalogSortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        {catalogSortOptions.map(({ value }) => <option key={value} value={value}>{t(`sortOptions.${value}`)}</option>)}
       </select>
-      <button type="submit">Apply</button>
+      <button type="submit">{t('apply')}</button>
     </form>
   )
 }

@@ -1,5 +1,5 @@
 import { getLocaleParams } from '@/i18n/params'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
@@ -9,15 +9,18 @@ import { getOrder } from '@/actions/orders'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
-import { formatPrice, formatDate } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
+import { formatStoredMoney } from '@/lib/currency/commerce'
 import { CancelOrderButton } from '@/components/store/cancel-order-button'
 
 interface OrderDetailPageProps {
   params: Promise<{ locale: string; id: string }>
 }
 
-export const metadata: Metadata = {
-  title: 'Order Details',
+export async function generateMetadata({params}: OrderDetailPageProps): Promise<Metadata> {
+  const {locale} = await getLocaleParams(params)
+  const t = await getTranslations({locale, namespace: 'Commerce'})
+  return { title: t('detailsMetaTitle') }
 }
 
 const statusSteps = [
@@ -26,11 +29,13 @@ const statusSteps = [
   { key: 'PROCESSING', label: 'Processing', icon: Package },
   { key: 'SHIPPED', label: 'Shipped', icon: Truck },
   { key: 'DELIVERED', label: 'Delivered', icon: CheckCircle },
-]
+] as const
 
 export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
   const { locale, id } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Commerce')
+
   const order = await getOrder(id)
 
   if (!order) {
@@ -56,22 +61,19 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
         href="/account/orders"
         className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
       >
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Orders
-      </Link>
+        <ArrowLeft className="mr-2 h-4 w-4" /> {t('backToOrders')} </Link>
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Order #{order.orderNumber}</h1>
-          <p className="text-muted-foreground">
-            Placed on {formatDate(order.createdAt)}
+          <h1 className="text-2xl font-bold">{t('order')}{order.orderNumber}</h1>
+          <p className="text-muted-foreground"> {t('placedOn')} {formatDate(order.createdAt, locale)}
           </p>
         </div>
         <Badge
           variant={isCancelled ? 'destructive' : 'default'}
           className="text-sm"
         >
-          {order.status}
+          {t(order.status)}
         </Badge>
       </div>
 
@@ -104,7 +106,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                         isActive ? 'font-medium' : 'text-muted-foreground'
                       }`}
                     >
-                      {step.label}
+                      {t(step.key)}
                     </span>
                   </div>
                 )
@@ -120,10 +122,9 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
           <CardContent className="py-4 flex items-center gap-3">
             <XCircle className="h-5 w-5 text-destructive" />
             <div>
-              <p className="font-medium text-destructive">Order Cancelled</p>
+              <p className="font-medium text-destructive">{t('orderCancelled')}</p>
               {order.cancelledAt && (
-                <p className="text-sm text-muted-foreground">
-                  Cancelled on {formatDate(order.cancelledAt)}
+                <p className="text-sm text-muted-foreground"> {t('cancelledOn')} {formatDate(order.cancelledAt, locale)}
                 </p>
               )}
             </div>
@@ -134,7 +135,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
       {/* Order Items */}
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>Order Items</CardTitle>
+          <CardTitle>{t('orderItems')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -162,16 +163,15 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                     {item.name}
                   </Link>
                   {item.sku && (
-                    <p className="text-sm text-muted-foreground">
-                      SKU: {item.sku}
+                    <p className="text-sm text-muted-foreground"> {t('sku')} {item.sku}
                     </p>
                   )}
                   <p className="text-sm text-muted-foreground">
-                    {item.quantity} x {formatPrice(Number(item.price))}
+                    {item.quantity} {t('x')} {formatStoredMoney(item.price.toString(), locale, order.currency)}
                   </p>
                 </div>
                 <div className="font-medium">
-                  {formatPrice(Number(item.total))}
+                  {formatStoredMoney(item.total.toString(), locale, order.currency)}
                 </div>
               </div>
             ))}
@@ -181,31 +181,31 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
 
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span>{formatPrice(Number(order.subtotal))}</span>
+              <span className="text-muted-foreground">{t('subtotal')}</span>
+              <span>{formatStoredMoney(order.subtotal.toString(), locale, order.currency)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Shipping</span>
+              <span className="text-muted-foreground">{t('shipping')}</span>
               <span>
                 {Number(order.shippingFee) === 0 ? (
-                  <span className="text-green-600">Free</span>
+                  <span className="text-green-600">{t('free')}</span>
                 ) : (
-                  formatPrice(Number(order.shippingFee))
+                  formatStoredMoney(order.shippingFee.toString(), locale, order.currency)
                 )}
               </span>
             </div>
             {Number(order.discount) > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Discount</span>
+                <span className="text-muted-foreground">{t('discount')}</span>
                 <span className="text-green-600">
-                  -{formatPrice(Number(order.discount))}
+                  -{formatStoredMoney(order.discount.toString(), locale, order.currency)}
                 </span>
               </div>
             )}
             <Separator />
             <div className="flex justify-between font-bold text-lg">
-              <span>Total</span>
-              <span>{formatPrice(Number(order.total))}</span>
+              <span>{t('total')}</span>
+              <span>{formatStoredMoney(order.total.toString(), locale, order.currency)}</span>
             </div>
           </div>
         </CardContent>
@@ -215,7 +215,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
       <div className="grid md:grid-cols-2 gap-6 mb-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Shipping Address</CardTitle>
+            <CardTitle className="text-base">{t('shippingAddress')}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <p className="font-medium">{shippingAddress.name}</p>
@@ -230,7 +230,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Contact Information</CardTitle>
+            <CardTitle className="text-base">{t('contactInformation')}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <p>{order.email}</p>
@@ -245,7 +245,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
       {order.note && (
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle className="text-base">Order Note</CardTitle>
+            <CardTitle className="text-base">{t('orderNote')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">{order.note}</p>

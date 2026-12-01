@@ -1,4 +1,5 @@
 'use client'
+import { useTranslations } from 'next-intl'
 
 import { Address } from '@prisma/client'
 import { Check } from 'lucide-react'
@@ -15,6 +16,8 @@ export function AddressSelector({
   selectedId,
   onSelect,
 }: AddressSelectorProps) {
+  const t = useTranslations('Commerce')
+
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {addresses.map((address) => (
@@ -43,9 +46,7 @@ export function AddressSelector({
             {address.street}
           </p>
           {address.isDefault && (
-            <span className="inline-block mt-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
-              Default
-            </span>
+            <span className="inline-block mt-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded"> {t('default')} </span>
           )}
         </button>
       ))}

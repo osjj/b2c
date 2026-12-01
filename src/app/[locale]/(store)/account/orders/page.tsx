@@ -1,5 +1,5 @@
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
@@ -8,7 +8,8 @@ import { getUserOrders } from '@/actions/orders'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { formatPrice, formatDate } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
+import { formatStoredMoney } from '@/lib/currency/commerce'
 
 const statusColors: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   PENDING: 'secondary',
@@ -20,8 +21,10 @@ const statusColors: Record<string, 'default' | 'secondary' | 'destructive' | 'ou
   REFUNDED: 'outline',
 }
 
-export const metadata: Metadata = {
-  title: 'Orders',
+export async function generateMetadata({params}: LocalePageProps): Promise<Metadata> {
+  const {locale} = await getLocaleParams(params)
+  const t = await getTranslations({locale, namespace: 'Commerce'})
+  return { title: t('orders') }
 }
 
 interface OrdersPageProps {
@@ -32,6 +35,8 @@ interface OrdersPageProps {
 export default async function OrdersPage({ params: routeParams, searchParams }: OrdersPageProps) {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
+  const t = await getTranslations('Commerce')
+
   const params = await searchParams
   const page = Number(params.page) || 1
   const { orders, pagination } = await getUserOrders(page)
@@ -39,12 +44,12 @@ export default async function OrdersPage({ params: routeParams, searchParams }: 
   if (orders.length === 0) {
     return (
       <div>
-        <h1 className="text-2xl font-bold mb-8">My Orders</h1>
+        <h1 className="text-2xl font-bold mb-8">{t('myOrders')}</h1>
         <div className="text-center py-12">
           <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <p className="text-muted-foreground mb-4">You haven&apos;t placed any orders yet.</p>
+          <p className="text-muted-foreground mb-4">{t('youHavenTPlacedAnyOrdersYet')}</p>
           <Button asChild>
-            <Link href="/products">Start Shopping</Link>
+            <Link href="/products">{t('startShopping')}</Link>
           </Button>
         </div>
       </div>
@@ -53,7 +58,7 @@ export default async function OrdersPage({ params: routeParams, searchParams }: 
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-8">My Orders</h1>
+      <h1 className="text-2xl font-bold mb-8">{t('myOrders')}</h1>
 
       <div className="space-y-4">
         {orders.map((order) => (
@@ -64,11 +69,11 @@ export default async function OrdersPage({ params: routeParams, searchParams }: 
                   <div>
                     <p className="font-medium">#{order.orderNumber}</p>
                     <p className="text-sm text-muted-foreground">
-                      {formatDate(order.createdAt)}
+                      {formatDate(order.createdAt, locale)}
                     </p>
                   </div>
                   <Badge variant={statusColors[order.status] || 'secondary'}>
-                    {order.status}
+                    {t(order.status)}
                   </Badge>
                 </div>
 
@@ -101,11 +106,11 @@ export default async function OrdersPage({ params: routeParams, searchParams }: 
 
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-muted-foreground">
-                    {order._count.items} item{order._count.items > 1 ? 's' : ''}
+                    {order._count.items} {t('item')}{order._count.items > 1 ? 's' : ''}
                   </p>
                   <div className="flex items-center gap-2">
                     <span className="font-bold">
-                      {formatPrice(Number(order.total))}
+                      {formatStoredMoney(order.total.toString(), locale, order.currency)}
                     </span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>

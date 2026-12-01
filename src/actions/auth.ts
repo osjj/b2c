@@ -4,8 +4,9 @@ import { signIn, signOut } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { hash } from 'bcryptjs'
 import { redirect } from 'next/navigation'
-import { getLocale } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { getPathname } from '@/i18n/navigation'
+import type { CopyTranslator } from '@/i18n/messages'
 import { z } from 'zod'
 
 const loginSchema = z.object({
@@ -13,13 +14,13 @@ const loginSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 })
 
-const registerSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+const registerSchema = (t: CopyTranslator<'Static'>) => z.object({
+  name: z.string().min(2, t('shortName')),
+  email: z.string().email(t('invalidEmail')),
+  password: z.string().min(6, t('shortPassword')),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'Passwords do not match',
+  message: t('passwordMismatch'),
   path: ['confirmPassword'],
 })
 
@@ -44,9 +45,10 @@ export async function login(
   const callbackUrl = typeof callback === 'string' && callback.startsWith('/') && !callback.startsWith('//') && !callback.includes('\\')
     ? callback : getPathname({ href: '/', locale: await getLocale() })
 
+  const t = await getTranslations('Static')
   const result = loginSchema.safeParse({ email, password })
   if (!result.success) {
-    return { error: 'Invalid email or password' }
+    return { error: t('invalidCredentials') }
   }
 
   try {
@@ -56,7 +58,7 @@ export async function login(
       redirect: false,
     })
   } catch (error) {
-    return { error: 'Invalid email or password' }
+    return { error: t('invalidCredentials') }
   }
 
   redirect(callbackUrl)
@@ -71,7 +73,8 @@ export async function register(
   const password = formData.get('password') as string
   const confirmPassword = formData.get('confirmPassword') as string
 
-  const result = registerSchema.safeParse({
+  const t = await getTranslations('Static')
+  const result = registerSchema(t).safeParse({
     name,
     email,
     password,
@@ -90,7 +93,7 @@ export async function register(
   })
 
   if (existingUser) {
-    return { error: 'Email already registered' }
+    return { error: t('emailExists') }
   }
 
   // Create user

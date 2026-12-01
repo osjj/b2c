@@ -1,4 +1,5 @@
 'use client'
+import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { Link, usePathname } from '@/i18n/navigation'
 
@@ -19,6 +20,7 @@ const LINKS = [
 ]
 
 export function ToolsFrame({ children }: { children: ReactNode }) {
+  const { labels, text } = useToolCopy()
   const pathname = usePathname()
   const frame = useRef<HTMLDivElement>(null)
   const [motionEnabled, setMotionEnabled] = useState(true)
@@ -76,15 +78,15 @@ export function ToolsFrame({ children }: { children: ReactNode }) {
         <div className={styles.navSurface}>
           <Link href="/tools" className={styles.navHeading}>
             <span className={styles.brandMark}><LayoutGrid size={19} aria-hidden="true" /></span>
-            <span><strong>PPE workbench</strong><small>Tools for your next order</small></span>
+            <span><strong>{labels.ppeWorkbench}</strong><small>{labels.toolsForYourNextOrder}</small></span>
           </Link>
-          <button type="button" className={styles.motionControl} onClick={() => setMotionEnabled(value => !value)} aria-pressed={!motionEnabled} aria-label={motionEnabled ? 'Pause decorative animations' : 'Enable decorative animations'}>
-            {motionEnabled ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}<span>Motion {motionEnabled ? 'on' : 'off'}</span>
+          <button type="button" className={styles.motionControl} onClick={() => setMotionEnabled(value => !value)} aria-pressed={!motionEnabled} aria-label={text(motionEnabled ? 'Pause decorative animations' : 'Enable decorative animations')}>
+            {motionEnabled ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}<span>{labels.motion} {text(motionEnabled ? 'on' : 'off')}</span>
           </button>
-          <nav className={styles.tabs} aria-label="Procurement tools">
+          <nav className={styles.tabs} aria-label={labels.procurementTools}>
             {LINKS.map(({ href, title, icon: Icon }) => (
               <Link href={href} key={href} className={styles.toolLink} aria-current={pathname === href ? 'page' : undefined}>
-                <Icon size={16} className={styles.toolLinkIcon} aria-hidden="true" /><span>{title}</span>
+                <Icon size={16} className={styles.toolLinkIcon} aria-hidden="true" /><span>{text(title)}</span>
               </Link>
             ))}
           </nav>

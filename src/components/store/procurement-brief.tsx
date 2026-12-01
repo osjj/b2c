@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import type { AppLocale } from '@/i18n/routing'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
@@ -28,21 +29,21 @@ async function MiningCase({ locale }: { locale: AppLocale }) {
 export function ProcurementBrief({ kind, locale = 'en', publishedFrPaths }: {
   kind: ProcurementBriefKind; locale?: AppLocale; publishedFrPaths?: ReadonlySet<string>
 }) {
-  const brief = getProcurementBrief(kind)
+  const t = useTranslations('Content')
+  const brief = getProcurementBrief(kind, locale)
   const products = brief.products.filter(({ href }) => !publishedFrPaths || canShowStorefrontLink(href, publishedFrPaths))
   return (
     <div className={styles.brief} data-procurement-brief={kind}>
       <div className={styles.heading}>
-        <h2>Compliance checklist</h2>
-        <Link className={styles.quote} href={`/quote?source=${brief.source}`} data-source={brief.source}>
-          Get Bulk Quote <ArrowUpRight size={17} aria-hidden="true" />
+        <h2>{t('complianceChecklist')}</h2>
+        <Link className={styles.quote} href={`/quote?source=${brief.source}`} data-source={brief.source}>{t('getBulkQuote')} <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
       </div>
       <ul className={styles.checks}>
         {brief.checks.map((check) => <li key={check}>{check}</li>)}
       </ul>
       {products.length > 0 && <div className={styles.shortlist}>
-        <h3>{kind === 'footwear' ? 'Styles to compare' : 'Crew shortlist'}</h3>
+        <h3>{kind === 'footwear' ? t('stylesToCompare') : t('crewShortlist')}</h3>
         <ul>
           {products.map(({ label, href }) => (
             <li key={href}><Link href={href} prefetch={false}>{label}</Link></li>

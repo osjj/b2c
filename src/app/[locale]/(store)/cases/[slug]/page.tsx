@@ -1,8 +1,8 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPublishedFrPaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getPageUrl } from '@/i18n/metadata'
-import { setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
@@ -18,13 +18,14 @@ type Props = { params: Promise<{ locale: string; slug: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const caseStudy = await getPublishedCase(slug, locale)
   if (!caseStudy) return {
-    title: 'Procurement Case Not Found',
-    description: 'This procurement case is not available.',
+    title: t('procurementCaseNotFound'),
+    description: t('thisProcurementCaseIsNotAvailable'),
     robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
-    openGraph: { title: 'Procurement Case Not Found', description: 'This procurement case is not available.', images: [] },
-    twitter: { title: 'Procurement Case Not Found', description: 'This procurement case is not available.', card: 'summary', images: [] },
+    openGraph: { title: t('procurementCaseNotFound'), description: t('thisProcurementCaseIsNotAvailable'), images: [] },
+    twitter: { title: t('procurementCaseNotFound'), description: t('thisProcurementCaseIsNotAvailable'), card: 'summary', images: [] },
   }
   const title = caseStudy.seoTitle || caseStudy.title
   const description = caseStudy.seoDescription || caseStudy.summary
@@ -46,6 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CasePage({ params }: Props) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const t = await getTranslations('Content')
   const caseStudy = await getPublishedCase(slug, locale)
   if (!caseStudy) notFound()
   const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
@@ -76,8 +78,8 @@ export default async function CasePage({ params }: Props) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: getPageUrl('/', locale) },
-          { '@type': 'ListItem', position: 2, name: 'Procurement cases', item: getPageUrl('/cases', locale) },
+          { '@type': 'ListItem', position: 1, name: t('home'), item: getPageUrl('/', locale) },
+          { '@type': 'ListItem', position: 2, name: t('procurementCases'), item: getPageUrl('/cases', locale) },
           { '@type': 'ListItem', position: 3, name: caseStudy.title, item: url },
         ],
       },

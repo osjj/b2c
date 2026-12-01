@@ -1,3 +1,6 @@
+import type { Locale } from '@/i18n/routing'
+import { getToolCopy } from './tool-copy'
+
 export type ToolRecommendationId =
   | 'ai-quote'
   | 'ppe-calculator'
@@ -14,52 +17,50 @@ export interface ToolRecommendation {
   eyebrow: string
 }
 
-const TOOL_CATALOG: Record<ToolRecommendationId, ToolRecommendation> = {
-  'ai-quote': {
-    id: 'ai-quote',
-    href: '/tools/ai-quote',
-    title: 'AI Quote Generator',
-    description:
-      'Turn site conditions, hazards, and worker roles into a shortlist of PPE SKUs and a fast quote request.',
-    cta: 'Build a quote',
-    eyebrow: 'Procurement',
-  },
-  'ppe-calculator': {
-    id: 'ppe-calculator',
-    href: '/tools/ppe-calculator',
-    title: 'PPE Quantity Calculator',
-    description:
-      'Estimate monthly usage, replacement cycles, and budget needs before you place a bulk PPE order.',
-    cta: 'Plan quantities',
-    eyebrow: 'Planning',
-  },
-  'size-guide': {
-    id: 'size-guide',
-    href: '/tools/size-guide',
-    title: 'Safety Boot Size Guide',
-    description:
-      'Convert US, EU, UK, CN, and JP sizing and check width fittings before you lock in footwear specs.',
-    cta: 'Check sizing',
-    eyebrow: 'Reference',
-  },
-  'compliance-checker': {
-    id: 'compliance-checker',
-    href: '/tools/compliance-checker',
-    title: 'Safety Footwear Label Decoder',
-    description:
-      'Decode ASTM F2413 and EN ISO 20345 markings such as S3, SRC, HRO, EH, and PR in seconds.',
-    cta: 'Decode labels',
-    eyebrow: 'Compliance',
-  },
-  'hard-hat-class-decoder': {
-    id: 'hard-hat-class-decoder',
-    href: '/tools/hard-hat-class-decoder',
-    title: 'Hard Hat Class Decoder',
-    description:
-      'Decode Type I vs Type II and Class G, Class E, and Class C before writing head protection into an RFQ.',
-    cta: 'Decode hard hats',
-    eyebrow: 'Reference',
-  },
+function getToolCatalog(locale: Locale): Record<ToolRecommendationId, ToolRecommendation> {
+  const { labels } = getToolCopy(locale)
+  return {
+    'ai-quote': {
+      id: 'ai-quote',
+      href: '/tools/ai-quote',
+      title: labels.aiQuoteGenerator,
+      description: labels.turnSiteConditionsHazardsAndWorkerRolesInto,
+      cta: labels.buildAQuote,
+      eyebrow: labels.procurement,
+    },
+    'ppe-calculator': {
+      id: 'ppe-calculator',
+      href: '/tools/ppe-calculator',
+      title: labels.ppeQuantityCalculator,
+      description: labels.estimateMonthlyUsageReplacementCyclesAndBudgetNeeds,
+      cta: labels.planQuantities,
+      eyebrow: labels.planning,
+    },
+    'size-guide': {
+      id: 'size-guide',
+      href: '/tools/size-guide',
+      title: labels.safetyBootSizeGuide,
+      description: labels.convertUsEuUkCnAndJpSizing,
+      cta: labels.checkSizing,
+      eyebrow: labels.reference,
+    },
+    'compliance-checker': {
+      id: 'compliance-checker',
+      href: '/tools/compliance-checker',
+      title: labels.safetyFootwearLabelDecoder,
+      description: labels.decodeAstmF2413AndEnIso20345Markings,
+      cta: labels.decodeLabels,
+      eyebrow: labels.compliance,
+    },
+    'hard-hat-class-decoder': {
+      id: 'hard-hat-class-decoder',
+      href: '/tools/hard-hat-class-decoder',
+      title: labels.hardHatClassDecoder2,
+      description: labels.decodeTypeIVsTypeIiAndClass3,
+      cta: labels.decodeHardHats,
+      eyebrow: labels.reference,
+    },
+  }
 }
 
 const FALLBACK_ORDER: ToolRecommendationId[] = [
@@ -258,6 +259,7 @@ function addScore(
 function pickRecommendations(
   scores: Map<ToolRecommendationId, number>,
   fallback: ToolRecommendationId[],
+  locale: Locale,
 ) {
   const ranked = [...scores.entries()]
     .sort((a, b) => {
@@ -269,17 +271,19 @@ function pickRecommendations(
   const merged = [...ranked, ...fallback]
   const uniqueIds = merged.filter((id, index) => merged.indexOf(id) === index).slice(0, 3)
 
-  return uniqueIds.map((id) => TOOL_CATALOG[id])
+  const catalog = getToolCatalog(locale)
+  return uniqueIds.map(id => catalog[id])
 }
 
 export function getToolRecommendationsForBlog(input: {
   slug: string
   title: string
   excerpt?: string | null
-}) {
+}, locale: Locale = 'en') {
   const override = BLOG_TOOL_OVERRIDES[input.slug]
   if (override) {
-    return override.map((id) => TOOL_CATALOG[id])
+    const catalog = getToolCatalog(locale)
+    return override.map(id => catalog[id])
   }
 
   const haystack = normalizeText([input.slug, input.title, input.excerpt ?? ''].join(' '))
@@ -368,7 +372,7 @@ export function getToolRecommendationsForBlog(input: {
     'ai-quote',
     'compliance-checker',
     'hard-hat-class-decoder',
-  ])
+  ], locale)
 }
 
 export function shouldShowBlogToolShortcuts(slug: string) {
@@ -380,7 +384,7 @@ export function getToolRecommendationsForSolution(input: {
   title: string
   excerpt?: string | null
   usageScenes: string[]
-}) {
+}, locale: Locale = 'en') {
   const haystack = normalizeText(
     [input.slug, input.title, input.excerpt ?? '', input.usageScenes.join(' ')].join(' '),
   )
@@ -438,5 +442,5 @@ export function getToolRecommendationsForSolution(input: {
     'ai-quote',
     'ppe-calculator',
     'compliance-checker',
-  ])
+  ], locale)
 }

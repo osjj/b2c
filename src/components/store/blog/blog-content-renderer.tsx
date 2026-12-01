@@ -26,12 +26,14 @@ interface EditorJSContent {
 interface BlogContentRendererProps {
   content: EditorJSContent | null | undefined
   unoptimizedImages?: boolean
+  imageLabel?: string
+  tableLabel?: string
   afterBlocks?: ReadonlyMap<number, ReactNode>
 }
 
 const BLOG_LINK_SCOPE_CLASS = 'blog-prose content-link-scope'
 
-export function BlogContentRenderer({ content, unoptimizedImages = false, afterBlocks }: BlogContentRendererProps) {
+export function BlogContentRenderer({ content, unoptimizedImages = false, afterBlocks, imageLabel = 'Article illustration', tableLabel = 'Article table' }: BlogContentRendererProps) {
   if (!content?.blocks?.length) {
     return null
   }
@@ -47,13 +49,13 @@ export function BlogContentRenderer({ content, unoptimizedImages = false, afterB
       case 'list':
         return renderList(block, index)
       case 'image':
-        return renderImage(block, index, unoptimizedImages)
+        return renderImage(block, index, unoptimizedImages, imageLabel)
       case 'delimiter':
         return renderDelimiter(block, index)
       case 'quote':
         return renderQuote(block, index)
       case 'table':
-        return renderTable(block, index)
+        return renderTable(block, index, tableLabel)
       default:
         return null
     }
@@ -161,7 +163,7 @@ function renderList(block: Block, index: number) {
   )
 }
 
-function renderImage(block: Block, index: number, unoptimized: boolean) {
+function renderImage(block: Block, index: number, unoptimized: boolean, imageLabel: string) {
   const file = block.data.file as { url?: string } | undefined
   const caption = (block.data.caption as string | undefined) || ''
   const stretched = Boolean(block.data.stretched)
@@ -194,7 +196,7 @@ function renderImage(block: Block, index: number, unoptimized: boolean) {
       >
         <Image
           src={trimmedUrl}
-          alt={hasCaption ? caption : 'Article illustration'}
+          alt={hasCaption ? caption : imageLabel}
           width={1200}
           height={800}
           sizes="(max-width: 768px) 94vw, 800px"
@@ -218,7 +220,7 @@ function renderDelimiter(block: Block, index: number) {
   )
 }
 
-function renderTable(block: Block, index: number) {
+function renderTable(block: Block, index: number, tableLabel: string) {
   const rawRows = block.data.content
   if (!Array.isArray(rawRows) || rawRows.length === 0) return null
 
@@ -233,7 +235,7 @@ function renderTable(block: Block, index: number) {
       key={block.id || `t-${index}`}
       className={styles.tableFrame}
       role="group"
-      aria-label="Article table"
+      aria-label={tableLabel}
       tabIndex={0}
     >
       <table>

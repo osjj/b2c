@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from 'next-intl'
 import { ChevronUp } from "lucide-react"
 import { useSyncExternalStore } from "react"
 import styles from "./back-to-top.module.css"
@@ -20,6 +21,8 @@ function isVisibleOnServer() {
 }
 
 export function BackToTop({ focusTargetId }: { focusTargetId: string }) {
+  const t = useTranslations('Home')
+
   const visible = useSyncExternalStore(subscribeToScroll, isPastThreshold, isVisibleOnServer)
 
   if (!visible) return null
@@ -34,8 +37,8 @@ export function BackToTop({ focusTargetId }: { focusTargetId: string }) {
     <button
       className={styles.button}
       type="button"
-      aria-label="Back to top"
-      title="Back to top"
+      aria-label={t('backToTop')}
+      title={t('backToTop')}
       onClick={scrollToTop}
     >
       <ChevronUp size={22} strokeWidth={2.25} aria-hidden="true" />

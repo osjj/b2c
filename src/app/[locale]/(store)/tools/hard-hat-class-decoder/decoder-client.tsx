@@ -1,4 +1,5 @@
 'use client'
+import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import theme from '../tools-theme.module.css'
 
@@ -93,6 +94,7 @@ function getRecommendation(impact: ImpactOptionId, electrical: ElectricalOptionI
 }
 
 export function HardHatDecoder() {
+  const { labels, text } = useToolCopy()
   const [impact, setImpact] = useState<ImpactOptionId>('top')
   const [electrical, setElectrical] = useState<ElectricalOptionId>('low')
 
@@ -106,21 +108,14 @@ export function HardHatDecoder() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(320px,0.7fr)]">
         <div className="space-y-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-              Quick decoder
-            </p>
-            <h2 id="hard-hat-decoder-heading" className="mt-2 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">
-              Choose the hard hat type and class
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Use this as a purchasing starting point. The final decision should match the
-              hazard assessment, site rules, and the label on the product.
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{labels.quickDecoder}</p>
+            <h2 id="hard-hat-decoder-heading" className="mt-2 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">{labels.chooseTheHardHatTypeAndClass}</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{labels.useThisAsAPurchasingStartingPointThe}</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-semibold text-foreground">Impact exposure</span>
+              <span className="text-sm font-semibold text-foreground">{labels.impactExposure}</span>
               <select
                 value={impact}
                 onChange={(event) => {
@@ -133,17 +128,17 @@ export function HardHatDecoder() {
               >
                 {IMPACT_OPTIONS.map((option) => (
                   <option key={option.id} value={option.id}>
-                    {option.label}
+                    {text(option.label)}
                   </option>
                 ))}
               </select>
               <span className="mt-2 block text-xs leading-5 text-muted-foreground">
-                {IMPACT_OPTIONS.find((option) => option.id === impact)?.description}
+                {text(IMPACT_OPTIONS.find((option) => option.id === impact)?.description)}
               </span>
             </label>
 
             <label className="block">
-              <span className="text-sm font-semibold text-foreground">Electrical exposure</span>
+              <span className="text-sm font-semibold text-foreground">{labels.electricalExposure}</span>
               <select
                 value={electrical}
                 onChange={(event) => {
@@ -156,12 +151,12 @@ export function HardHatDecoder() {
               >
                 {ELECTRICAL_OPTIONS.map((option) => (
                   <option key={option.id} value={option.id}>
-                    {option.label}
+                    {text(option.label)}
                   </option>
                 ))}
               </select>
               <span className="mt-2 block text-xs leading-5 text-muted-foreground">
-                {ELECTRICAL_OPTIONS.find((option) => option.id === electrical)?.description}
+                {text(ELECTRICAL_OPTIONS.find((option) => option.id === electrical)?.description)}
               </span>
             </label>
           </div>
@@ -173,11 +168,9 @@ export function HardHatDecoder() {
               <HardHat className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                Recommended starting point
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{labels.recommendedStartingPoint}</p>
               <p className="mt-1 text-2xl font-semibold text-foreground">
-                {recommendation.summary}
+                {text(recommendation.summary)}
               </p>
             </div>
           </div>
@@ -185,16 +178,16 @@ export function HardHatDecoder() {
           <ul className="mt-5 space-y-3 text-sm leading-6 text-muted-foreground">
             <li className="flex gap-2">
               <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>{recommendation.type} matches the selected impact-direction starting point.</span>
+              <span>{text(recommendation.type)} {labels.matchesTheSelectedImpactDirectionStartingPoint}</span>
             </li>
             <li className="flex gap-2">
               <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>{recommendation.classCode} is the electrical class starting point to verify on the product label.</span>
+              <span>{text(recommendation.classCode)} {labels.isTheElectricalClassStartingPointToVerify}</span>
             </li>
             {recommendation.notes.map((note) => (
               <li key={note} className="flex gap-2">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>{note}</span>
+                <span>{text(note)}</span>
               </li>
             ))}
           </ul>
@@ -204,17 +197,13 @@ export function HardHatDecoder() {
               href="/downloads/construction-ppe-rfq-template"
               data-source={LINK_SOURCE}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-none bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              Add to RFQ template
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            >{labels.addToRfqTemplate}<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/quote"
               data-source={LINK_SOURCE}
               className="inline-flex min-h-11 items-center justify-center rounded-none border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              Request head protection quote
-            </Link>
+            >{labels.requestHeadProtectionQuote}</Link>
           </div>
         </aside>
       </div>

@@ -1,3 +1,4 @@
+import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -100,7 +101,7 @@ async function getFeaturedSizeGuideSkus(locale: AppLocale): Promise<SizeGuideFea
   }
 }
 
-export const generateMetadata = createPageMetadata('/tools/size-guide', {
+export const generateMetadata = createPageMetadata('/tools/size-guide', locale => localizeToolMetadata(locale, {
   title: SEO_TITLE,
   description: DESCRIPTION,
   keywords: [
@@ -140,7 +141,7 @@ export const generateMetadata = createPageMetadata('/tools/size-guide', {
     description: DESCRIPTION,
     images: ['/og-image-main.webp'],
   },
-})
+}))
 
 const MEASURE_STEPS = [
   {
@@ -199,6 +200,7 @@ const FAQ = [
 export default async function SizeGuidePage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const { labels, text } = getToolCopy(locale)
   const siteUrl = getStorefrontBaseUrl(locale)
 
   const featuredSkus = await getFeaturedSizeGuideSkus(locale)
@@ -247,15 +249,15 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
     <div className={[theme.page, "min-h-screen pb-24"].join(" ")}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, faqJsonLd)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, howToJsonLd)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
       />
 
       <nav className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] pt-4 text-xs">
@@ -267,28 +269,18 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
           </li>
           <ChevronRight className="h-3 w-3" />
           <li>
-            <Link href="/tools" className="hover:text-foreground transition-colors">
-              Tools
-            </Link>
+            <Link href="/tools" className="hover:text-foreground transition-colors">{labels.tools}</Link>
           </li>
           <ChevronRight className="h-3 w-3" />
-          <li className="text-foreground font-medium">Size Guide</li>
+          <li className="text-foreground font-medium">{labels.sizeGuide}</li>
         </ol>
       </nav>
 
       {/* Hero */}
       <header data-tool-hero className={[theme.hero, "mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]"].join(" ")}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">
-          Free PPE Sizing Tool · Bulk Team RFQ
-        </p>
-        <h1 className="mb-5 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-          PPE &amp; Safety Boot Size Chart
-        </h1>
-        <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Convert steel-toe boot sizes across US, UK, EU, China and Japan, check ASTM F2413 / EN ISO
-          20345 width fittings, and generate a bulk team size breakdown for factory-direct RFQ in
-          one click.
-        </p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">{labels.freePpeSizingToolBulkTeamRfq}</p>
+        <h1 className="mb-5 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{labels.ppeAmpSafetyBootSizeChart}</h1>
+        <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">{labels.convertSteelToeBootSizesAcrossUsUk}</p>
       </header>
 
       <div className={`mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] grid gap-6 items-start ${featuredSkus.length ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
@@ -300,15 +292,9 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
         <div className="flex items-center gap-3 mb-3">
           <Ruler className="h-6 w-6 text-primary" />
-          <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">
-            How to measure your feet
-          </h2>
+          <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">{labels.howToMeasureYourFeet}</h2>
         </div>
-        <p className="max-w-[76ch] text-muted-foreground text-base leading-[1.85] mb-8">
-          Foot length in millimetres is the most accurate measurement for safety footwear.
-          Take 5 minutes to do it properly and you will avoid the 40% of online boot
-          returns caused by size mismatch.
-        </p>
+        <p className="max-w-[76ch] text-muted-foreground text-base leading-[1.85] mb-8">{labels.footLengthInMillimetresIsTheMostAccurate}</p>
 
         <ol className="space-y-4">
           {MEASURE_STEPS.map((step, idx) => (
@@ -320,8 +306,8 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
                 {idx + 1}
               </div>
               <div>
-                <h3 className="font-semibold text-foreground mb-1">{step.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{step.body}</p>
+                <h3 className="font-semibold text-foreground mb-1">{text(step.title)}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{text(step.body)}</p>
               </div>
             </li>
           ))}
@@ -330,24 +316,19 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
 
       {/* Full conversion chart */}
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-3">
-          US to EU safety boot size conversion chart
-        </h2>
-        <p className="max-w-[76ch] text-muted-foreground text-base leading-relaxed mb-6">
-          Cross-reference table for safety-footwear sizing across the major systems.
-          Sizes are based on Brannock / ISO 9407 foot-length measurement.
-        </p>
-        <div className="overflow-x-auto border bg-background" role="region" aria-label="Safety boot size conversion chart" tabIndex={0}>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-3">{labels.usToEuSafetyBootSizeConversionChart}</h2>
+        <p className="max-w-[76ch] text-muted-foreground text-base leading-relaxed mb-6">{labels.crossReferenceTableForSafetyFootwearSizingAcross}</p>
+        <div className="overflow-x-auto border bg-background" role="region" aria-label={labels.safetyBootSizeConversionChart} tabIndex={0}>
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-muted/60">
-                <th className="border-b px-4 py-3 text-left font-semibold">Foot length</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">US Men&apos;s</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">US Women&apos;s</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.footLength}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.usMenAposS}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.usWomenAposS}</th>
                 <th className="border-b px-4 py-3 text-left font-semibold">UK</th>
                 <th className="border-b px-4 py-3 text-left font-semibold">EU</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">China</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">Japan</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.china}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.japan}</th>
               </tr>
             </thead>
             <tbody>
@@ -357,12 +338,12 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
                   className="border-b last:border-b-0 odd:bg-background even:bg-muted/20"
                 >
                   <td className="px-4 py-3 font-medium">{row.mm} mm</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.usMen}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.usWomen}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.uk}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.eu}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.cn}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.jp}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.usMen)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.usWomen)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.uk)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.eu)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.cn)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.jp)}</td>
                 </tr>
               ))}
             </tbody>
@@ -374,23 +355,17 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
         <div className="flex items-center gap-3 mb-3">
           <Footprints className="h-6 w-6 text-primary" />
-          <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">
-            Width fittings explained
-          </h2>
+          <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">{labels.widthFittingsExplained}</h2>
         </div>
-        <p className="max-w-[76ch] text-muted-foreground text-base leading-relaxed mb-6">
-          Safety footwear width is measured across the ball of the foot. US systems use
-          letter codes (D, E, 2E, 4E), European systems use F/G/H/K. Both ASTM F2413 and
-          EN ISO 20345 permit these variants.
-        </p>
-        <div className="overflow-x-auto border bg-background" role="region" aria-label="Safety footwear width chart" tabIndex={0}>
+        <p className="max-w-[76ch] text-muted-foreground text-base leading-relaxed mb-6">{labels.safetyFootwearWidthIsMeasuredAcrossTheBall}</p>
+        <div className="overflow-x-auto border bg-background" role="region" aria-label={labels.safetyFootwearWidthChart} tabIndex={0}>
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-muted/60">
-                <th className="border-b px-4 py-3 text-left font-semibold">Width</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">US label</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">EU label</th>
-                <th className="border-b px-4 py-3 text-left font-semibold">Typical use</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.width}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.usLabel}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.euLabel}</th>
+                <th className="border-b px-4 py-3 text-left font-semibold">{labels.typicalUse}</th>
               </tr>
             </thead>
             <tbody>
@@ -399,10 +374,10 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
                   key={row.code}
                   className="border-b last:border-b-0 odd:bg-background even:bg-muted/20"
                 >
-                  <td className="px-4 py-3 font-medium">{row.code}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.usLabel}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.euLabel}</td>
-                  <td className="px-4 py-3 text-foreground/85">{row.description}</td>
+                  <td className="px-4 py-3 font-medium">{text(row.code)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.usLabel)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.euLabel)}</td>
+                  <td className="px-4 py-3 text-foreground/85">{text(row.description)}</td>
                 </tr>
               ))}
             </tbody>
@@ -412,58 +387,45 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
 
       {/* Break-in tips */}
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-6">
-          Break-in and on-site fit check
-        </h2>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-6">{labels.breakInAndOnSiteFitCheck}</h2>
         <div className="grid gap-5 sm:grid-cols-3">
           <div className="rounded-none border bg-background p-5">
             <Clock className="h-5 w-5 text-primary mb-2" />
-            <h3 className="font-semibold text-foreground mb-1">First 40 hours</h3>
-            <p className="text-sm text-muted-foreground">
-              Expect light pressure at the heel and instep — this resolves as the leather
-              conforms. Sharp pain or toe-cap contact means wrong size.
-            </p>
+            <h3 className="font-semibold text-foreground mb-1">{labels.first40Hours}</h3>
+            <p className="text-sm text-muted-foreground">{labels.expectLightPressureAtTheHeelAndInstep}</p>
           </div>
           <div className="rounded-none border bg-background p-5">
             <Ruler className="h-5 w-5 text-primary mb-2" />
-            <h3 className="font-semibold text-foreground mb-1">Toe test</h3>
-            <p className="text-sm text-muted-foreground">
-              Kick a flat wall lightly. Your longest toe should never feel the toe cap —
-              if it does, the boot is too short regardless of labelled size.
-            </p>
+            <h3 className="font-semibold text-foreground mb-1">{labels.toeTest}</h3>
+            <p className="text-sm text-muted-foreground">{labels.kickAFlatWallLightlyYourLongestToe}</p>
           </div>
           <div className="rounded-none border bg-background p-5">
             <Footprints className="h-5 w-5 text-primary mb-2" />
-            <h3 className="font-semibold text-foreground mb-1">Heel lock test</h3>
-            <p className="text-sm text-muted-foreground">
-              With boots laced, walk on tiptoes. A properly fitted boot keeps your heel
-              anchored within 2–3 mm of the insole.
-            </p>
+            <h3 className="font-semibold text-foreground mb-1">{labels.heelLockTest}</h3>
+            <p className="text-sm text-muted-foreground">{labels.withBootsLacedWalkOnTiptoesAProperly}</p>
           </div>
         </div>
       </section>
 
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-16">
         <div className="rounded-none border bg-primary/5 p-6 sm:p-8">
-          <h2 className="text-2xl font-extrabold">Ordering footwear for a team?</h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Combine confirmed size counts by model, color and size system, add spare pairs and adjust the final order. The bulk allocator keeps size systems separate and lets you export Excel or prepare an editable RFQ.</p>
-          <Link href="/tools/footwear-size-allocation" data-source="tool-size-guide-bulk-allocation" className="mt-4 inline-flex min-h-11 items-center rounded-none bg-primary px-5 text-sm font-semibold text-primary-foreground">Build a bulk footwear size order</Link>
+          <h2 className="text-2xl font-extrabold">{labels.orderingFootwearForATeam}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{labels.combineConfirmedSizeCountsByModelColorAnd}</p>
+          <Link href="/tools/footwear-size-allocation" data-source="tool-size-guide-bulk-allocation" className="mt-4 inline-flex min-h-11 items-center rounded-none bg-primary px-5 text-sm font-semibold text-primary-foreground">{labels.buildABulkFootwearSizeOrder}</Link>
         </div>
       </section>
 
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
         <ToolRelatedGuidesSection
-          title="Footwear guides to use after sizing"
-          description="Once size and width are clear, use these buying guides to confirm standards, role needs, and bulk order details before requesting safety footwear pricing."
+          title={labels.footwearGuidesToUseAfterSizing}
+          description={labels.onceSizeAndWidthAreClearUseThese}
           guides={TOOL_RELATED_GUIDES['size-guide']}
         />
       </section>
 
       {/* FAQ */}
       <section data-tool-reading className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] mt-12 lg:mt-16">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-8">
-          Frequently asked questions
-        </h2>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl mb-8">{labels.frequentlyAskedQuestions}</h2>
         <div className="space-y-5">
           {FAQ.map((item) => (
             <details
@@ -471,10 +433,10 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
               className="group rounded-none border bg-background p-5 [&_summary::-webkit-details-marker]:hidden"
             >
               <summary className="flex items-start justify-between gap-4 cursor-pointer font-semibold text-foreground list-none">
-                <span>{item.q}</span>
+                <span>{text(item.q)}</span>
                 <ChevronRight className="h-5 w-5 flex-shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
               </summary>
-              <p className="mt-3 text-muted-foreground leading-relaxed">{item.a}</p>
+              <p className="mt-3 text-muted-foreground leading-relaxed">{text(item.a)}</p>
             </details>
           ))}
         </div>
@@ -486,41 +448,25 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
           <div className="flex items-start gap-4">
             <Info className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
             <div>
-              <h2 className="mb-3 text-2xl font-extrabold leading-tight">
-                Ready to choose your boots?
-              </h2>
-              <p className="text-muted-foreground leading-relaxed mb-5">
-                Once you know your size, send the footwear range to our sourcing team, or
-                learn what the certification labels mean with the{' '}
-                <Link href="/tools/compliance-checker" className="text-primary font-semibold hover:underline">
-                  Compliance Label Decoder
-                </Link>
-                , or read the full{' '}
-                <Link href="/blog/construction-safety-footwear-guide" className="text-primary font-semibold hover:underline">
-                  construction safety footwear guide
-                </Link>
-                {' '}covering ASTM F2413 and EN ISO 20345.
-              </p>
+              <h2 className="mb-3 text-2xl font-extrabold leading-tight">{labels.readyToChooseYourBoots}</h2>
+              <p className="text-muted-foreground leading-relaxed mb-5">{labels.onceYouKnowYourSizeSendTheFootwear}{' '}
+                <Link href="/tools/compliance-checker" className="text-primary font-semibold hover:underline">{labels.complianceLabelDecoder}</Link>{labels.orReadTheFull}{' '}
+                <Link href="/blog/construction-safety-footwear-guide" className="text-primary font-semibold hover:underline">{labels.constructionSafetyFootwearGuide}</Link>
+                {' '}{labels.coveringAstmF2413AndEnIso20345}</p>
               <div className="flex flex-wrap gap-3">
                 <Link
                   href={QUOTE_HREF}
                   data-source={QUOTE_SOURCE}
                   className="inline-flex items-center gap-2 rounded-none bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Request footwear quote
-                </Link>
+                >{labels.requestFootwearQuote}</Link>
                 <Link
                   href="/categories/foot-protection"
                   className="inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                >
-                  Shop safety boots
-                </Link>
+                >{labels.shopSafetyBoots}</Link>
                 <Link
                   href="/tools/compliance-checker"
                   className="inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                >
-                  Decode a label
-                </Link>
+                >{labels.decodeALabel}</Link>
               </div>
             </div>
           </div>

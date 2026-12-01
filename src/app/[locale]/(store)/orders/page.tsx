@@ -1,4 +1,5 @@
 'use client'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { Link, useRouter } from '@/i18n/navigation'
 
@@ -10,9 +11,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatPrice } from '@/lib/utils'
+import { formatStoredMoney } from '@/lib/currency/commerce'
 
 function GuestOrdersContent() {
+  const locale = useLocale()
+  const t = useTranslations('Commerce')
+
   const router = useRouter()
   const searchParams = useSearchParams()
   const defaultTab = searchParams.get('tab') === 'lookup' ? 'lookup' : 'history'
@@ -58,10 +62,10 @@ function GuestOrdersContent() {
       if (data.orderId) {
         router.push(`/checkout/success?orderId=${data.orderId}`)
       } else {
-        setLookupError('Order not found. Please check the order number and try again.')
+        setLookupError(t('orderNotFound'))
       }
     } catch {
-      setLookupError('Failed to lookup order. Please try again.')
+      setLookupError(t('lookupFailed'))
     } finally {
       setIsLookingUp(false)
     }
@@ -70,22 +74,20 @@ function GuestOrdersContent() {
   if (!isHydrated) {
     return (
       <div className="container py-12 max-w-3xl">
-        <h1 className="text-2xl font-bold mb-8">My Orders</h1>
-        <div className="text-center py-12 text-muted-foreground">
-          Loading...
-        </div>
+        <h1 className="text-2xl font-bold mb-8">{t('myOrders')}</h1>
+        <div className="text-center py-12 text-muted-foreground"> {t('loading')} </div>
       </div>
     )
   }
 
   return (
     <div className="container py-12 max-w-3xl">
-      <h1 className="text-2xl font-bold mb-8">My Orders</h1>
+      <h1 className="text-2xl font-bold mb-8">{t('myOrders')}</h1>
 
       <Tabs defaultValue={defaultTab} className="mb-8">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="history">Order History</TabsTrigger>
-          <TabsTrigger value="lookup">Lookup Order</TabsTrigger>
+          <TabsTrigger value="history">{t('orderHistory')}</TabsTrigger>
+          <TabsTrigger value="lookup">{t('lookupOrder')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="history" className="mt-6">
@@ -94,7 +96,7 @@ function GuestOrdersContent() {
             <div className="relative mb-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by order number or email..."
+                placeholder={t('searchByOrderNumberOrEmail')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -106,11 +108,9 @@ function GuestOrdersContent() {
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <Package className="h-12 w-12 text-muted-foreground mb-4" />
-                <p className="text-muted-foreground mb-4">No orders found</p>
+                <p className="text-muted-foreground mb-4">{t('noOrdersFound')}</p>
                 <Button asChild>
-                  <Link href="/products">
-                    Start Shopping
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                  <Link href="/products"> {t('startShopping')} <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
               </CardContent>
@@ -119,7 +119,7 @@ function GuestOrdersContent() {
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <Search className="h-12 w-12 text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">No orders match your search</p>
+                <p className="text-muted-foreground">{t('noOrdersMatchYourSearch')}</p>
               </CardContent>
             </Card>
           ) : (
@@ -129,8 +129,7 @@ function GuestOrdersContent() {
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-lg flex items-center gap-2">
-                        <Package className="h-5 w-5" />
-                        Order #{order.orderNumber}
+                        <Package className="h-5 w-5" /> {t('order')}{order.orderNumber}
                       </CardTitle>
                       <Button
                         variant="ghost"
@@ -146,7 +145,7 @@ function GuestOrdersContent() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-1 text-sm">
                         <p className="text-muted-foreground">
-                          {new Date(order.createdAt).toLocaleDateString('en-US', {
+                          {new Date(order.createdAt).toLocaleDateString(locale, {
                             year: 'numeric',
                             month: 'long',
                             day: 'numeric',
@@ -155,11 +154,9 @@ function GuestOrdersContent() {
                         <p className="text-muted-foreground">{order.email}</p>
                       </div>
                       <div className="flex items-center gap-4">
-                        <p className="font-bold">{formatPrice(order.total)}</p>
+                        <p className="font-bold">{formatStoredMoney(order.total, locale, order.currency)}</p>
                         <Button asChild size="sm">
-                          <Link href={`/checkout/success?orderId=${order.orderId}`}>
-                            View Details
-                          </Link>
+                          <Link href={`/checkout/success?orderId=${order.orderId}`}> {t('viewDetails')} </Link>
                         </Button>
                       </div>
                     </div>
@@ -167,9 +164,7 @@ function GuestOrdersContent() {
                 </Card>
               ))}
 
-              <p className="text-xs text-center text-muted-foreground mt-6">
-                Orders are stored locally in your browser. They will be lost if you clear your browser data.
-              </p>
+              <p className="text-xs text-center text-muted-foreground mt-6"> {t('ordersAreStoredLocallyInYourBrowserThey')} </p>
             </div>
           )}
         </TabsContent>
@@ -177,13 +172,13 @@ function GuestOrdersContent() {
         <TabsContent value="lookup" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Lookup Order by Order Number</CardTitle>
+              <CardTitle>{t('lookupOrderByOrderNumber')}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLookupOrder} className="space-y-4">
                 <div className="space-y-2">
                   <Input
-                    placeholder="Enter order number (e.g., ORD-XXXXX-XXXX)"
+                    placeholder={t('enterOrderNumberEGOrdXxxxxXxxx')}
                     value={lookupOrderNumber}
                     onChange={(e) => {
                       setLookupOrderNumber(e.target.value)
@@ -195,12 +190,10 @@ function GuestOrdersContent() {
                   )}
                 </div>
                 <Button type="submit" disabled={isLookingUp || !lookupOrderNumber.trim()}>
-                  {isLookingUp ? 'Looking up...' : 'Find Order'}
+                  {isLookingUp ? t('lookingUp') : t('findOrder')}
                 </Button>
               </form>
-              <p className="text-xs text-muted-foreground mt-4">
-                Enter your order number to view order details. You can find your order number in your confirmation email.
-              </p>
+              <p className="text-xs text-muted-foreground mt-4"> {t('enterYourOrderNumberToViewOrderDetails')} </p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -210,12 +203,12 @@ function GuestOrdersContent() {
 }
 
 function GuestOrdersFallback() {
+  const t = useTranslations('Commerce')
+
   return (
     <div className="container py-12 max-w-3xl">
-      <h1 className="text-2xl font-bold mb-8">My Orders</h1>
-      <div className="text-center py-12 text-muted-foreground">
-        Loading...
-      </div>
+      <h1 className="text-2xl font-bold mb-8">{t('myOrders')}</h1>
+      <div className="text-center py-12 text-muted-foreground"> {t('loading')} </div>
     </div>
   )
 }

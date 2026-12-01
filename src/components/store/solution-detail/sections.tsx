@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { Fragment, type ReactNode } from 'react'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
@@ -174,6 +175,7 @@ function TaskCardsGrid({ data }: { data: SectionTaskCardsData }) {
 }
 
 function SectionRenderer({ section, publishedFrPaths }: { section: SolutionSectionItem; publishedFrPaths?: ReadonlySet<string> }) {
+  const t = useTranslations('Content')
   const renderRichText = (text: string, key: string) => renderSectionText(text, key, publishedFrPaths)
   const showCta = (href: string) => !publishedFrPaths || canShowStorefrontLink(normalizePublicCtaHref(href), publishedFrPaths)
   const common = (children: ReactNode) => (
@@ -257,7 +259,7 @@ function SectionRenderer({ section, publishedFrPaths }: { section: SolutionSecti
       const headers = Array.isArray(data?.headers) ? data.headers : []
       const rows = Array.isArray(data?.rows) ? data.rows : []
       return common(
-        <div className={styles.tableFrame} tabIndex={0} role="region" aria-label={section.title || 'Solution comparison table'}>
+        <div className={styles.tableFrame} tabIndex={0} role="region" aria-label={section.title || t('solutionComparisonTable')}>
           <table>
             {headers.length > 0 && (
               <thead>

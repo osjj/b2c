@@ -1,3 +1,5 @@
+import { getMessages, getTranslations } from 'next-intl/server'
+import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import type { Metadata } from "next";
 import Script from "next/script";
 import { getSiteUrl } from "@/lib/site-url";
@@ -18,65 +20,69 @@ const GTM_ID = "GTM-NXZWTBT6"
 const GOOGLE_ADS_ID = "AW-18154606166"
 const META_PIXEL_ID = "1405506711622457"
 
-export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
-  title: "Laifappe",
-  description:
-    "Laifappe is a leading manufacturer of personal protective equipment (PPE). We specialize in safety gloves, shoes, and workwear. CE, ANSI, ISO9001 certified. Bulk orders & OEM/ODM services available.",
-  alternates: {
-    canonical: "./",
-  },
-  keywords: [
-    "PPE manufacturer",
-    "safety gloves wholesale",
-    "industrial safety equipment",
-    "China PPE factory",
-    "safety shoes supplier",
-    "workwear OEM",
-    "Laifappe",
-  ],
-  authors: [{ name: "Laifappe Team" }],
-  creator: COMPANY_NAME,
-  publisher: COMPANY_NAME,
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: baseUrl,
-    siteName: "Laifappe",
-    title: "Laifappe | Certified PPE Manufacturer & Supplier",
+export async function generateMetadata({ params }: LocalePageProps): Promise<Metadata> {
+  const { locale } = await getLocaleParams(params)
+  const t = await getTranslations({ locale, namespace: 'Static' })
+  return {
+    metadataBase: new URL(baseUrl),
+    title: t('layoutMetaBrand'),
     description:
-      "ISO9001 Certified factory for safety gloves, shoes, and workwear. Competitive wholesale prices for global distributors.",
-    images: [
-      {
-        url: "/og-image-main.webp",
-        width: 1200,
-        height: 630,
-        alt: "Laifappe PPE Factory Production Line",
-      },
+      t('layoutMetaDescription'),
+    alternates: {
+      canonical: "./",
+    },
+    keywords: [
+      t('layoutMetaManufacturerKeyword'),
+      t('layoutMetaGlovesKeyword'),
+      t('layoutMetaEquipmentKeyword'),
+      t('layoutMetaFactoryKeyword'),
+      t('layoutMetaFootwearKeyword'),
+      t('layoutMetaWorkwearKeyword'),
+      t('layoutMetaBrand'),
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Laifappe - Top PPE Manufacturer in China",
-    description: "Bulk buy safety equipment directly from certified factory. OEM/ODM available.",
-    images: ["/og-image-main.webp"],
-  },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+    authors: [{ name: "Laifappe Team" }],
+    creator: COMPANY_NAME,
+    publisher: COMPANY_NAME,
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      url: baseUrl,
+      siteName: "Laifappe",
+      title: t('layoutMetaSocialTitle'),
+      description:
+        t('layoutMetaSocialDescription'),
+      images: [
+        {
+          url: "/og-image-main.webp",
+          width: 1200,
+          height: 630,
+          alt: t('layoutMetaCoverAlt'),
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t('layoutMetaTwitterTitle'),
+      description: t('layoutMetaTwitterDescription'),
+      images: ["/og-image-main.webp"],
+    },
+    icons: {
+      icon: "/favicon.ico",
+      shortcut: "/favicon.ico",
+      apple: "/favicon.ico",
+    },
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
     },
-  },
+  }
 };
 
 export function generateStaticParams() {
@@ -94,8 +100,8 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) notFound()
   setRequestLocale(locale)
   const currency = getDefaultCurrency(locale)
-  const [settings, paths] = await Promise.all([
-    getCurrencySettings(), locale === 'fr' ? getPublishedFrPaths() : null,
+  const [settings, paths, messages] = await Promise.all([
+    getCurrencySettings(), locale === 'fr' ? getPublishedFrPaths() : null, getMessages({ locale }),
   ])
 
   return (
@@ -156,7 +162,14 @@ export default async function LocaleLayout({
             __html: `<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1" alt="" />`,
           }}
         />
-        <NextIntlClientProvider locale={locale}>
+        <NextIntlClientProvider locale={locale} messages={{
+          Common: messages.Common,
+          Home: messages.Home,
+          Catalog: messages.Catalog,
+          Content: messages.Content,
+          Static: messages.Static,
+          Commerce: messages.Commerce,
+        }}>
           <PublishedPathsProvider paths={paths ? [...paths] : null}>
             <CurrencyProvider locale={locale} settings={settings}>{children}</CurrencyProvider>
           </PublishedPathsProvider>

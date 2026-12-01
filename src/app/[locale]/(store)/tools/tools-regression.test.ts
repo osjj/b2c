@@ -129,3 +129,11 @@ test('CSV preserves fractional consumption, whole purchases, formulas and user i
   assert.ok(csv.includes('"Role multiplier","1.1"'))
   assert.equal(exportPlanCsv('50','construction','single','medium',defaultAssumptions(),''), null)
 })
+
+test('French planning export preserves numeric quantities and records the selected currency', () => {
+  const csv = exportPlanCsv('50', 'construction', 'single', 'medium', defaultAssumptions(), '2026-10-03', 'fr', 'EUR')
+  assert.ok(csv)
+  assert.match(csv, /"EUR"/)
+  assert.match(csv, /"2\.2000"/)
+  assert.doesNotMatch(csv, /USD|Monthly whole-unit purchase/)
+})

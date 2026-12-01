@@ -1,4 +1,6 @@
 'use client'
+import { useLocale } from 'next-intl'
+import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { Link, useRouter } from '@/i18n/navigation'
 
@@ -40,8 +42,8 @@ function findRow(system: System, value: string) {
   const normalized = value.trim().replace(',', '.')
   if (!normalized) return null
 
-  if (system === 'mm') {
-    const mm = Number(normalized)
+  if (system === 'mm' || system === 'cm') {
+    const mm = Number(normalized) * (system === 'cm' ? 10 : 1)
     if (!Number.isFinite(mm)) return null
     let best = SIZE_CHART[0]
     let bestDiff = Math.abs(SIZE_CHART[0].mm - mm)
@@ -59,9 +61,11 @@ function findRow(system: System, value: string) {
 }
 
 export function SizeConverter() {
+  const { labels, text } = useToolCopy()
+  const locale = useLocale()
   const router = useRouter()
-  const [system, setSystem] = useState<System>('usMen')
-  const [value, setValue] = useState('10')
+  const [system, setSystem] = useState<System>(locale === 'fr' ? 'eu' : 'usMen')
+  const [value, setValue] = useState(locale === 'fr' ? '44' : '10')
 
   const [teamCountInput, setTeamCountInput] = useState('50')
   const [teamSystem, setTeamSystem] = useState<TeamSizingSystem>('eu')
@@ -119,7 +123,7 @@ export function SizeConverter() {
         return
       }
 
-      const handoffUrl = saveFootwearInquiry(plan)
+      const handoffUrl = saveFootwearInquiry(plan, locale)
       pushDataLayerEvent({
         event: 'size_guide_bulk_rfq_start',
         team_size: breakdown.totalBase,
@@ -149,18 +153,14 @@ export function SizeConverter() {
             <ArrowLeftRight className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-xl font-extrabold text-foreground sm:text-2xl">
-              Instant size converter
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Convert any US, UK, EU, CN, JP size or foot length (mm) in one click.
-            </p>
+            <h2 className="text-xl font-extrabold text-foreground sm:text-2xl">{labels.instantSizeConverter}</h2>
+            <p className="text-xs text-muted-foreground">{labels.convertAnyUsUkEuCnJpSize}</p>
           </div>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="size-system">Your size is in</Label>
+            <Label htmlFor="size-system">{labels.yourSizeIsIn}</Label>
             <Select value={system} onValueChange={(v) => handleSystemChange(v as System)}>
               <SelectTrigger id="size-system">
                 <SelectValue />
@@ -168,7 +168,7 @@ export function SizeConverter() {
               <SelectContent>
                 {SYSTEMS.map((s) => (
                   <SelectItem key={s.key} value={s.key}>
-                    {s.label}
+                    {text(s.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -177,13 +177,13 @@ export function SizeConverter() {
 
           <div className="space-y-2">
             <Label htmlFor="size-value">
-              {system === 'mm' ? 'Foot length (mm)' : 'Size'}
+              {text(system === 'mm' ? 'Foot length (mm)' : system === 'cm' ? 'Foot length (cm)' : 'Size')}
             </Label>
             <Input
               id="size-value"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={system === 'mm' ? 'e.g. 270' : 'e.g. 10'}
+              placeholder={text(system === 'mm' ? 'e.g. 270' : system === 'cm' ? 'e.g. 27' : 'e.g. 10')}
               inputMode="decimal"
             />
           </div>
@@ -199,15 +199,12 @@ export function SizeConverter() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div className="flex items-center gap-3">
               <Ruler className="h-5 w-5 text-primary" />
-              <h3 className="text-xl font-bold text-foreground">
-                Matching sizes for foot length {match.mm} mm
+              <h3 className="text-xl font-bold text-foreground">{labels.matchingSizesForFootLength} {match.mm} mm
               </h3>
             </div>
-            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              ASTM F2413 · EN ISO 20345
-            </span>
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{labels.astmF2413EnIso20345}</span>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
             {SYSTEMS.map((s) => (
               <div
                 key={s.key}
@@ -216,19 +213,17 @@ export function SizeConverter() {
                 }`}
               >
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">
-                  {s.abbr}
+                  {text(s.abbr)}
                 </p>
                 <p className="text-2xl font-bold tabular-nums text-foreground">
-                  {match[s.key]}
+                  {s.key === 'cm' ? (match.mm / 10).toLocaleString(locale) : match[s.key]}
                 </p>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div className="rounded-none border border-dashed bg-background p-6 text-center text-sm text-muted-foreground">
-          Enter a size to see conversions across US, UK, EU, CN and JP systems.
-        </div>
+        <div className="rounded-none border border-dashed bg-background p-6 text-center text-sm text-muted-foreground">{labels.enterASizeToSeeConversionsAcrossUs}</div>
       )}
 
       {/* Bulk Team Size Ratio → 1-Click RFQ */}
@@ -243,19 +238,12 @@ export function SizeConverter() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
-                B2B Bulk Sizing · 1-Click RFQ
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">{labels.b2bBulkSizing1ClickRfq}</p>
               <h3
                 id="bulk-team-sizing-heading"
                 className="text-xl font-extrabold text-foreground sm:text-2xl"
-              >
-                Generate bulk team size ratio by headcount
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Ordering safety boots for a crew or warehouse? Enter your team size to estimate a
-                ready-to-quote size breakdown and send it straight to our factory RFQ form.
-              </p>
+              >{labels.generateBulkTeamSizeRatioByHeadcount}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{labels.orderingSafetyBootsForACrewOrWarehouse}</p>
             </div>
           </div>
         </div>
@@ -263,7 +251,7 @@ export function SizeConverter() {
         {/* Controls */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-5">
           <div className="space-y-2">
-            <Label htmlFor="team-headcount">Crew size (workers)</Label>
+            <Label htmlFor="team-headcount">{labels.crewSizeWorkers}</Label>
             <Input
               id="team-headcount"
               value={teamCountInput}
@@ -271,7 +259,7 @@ export function SizeConverter() {
                 setTeamCountInput(e.target.value)
                 setRfqError(null)
               }}
-              placeholder="e.g. 50"
+              placeholder={labels.eG50}
               inputMode="numeric"
             />
             <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -296,7 +284,7 @@ export function SizeConverter() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="team-size-system">Quote size system</Label>
+            <Label htmlFor="team-size-system">{labels.quoteSizeSystem}</Label>
             <Select
               value={teamSystem}
               onValueChange={(v) => setTeamSystem(v as TeamSizingSystem)}
@@ -305,15 +293,15 @@ export function SizeConverter() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="eu">EU (38–47)</SelectItem>
-                <SelectItem value="usMen">US Men&apos;s (5–13)</SelectItem>
-                <SelectItem value="uk">UK (4–12)</SelectItem>
+                <SelectItem value="eu">{labels.eu3847}</SelectItem>
+                <SelectItem value="usMen">{labels.usMenAposS513}</SelectItem>
+                <SelectItem value="uk">{labels.uk412}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="team-crew-profile">Crew size curve</Label>
+            <Label htmlFor="team-crew-profile">{labels.crewSizeCurve}</Label>
             <Select
               value={profileId}
               onValueChange={(v) => setProfileId(v as TeamSizingProfileId)}
@@ -324,7 +312,7 @@ export function SizeConverter() {
               <SelectContent>
                 {TEAM_SIZING_PROFILES.map((profile) => (
                   <SelectItem key={profile.id} value={profile.id}>
-                    {profile.label}
+                    {text(profile.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -332,7 +320,7 @@ export function SizeConverter() {
           </div>
 
           <div className="space-y-2">
-            <Label>Spare stock buffer</Label>
+            <Label>{labels.spareStockBuffer}</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {SPARE_OPTIONS.map((pct) => (
                 <button
@@ -357,27 +345,22 @@ export function SizeConverter() {
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="border bg-background p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Base crew pairs
-                </p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{labels.baseCrewPairs}</p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">
-                  {breakdown.totalBase.toLocaleString('en-US')}
+                  {breakdown.totalBase.toLocaleString(locale)}
                 </p>
               </div>
               <div className="border bg-background p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Spare buffer ({sparePercent}%)
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{labels.spareBuffer}{sparePercent}%)
                 </p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">
-                  +{breakdown.totalSpares.toLocaleString('en-US')}
+                  +{breakdown.totalSpares.toLocaleString(locale)}
                 </p>
               </div>
               <div className="border border-primary bg-primary/5 p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
-                  Total RFQ pairs
-                </p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">{labels.totalRfqPairs}</p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">
-                  {breakdown.totalOrder.toLocaleString('en-US')}
+                  {breakdown.totalOrder.toLocaleString(locale)}
                 </p>
               </div>
             </div>
@@ -385,22 +368,19 @@ export function SizeConverter() {
             <div
               className="overflow-x-auto border bg-background"
               role="region"
-              aria-label="Estimated bulk team footwear size breakdown"
+              aria-label={labels.estimatedBulkTeamFootwearSizeBreakdown}
               tabIndex={0}
             >
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="bg-muted/60">
                     <th className="border-b px-3 py-2.5 text-left font-semibold">
-                      {TEAM_SYSTEM_LABELS[teamSystem]} Size
-                    </th>
-                    <th className="border-b px-3 py-2.5 text-left font-semibold">
-                      Cross-ref (US / EU / mm)
-                    </th>
-                    <th className="border-b px-3 py-2.5 text-right font-semibold">Ratio</th>
-                    <th className="border-b px-3 py-2.5 text-right font-semibold">Base</th>
-                    <th className="border-b px-3 py-2.5 text-right font-semibold">Spares</th>
-                    <th className="border-b px-3 py-2.5 text-right font-semibold">Order pairs</th>
+                      {text(TEAM_SYSTEM_LABELS[teamSystem])} {labels.size}</th>
+                    <th className="border-b px-3 py-2.5 text-left font-semibold">{labels.crossRefUsEuMm}</th>
+                    <th className="border-b px-3 py-2.5 text-right font-semibold">{labels.ratio}</th>
+                    <th className="border-b px-3 py-2.5 text-right font-semibold">{labels.base}</th>
+                    <th className="border-b px-3 py-2.5 text-right font-semibold">{labels.spares}</th>
+                    <th className="border-b px-3 py-2.5 text-right font-semibold">{labels.orderPairs}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -410,10 +390,10 @@ export function SizeConverter() {
                       className="border-b last:border-b-0 odd:bg-background even:bg-muted/20"
                     >
                       <td className="px-3 py-2 font-bold tabular-nums text-foreground">
-                        {TEAM_SYSTEM_LABELS[teamSystem]} {row.size}
+                        {text(TEAM_SYSTEM_LABELS[teamSystem])} {row.size}
                       </td>
                       <td className="px-3 py-2 text-xs text-muted-foreground tabular-nums">
-                        US {row.usMen} · EU {row.eu} · UK {row.uk} ({row.mm} mm)
+                        US {text(row.usMen)} {labels.eu} {text(row.eu)} {labels.uk} {text(row.uk)} ({row.mm} mm)
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
                         {row.percent}%
@@ -433,7 +413,7 @@ export function SizeConverter() {
 
             {rfqError ? (
               <p role="alert" className="text-sm font-medium text-destructive">
-                {rfqError}
+                {text(rfqError)}
               </p>
             ) : null}
 
@@ -446,28 +426,22 @@ export function SizeConverter() {
                   data-source="tool-size-guide-bulk-rfq"
                   className="inline-flex min-h-11 items-center gap-2 rounded-none bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
                 >
-                  {submittingRfq
+                  {text(submittingRfq
                     ? 'Preparing RFQ draft…'
-                    : `Send ${breakdown.totalOrder.toLocaleString('en-US')} pairs breakdown to RFQ`}
+                    : `Send ${breakdown.totalOrder.toLocaleString(locale)} pairs breakdown to RFQ`)}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <Link
                   href="/tools/footwear-size-allocation"
                   data-source="tool-size-guide-custom-allocator"
                   className="inline-flex min-h-11 items-center gap-2 rounded-none border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-                >
-                  Customize per model / Export Excel
-                </Link>
+                >{labels.customizePerModelExportExcel}</Link>
               </div>
-              <p className="text-xs text-muted-foreground">
-                China factory direct · Mixed-size cartons &amp; OEM branding available
-              </p>
+              <p className="text-xs text-muted-foreground">{labels.chinaFactoryDirectMixedSizeCartonsAmpOem}</p>
             </div>
           </div>
         ) : (
-          <div className="rounded-none border border-dashed bg-background p-5 text-center text-sm text-muted-foreground">
-            Enter a team size (1–50,000 workers) to generate a bulk size breakdown for RFQ.
-          </div>
+          <div className="rounded-none border border-dashed bg-background p-5 text-center text-sm text-muted-foreground">{labels.enterATeamSize150000Workers}</div>
         )}
       </section>
     </div>

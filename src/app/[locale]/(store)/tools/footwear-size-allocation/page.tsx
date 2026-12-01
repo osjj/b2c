@@ -1,3 +1,4 @@
+import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -13,7 +14,7 @@ const TITLE = 'Safety Footwear Bulk Size Allocator | Excel Order Plan'
 const DESCRIPTION = 'Turn safety footwear size counts into a bulk order plan. Group model, color and size, add spare pairs, adjust final quantities and export Excel or prepare an RFQ.'
 const PATH = '/tools/footwear-size-allocation'
 
-export const generateMetadata = createPageMetadata('/tools/footwear-size-allocation', {
+export const generateMetadata = createPageMetadata('/tools/footwear-size-allocation', locale => localizeToolMetadata(locale, {
   title: TITLE,
   description: DESCRIPTION,
   openGraph: {
@@ -23,11 +24,12 @@ export const generateMetadata = createPageMetadata('/tools/footwear-size-allocat
     images: [{ url: '/og-image-main.webp', width: 1200, height: 630, alt: 'Safety footwear bulk size allocation workbench' }],
   },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og-image-main.webp'] },
-})
+}))
 
 export default async function FootwearSizeAllocationPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
+  const { labels } = getToolCopy(locale)
 
   const siteUrl = getStorefrontBaseUrl(locale)
   const breadcrumb = {
@@ -42,25 +44,25 @@ export default async function FootwearSizeAllocationPage({ params }: LocalePageP
 
   return (
     <div className={`${theme.page} ${styles.page}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }} />
-      <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumb)) }} />
+      <nav className={styles.breadcrumb} aria-label={labels.breadcrumb}>
         <ol>
-          <li><Link href="/" aria-label="Home"><Home size={14} aria-hidden="true" /></Link></li>
+          <li><Link href="/" aria-label={labels.home}><Home size={14} aria-hidden="true" /></Link></li>
           <li aria-hidden="true"><ChevronRight size={12} /></li>
-          <li><Link href="/tools">Tools</Link></li>
+          <li><Link href="/tools">{labels.tools}</Link></li>
           <li aria-hidden="true"><ChevronRight size={12} /></li>
-          <li aria-current="page">Footwear size allocator</li>
+          <li aria-current="page">{labels.footwearSizeAllocator}</li>
         </ol>
       </nav>
 
       <header data-tool-hero className={`${theme.hero} ${styles.hero}`}>
-        <p>Bulk footwear planning · Free</p>
-        <h1>Every size.<br className={styles.mobileBreak} /> One clear order.</h1>
-        <p>Turn your safety footwear size counts into a purchase plan. Combine duplicates, allow for spare pairs, and review every final quantity before you order.</p>
+        <p>{labels.bulkFootwearPlanningFree}</p>
+        <h1>{labels.everySize}<br className={styles.mobileBreak} /> {labels.oneClearOrder}</h1>
+        <p>{labels.turnYourSafetyFootwearSizeCountsIntoA}</p>
         <div className={styles.heroFacts}>
-          <span><Footprints size={15} aria-hidden="true" /> Quantities in pairs</span>
-          <span>EU · UK · US · CN · JP</span>
-          <span>Import processed in your browser</span>
+          <span><Footprints size={15} aria-hidden="true" /> {labels.quantitiesInPairs}</span>
+          <span>{labels.euUkUsCnJp}</span>
+          <span>{labels.importProcessedInYourBrowser}</span>
         </div>
       </header>
 
@@ -68,22 +70,22 @@ export default async function FootwearSizeAllocationPage({ params }: LocalePageP
         <AllocationWorkbench />
         <section data-tool-reading className={styles.reading} aria-labelledby="allocation-method-title">
           <div>
-            <p className={styles.eyebrow}>Before placing an order</p>
-            <h2 id="allocation-method-title">A size plan starts with confirmed fit.</h2>
-            <p>This tool organizes the counts you provide. Keep sizes in the exact system used by your supplier’s model chart, and confirm fit with samples before approving a bulk order.</p>
-            <Link href="/tools/size-guide">Open the safety boot size guide <ArrowRight size={16} aria-hidden="true" /></Link>
+            <p className={styles.eyebrow}>{labels.beforePlacingAnOrder}</p>
+            <h2 id="allocation-method-title">{labels.aSizePlanStartsWithConfirmedFit}</h2>
+            <p>{labels.thisToolOrganizesTheCountsYouProvideKeep}</p>
+            <Link href="/tools/size-guide">{labels.openTheSafetyBootSizeGuide} <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
           <ol className={styles.methodList}>
-            <li><strong>Group first.</strong> Matching model, color, size system and size are combined. Different systems stay separate.</li>
-            <li><strong>Round spare pairs up.</strong> At 10%, a grouped demand of 15 pairs gets 2 spare pairs, for a recommendation of 17.</li>
-            <li><strong>Confirm the final order.</strong> Adjust any recommended quantity to a whole number at least equal to base demand. Excel and RFQ use that final number.</li>
+            <li><strong>{labels.groupFirst}</strong> {labels.matchingModelColorSizeSystemAndSizeAre}</li>
+            <li><strong>{labels.roundSparePairsUp}</strong> {labels.at10AGroupedDemandOf15Pairs}</li>
+            <li><strong>{labels.confirmTheFinalOrder}</strong> {labels.adjustAnyRecommendedQuantityToAWholeNumber}</li>
           </ol>
         </section>
 
         <section data-tool-reading className={styles.related}>
           <ToolRelatedGuidesSection
-            title="Prepare your footwear order with confidence"
-            description="Review model selection, sample approval and bulk purchasing details alongside your size plan."
+            title={labels.prepareYourFootwearOrderWithConfidence}
+            description={labels.reviewModelSelectionSampleApprovalAndBulkPurchasing}
             guides={TOOL_RELATED_GUIDES['footwear-size-allocation']}
           />
         </section>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@/lib/utils'
@@ -13,6 +14,7 @@ interface PriceTiersTableProps {
 }
 
 export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayPrice = formatPrice }: PriceTiersTableProps) {
+  const t = useTranslations('Catalog')
   if (!tiers || tiers.length === 0) {
     return null
   }
@@ -22,9 +24,9 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayP
   return (
     <div className="border rounded-lg overflow-hidden">
       <div className="grid grid-cols-3 text-sm font-medium bg-muted/50 px-4 py-2">
-        <div>Quantity</div>
-        <div>Unit Price</div>
-        <div className="text-right">Savings</div>
+        <div>{t('quantity')}</div>
+        <div>{t('unitPrice')}</div>
+        <div className="text-right">{t('savings')}</div>
       </div>
       <div className="divide-y">
         {sortedTiers.map((tier, index) => {
@@ -44,10 +46,9 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayP
             >
               <div>
                 {tier.minQuantity}
-                {tier.maxQuantity ? `-${tier.maxQuantity}` : '+'} units
-              </div>
+                {tier.maxQuantity ? `-${tier.maxQuantity}` : '+'} {t('units')}</div>
               <div className={cn(isActive && 'text-primary')}>
-                {displayPrice(tier.price)}/unit
+                {displayPrice(tier.price)}/{t('unit')}
               </div>
               <div className="text-right flex items-center justify-end gap-2">
                 {savings > 0 ? (
@@ -56,9 +57,7 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayP
                   <span className="text-muted-foreground">-</span>
                 )}
                 {isLowest && (
-                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">
-                    Recommended
-                  </span>
+                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">{t('recommended')}</span>
                 )}
               </div>
             </div>

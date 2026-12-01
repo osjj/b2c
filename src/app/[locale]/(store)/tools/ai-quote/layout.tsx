@@ -1,11 +1,12 @@
+import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import { buildPageTitle } from '@/lib/seo-title'
 
-export const generateMetadata = createPageMetadata('/tools/ai-quote', {
+export const generateMetadata = createPageMetadata('/tools/ai-quote', locale => localizeToolMetadata(locale, {
   title: {
-    absolute: buildPageTitle('AI Quote Generator | PPE & Safety Equipment Procurement Tool'),
+    absolute: buildPageTitle(getToolCopy(locale).text('AI Quote Generator | PPE & Safety Equipment Procurement Tool')),
   },
   description:
     'Describe your workforce, job site, and hazards — our AI instantly generates a customized PPE procurement quote matched to your real product catalog. Export to PDF or Excel in seconds.',
@@ -44,7 +45,7 @@ export const generateMetadata = createPageMetadata('/tools/ai-quote', {
     index: true,
     follow: true,
   },
-})
+}))
 
 export default async function AiQuoteLayout({ children, params }: LocalePageProps & { children: React.ReactNode }) {
   const { locale } = await getLocaleParams(params)
@@ -83,11 +84,11 @@ export default async function AiQuoteLayout({ children, params }: LocalePageProp
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(appJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, appJsonLd)) }}
       />
       {children}
     </>
