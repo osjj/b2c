@@ -20,5 +20,5 @@ export default async function CasesPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
 
-  return <CaseListing cases={await listPublishedCases()} />
+  return <CaseListing cases={await listPublishedCases(locale)} />
 }

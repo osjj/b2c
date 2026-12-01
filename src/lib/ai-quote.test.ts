@@ -101,5 +101,5 @@ test('buildQuoteSheetRows appends a total row based on current items', () => {
   ]
 
   assert.equal(calculateQuoteTotal(items), 99.5)
-  assert.deepEqual(buildQuoteSheetRows(items, '2026/03/10').at(-1), ['', '', '', '合计', 99.5])
+  assert.deepEqual(buildQuoteSheetRows(items, '2026/03/10').at(-1), ['', '', '', 'Total', 99.5])
 })

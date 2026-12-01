@@ -4,6 +4,8 @@ import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { Prisma } from '@prisma/client'
+import type { AppLocale } from '@/i18n/routing'
+import { catalogLocales, categoryTranslation, frVisibilityFilter, getFrenchCategoryVisibility, overlayTranslation } from '@/lib/catalog-locale'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth-utils'
@@ -43,6 +45,7 @@ export type CategoryListItem = Prisma.CategoryGetPayload<{
   }
 }> & {
   productRollupCount?: number
+  availableLocales: AppLocale[]
 }
 
 // Get all categories
@@ -54,8 +57,10 @@ export async function getCategories({
   includeInactive?: boolean
   parentId?: string | null
   includeProductRollupCount?: boolean
-} = {}): Promise<CategoryListItem[]> {
+} = {}, locale: AppLocale = 'en'): Promise<CategoryListItem[]> {
+  const coverage = await getFrenchCategoryVisibility()
   const where: Prisma.CategoryWhereInput = {}
+  if (locale === 'fr') where.id = { in: [...coverage.visibleIds] }
 
   if (!includeInactive) {
     where.isActive = true
@@ -65,20 +70,35 @@ export async function getCategories({
     where.parentId = parentId
   }
 
-  const categories: CategoryListItem[] = await prisma.category.findMany({
+  const rows = await prisma.category.findMany({
     where,
     include: {
-      parent: true,
-      _count: { select: { products: true, children: true } },
+      translations: categoryTranslation,
+      parent: { include: { translations: categoryTranslation } },
+      _count: { select: {
+        products: locale === 'fr' ? { where: frVisibilityFilter(locale) } : true,
+        children: locale === 'fr' ? { where: { id: { in: [...coverage.visibleIds] } } } : true,
+      } },
       children: {
-        where: includeInactive ? {} : { isActive: true },
+        where: locale === 'fr' ? { id: { in: [...coverage.visibleIds] } } : includeInactive ? {} : { isActive: true },
+        include: { translations: categoryTranslation },
         orderBy: { sortOrder: 'asc' },
       },
     },
     orderBy: { sortOrder: 'asc' },
   })
 
-  if (!includeProductRollupCount) {
+  const categories = rows.map(row => ({
+    ...overlayTranslation(row, locale),
+    availableLocales: catalogLocales(coverage.visibleIds.has(row.id)),
+    parent: row.parent ? {
+      ...overlayTranslation(row.parent, locale),
+      name: locale === 'fr' ? row.parent.translations[0]?.name ?? '' : row.parent.name,
+    } : null,
+    children: row.children.map(child => overlayTranslation(child, locale)),
+    ...(locale === 'fr' && includeProductRollupCount && { productRollupCount: coverage.rollupCounts.get(row.id) ?? 0 }),
+  }))
+  if (!includeProductRollupCount || locale === 'fr') {
     return categories
   }
 
@@ -105,25 +125,13 @@ export async function getCategories({
 }
 
 // Get category tree (hierarchical)
-export async function getCategoryTree() {
-  const categories = await prisma.category.findMany({
-    where: { isActive: true, parentId: null },
-    include: {
-      children: {
-        where: { isActive: true },
-        include: {
-          children: {
-            where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
-          },
-        },
-        orderBy: { sortOrder: 'asc' },
-      },
-    },
-    orderBy: { sortOrder: 'asc' },
-  })
-
-  return categories
+export async function getCategoryTree(locale: AppLocale = 'en') {
+  const categories = await getCategories({}, locale)
+  const byId = new Map(categories.map(category => [category.id, category]))
+  return categories.filter(category => !category.parentId).map(category => ({
+    ...category,
+    children: category.children.flatMap(child => byId.get(child.id) ?? []),
+  }))
 }
 
 // Get single category
@@ -139,30 +147,47 @@ export async function getCategory(id: string) {
 }
 
 // Get category by slug
-export async function getCategoryBySlug(slug: string) {
-  return prisma.category.findUnique({
-    where: { slug, isActive: true },
+export async function getCategoryBySlug(slug: string, locale: AppLocale = 'en') {
+  const visibility = await getFrenchCategoryVisibility()
+  const whereVisible: Prisma.CategoryWhereInput = locale === 'fr'
+    ? { id: { in: [...visibility.visibleIds] } } : { isActive: true }
+  const childInclude = {
+    where: whereVisible, include: { translations: categoryTranslation }, orderBy: { sortOrder: 'asc' },
+  } as const
+  const row = await prisma.category.findUnique({
+    where: { slug, isActive: true, AND: whereVisible },
     include: {
-      parent: {
-        include: {
-          children: {
-            where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
-          },
-        },
-      },
-      children: {
-        where: { isActive: true },
-        orderBy: { sortOrder: 'asc' },
-      },
+      translations: categoryTranslation,
+      parent: { include: { translations: categoryTranslation, children: childInclude } },
+      children: childInclude,
     },
   })
+  if (!row) return null
+  return {
+    ...overlayTranslation(row, locale),
+    availableLocales: catalogLocales(visibility.visibleIds.has(row.id)),
+    frenchProductCount: visibility.rollupCounts.get(row.id) ?? 0,
+    children: row.children.map(child => overlayTranslation(child, locale)),
+    parent: row.parent ? {
+      ...overlayTranslation(row.parent, locale),
+      name: locale === 'fr' && !visibility.visibleIds.has(row.parent.id) ? '' : overlayTranslation(row.parent, locale).name,
+      children: row.parent.children.map(child => overlayTranslation(child, locale)),
+    } : null,
+  }
 }
 
 // Collect the category and all active descendants (2 levels: children + grandchildren).
 // Used by listing pages so that a parent category rolls up products from its whole subtree,
 // instead of showing an empty page once products are re-assigned to more-specific subcategories.
-export async function getCategorySubtreeIds(rootId: string): Promise<string[]> {
+export async function getCategorySubtreeIds(rootId: string, locale: AppLocale = 'en'): Promise<string[]> {
+  if (locale === 'fr') {
+    const { children } = await getFrenchCategoryVisibility()
+    const ids = new Set([rootId])
+    for (const id of ids) {
+      for (const child of children.get(id) ?? []) ids.add(child)
+    }
+    return [...ids]
+  }
   const root = await prisma.category.findUnique({
     where: { id: rootId },
     include: {
@@ -191,7 +216,7 @@ export async function getCategorySubtreeIds(rootId: string): Promise<string[]> {
 // Get categories by slug list
 export async function getCategoriesBySlugs(
   slugs: string[],
-  { includeInactive = false }: { includeInactive?: boolean } = {}
+  { includeInactive = false }: { includeInactive?: boolean } = {}, locale: AppLocale = 'en'
 ) {
   if (slugs.length === 0) return []
 
@@ -199,16 +224,20 @@ export async function getCategoriesBySlugs(
   if (!includeInactive) {
     where.isActive = true
   }
+  const coverage = await getFrenchCategoryVisibility()
+  if (locale === 'fr') where.id = { in: [...coverage.visibleIds] }
 
-  return prisma.category.findMany({
+  const rows = await prisma.category.findMany({
     where,
     select: {
       id: true,
       name: true,
       slug: true,
       isActive: true,
+      translations: { ...categoryTranslation, select: { name: true } },
     },
   })
+  return rows.map(row => ({ ...overlayTranslation(row, locale), availableLocales: catalogLocales(coverage.visibleIds.has(row.id)) }))
 }
 
 // Create category

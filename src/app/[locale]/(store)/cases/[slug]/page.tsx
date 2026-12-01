@@ -1,3 +1,5 @@
+import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getPageUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -16,7 +18,7 @@ type Props = { params: Promise<{ locale: string; slug: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const caseStudy = await getPublishedCase(slug)
+  const caseStudy = await getPublishedCase(slug, locale)
   if (!caseStudy) return {
     title: 'Procurement Case Not Found',
     description: 'This procurement case is not available.',
@@ -26,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   const title = caseStudy.seoTitle || caseStudy.title
   const description = caseStudy.seoDescription || caseStudy.summary
-  const alternates = getPageAlternates(`/cases/${caseStudy.slug}`, locale)
+  const alternates = getPageAlternates(`/cases/${caseStudy.slug}`, locale, caseStudy.availableLocales)
   return {
     title, description,
     alternates,
@@ -44,8 +46,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CasePage({ params }: Props) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const caseStudy = await getPublishedCase(slug)
+  const caseStudy = await getPublishedCase(slug, locale)
   if (!caseStudy) notFound()
+  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
+  const visibleCase = publishedFrPaths ? {
+    ...caseStudy,
+    relatedLinks: caseStudy.relatedLinks.filter((link) => canShowStorefrontLink(link.href, publishedFrPaths)),
+    procurement: caseStudy.procurement.map((item) =>
+      item.href && !canShowStorefrontLink(item.href, publishedFrPaths) ? { ...item, href: undefined } : item),
+  } : caseStudy
   const baseUrl = getSiteUrl()
   const casePath = `/cases/${caseStudy.slug}`
   const url = getPageUrl(casePath, locale)
@@ -62,7 +71,7 @@ export default async function CasePage({ params }: Props) {
         dateModified: caseStudy.updatedAt,
         author: { '@type': 'Organization', name: COMPANY_NAME },
         publisher: { '@type': 'Organization', name: COMPANY_NAME, url: baseUrl },
-        inLanguage: 'en',
+        inLanguage: locale,
       },
       {
         '@type': 'BreadcrumbList',
@@ -76,9 +85,9 @@ export default async function CasePage({ params }: Props) {
   }
   return (
     <>
-      <PageAlternatePaths alternatePaths={{ en: casePath }} />
+      <PageAlternatePaths alternatePaths={{ en: casePath, fr: caseStudy.availableLocales.includes('fr') ? casePath : null }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeCaseJsonLd(structuredData) }} />
-      <CaseDetail caseStudy={caseStudy} />
+      <CaseDetail caseStudy={visibleCase} />
     </>
   )
 }

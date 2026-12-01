@@ -12,7 +12,7 @@ import { CategorySeoContent } from '@/components/store/category-seo-content'
 import { CategoryJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
 import { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import { getCategorySeoContent } from '@/lib/category-seo-content'
-import { buildCategoryPagePath, buildCategoryPageTitle, normalizeCategoryPage } from '@/lib/category-pagination'
+import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
 
 type Props = {
@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   setRequestLocale(locale)
   const page = normalizeCategoryPage((await searchParams).page)
   const slug = requestedSlug === 'uncategorized' ? 'other-supplies' : requestedSlug
-  const category = await getCategoryBySlug(slug)
+  const category = await getCategoryBySlug(slug, locale)
 
   if (!category) {
     return {
@@ -34,7 +34,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     }
   }
 
-  const alternates = getPageAlternates(buildCategoryPagePath(category.slug, category.parent?.slug, page), locale)
+  const translations = getCategoryPageTranslations(buildCategoryPagePath(category.slug, category.parent?.slug), page, category)
+  const alternates = getPageAlternates(buildCategoryPagePath(category.slug, category.parent?.slug, page), locale, translations.availableLocales)
   const seoContent = getCategorySeoContent(category)
 
   // Use SEO fields from database if available, otherwise fallback to defaults
@@ -84,10 +85,11 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const sort = getCatalogSort(sortParam)
 
   if (slug === 'uncategorized') {
+    if (locale === 'fr' && !await getCategoryBySlug('other-supplies', locale)) notFound()
     permanentRedirect({ href: buildCategoryPagePath('other-supplies', null, page), locale })
   }
 
-  const category = await getCategoryBySlug(slug)
+  const category = await getCategoryBySlug(slug, locale)
 
   if (!category) {
     notFound()
@@ -101,7 +103,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Roll up the whole subtree so the parent page keeps its listing after products
   // are moved into more-specific child categories.
-  const subtreeIds = await getCategorySubtreeIds(category.id)
+  const subtreeIds = await getCategorySubtreeIds(category.id, locale)
   const [{ products, pagination }, categories] = await Promise.all([
     getProducts({
       page,
@@ -111,8 +113,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       activeOnly: true,
       orderBy: sort.orderBy,
       priceDirection: sort.priceDirection,
-    }),
-    getCategories(),
+    }, locale),
+    getCategories({}, locale),
   ])
 
   if (page > 1 && page > pagination.totalPages) {
@@ -145,7 +147,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <PageAlternatePaths alternatePaths={{ en: categoryPath }} />
+      <PageAlternatePaths alternatePaths={getCategoryPageTranslations(categoryPath, page, category).alternatePaths} />
       {/* SEO: Structured Data */}
       <CategoryJsonLd category={category} products={products} baseUrl={baseUrl} url={categoryUrl} />
       <BreadcrumbJsonLd items={breadcrumbItems} />

@@ -20,6 +20,8 @@ export interface B2BProductVariant {
   price: number
   stock: number
   options: Record<string, ProductVariantOptionValue>
+  displayOptions?: Record<string, ProductVariantOptionValue>
+  optionLabels?: Record<string, string>
 }
 
 interface B2BProductActionsProps {
@@ -129,14 +131,16 @@ export function B2BProductActions({
 
   const optionValuesByKey = useMemo(() => {
     return optionKeys.map((key) => {
-      const values = new Set<string>()
+      const values = new Map<string, string>()
       variantOptions.forEach((variant) => {
         const value = optionValueToString(variant.options[key] ?? null)
         if (value) {
-          values.add(value)
+          const label = optionValueToString(variant.displayOptions?.[key] ?? null)
+          values.set(value, label || values.get(value) || value)
         }
       })
-      return { key, values: Array.from(values) }
+      const label = variantOptions.find(variant => variant.optionLabels?.[key])?.optionLabels?.[key] ?? formatOptionKey(key)
+      return { key, label, values: [...values.entries()] }
     })
   }, [optionKeys, variantOptions])
 
@@ -306,16 +310,16 @@ export function B2BProductActions({
 
         {hasVariants && (
           <div className={catalog ? undefined : 'space-y-4'}>
-            {optionValuesByKey.map(({ key, values }) => (
+            {optionValuesByKey.map(({ key, label, values }) => (
               <div
                 key={key}
                 role="group"
-                aria-label={formatOptionKey(key)}
+                aria-label={label}
                 className={catalog ? styles.optionRow : 'space-y-2'}
               >
-                <p className={catalog ? styles.optionLabel : 'text-sm font-medium'}>{formatOptionKey(key)}</p>
+                <p className={catalog ? styles.optionLabel : 'text-sm font-medium'}>{label}</p>
                 <div className={cn('flex flex-wrap', catalog ? 'gap-1.5' : 'gap-2')}>
-                  {values.map((value) => {
+                  {values.map(([value, label]) => {
                     const isSelected = effectiveSelectedOptions[key] === value
                     const isAvailable = isOptionAvailable(key, value)
                     return (
@@ -337,7 +341,7 @@ export function B2BProductActions({
                               )
                         )}
                       >
-                        {value}
+                        {label}
                       </button>
                     )
                   })}

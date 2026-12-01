@@ -7,18 +7,25 @@ import {
   Tags,
   type LucideIcon,
 } from 'lucide-react'
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import type { BlogCommercialLink, BlogCommercialLinks } from '@/lib/blog-commercial-links'
 import styles from './blog-commercial-links-section.module.css'
 
 interface BlogCommercialLinksSectionProps {
+  publishedFrPaths?: ReadonlySet<string>
   links: BlogCommercialLinks | undefined
 }
 
-export function BlogCommercialLinksSection({ links }: BlogCommercialLinksSectionProps) {
+export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogCommercialLinksSectionProps) {
   if (!links) {
     return null
   }
 
+  const visible = (link: { href: string }) => !publishedFrPaths || canShowStorefrontLink(link.href, publishedFrPaths)
+  const categories = links.categories.filter(visible)
+  const products = links.products.filter(visible)
+  const resources = links.resources?.filter(visible)
+  const featuredCategory = links.featuredCategory && visible(links.featuredCategory) ? links.featuredCategory : undefined
   const showConstructionChecklist =
     links.solution.href !== '/solutions/ppe-safety-equipment-for-mining-quarrying'
 
@@ -33,26 +40,26 @@ export function BlogCommercialLinksSection({ links }: BlogCommercialLinksSection
         </p>
       </header>
 
-      {links.featuredCategory && (
+      {featuredCategory && (
         <div className={styles.featuredCategoryCard}>
           <div className={styles.featuredCategoryCopy}>
-            <p className={styles.featuredCategoryEyebrow}>{links.featuredCategory.eyebrow}</p>
-            <h3 className={styles.featuredCategoryTitle}>{links.featuredCategory.title}</h3>
-            <p className={styles.featuredCategoryDesc}>{links.featuredCategory.description}</p>
-            {links.featuredCategory.highlights.length > 0 && (
+            <p className={styles.featuredCategoryEyebrow}>{featuredCategory.eyebrow}</p>
+            <h3 className={styles.featuredCategoryTitle}>{featuredCategory.title}</h3>
+            <p className={styles.featuredCategoryDesc}>{featuredCategory.description}</p>
+            {featuredCategory.highlights.length > 0 && (
               <ul className={styles.featuredCategoryBadges}>
-                {links.featuredCategory.highlights.map((item) => (
+                {featuredCategory.highlights.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             )}
           </div>
           <Link
-            href={links.featuredCategory.href}
-            data-source={links.featuredCategory.source}
+            href={featuredCategory.href}
+            data-source={featuredCategory.source}
             className={styles.featuredCategoryCta}
           >
-            {links.featuredCategory.ctaLabel}
+            {featuredCategory.ctaLabel}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -60,13 +67,13 @@ export function BlogCommercialLinksSection({ links }: BlogCommercialLinksSection
 
       <div className={styles.directory}>
         <div className={styles.column}>
-          <div className={styles.group}>
+          {visible(links.solution) && <div className={styles.group}>
             <SectionLabel icon={Boxes} label="Solution" />
             <ul className={styles.links}>
               <SourcingLink link={links.solution} />
             </ul>
-          </div>
-          {(showConstructionChecklist || Boolean(links.resources?.length)) && (
+          </div>}
+          {(showConstructionChecklist || Boolean(resources?.length)) && (
             <div className={styles.group}>
               <SectionLabel icon={FileText} label="Buyer resources" />
               <ul className={styles.links}>
@@ -83,7 +90,7 @@ export function BlogCommercialLinksSection({ links }: BlogCommercialLinksSection
                     </Link>
                   </li>
                 )}
-                {links.resources?.map((resource) => (
+                {resources?.map((resource) => (
                   <SourcingLink key={`${resource.href}-${resource.label}`} link={resource} />
                 ))}
               </ul>
@@ -91,22 +98,22 @@ export function BlogCommercialLinksSection({ links }: BlogCommercialLinksSection
           )}
         </div>
 
-        {links.categories.length > 0 && (
+        {categories.length > 0 && (
           <div className={styles.group}>
             <SectionLabel icon={Tags} label="PPE categories" />
             <ul className={styles.links}>
-              {links.categories.map((category) => (
+              {categories.map((category) => (
                 <SourcingLink key={category.href} link={category} />
               ))}
             </ul>
           </div>
         )}
 
-        {links.products.length > 0 && (
+        {products.length > 0 && (
           <div className={`${styles.group} ${styles.shortlist}`}>
             <SectionLabel icon={ShoppingBag} label="Buyer shortlist" />
             <ul className={styles.links}>
-              {links.products.map((product) => (
+              {products.map((product) => (
                 <SourcingLink key={product.href} link={product} />
               ))}
             </ul>

@@ -9,6 +9,8 @@ import { routing } from "@/i18n/routing";
 import { getCurrencySettings } from "@/lib/currency/settings";
 import { currencyPreferenceKey, getDefaultCurrency } from "@/lib/currency/config";
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
+import { getPublishedFrPaths } from "@/lib/published-fr-paths";
+import { PublishedPathsProvider } from "@/i18n/published-link";
 import "../globals.css";
 
 const baseUrl = getSiteUrl()
@@ -92,7 +94,9 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) notFound()
   setRequestLocale(locale)
   const currency = getDefaultCurrency(locale)
-  const settings = await getCurrencySettings()
+  const [settings, paths] = await Promise.all([
+    getCurrencySettings(), locale === 'fr' ? getPublishedFrPaths() : null,
+  ])
 
   return (
     <html lang={locale} data-page-currency={currency}>
@@ -153,7 +157,9 @@ export default async function LocaleLayout({
           }}
         />
         <NextIntlClientProvider locale={locale}>
-          <CurrencyProvider locale={locale} settings={settings}>{children}</CurrencyProvider>
+          <PublishedPathsProvider paths={paths ? [...paths] : null}>
+            <CurrencyProvider locale={locale} settings={settings}>{children}</CurrencyProvider>
+          </PublishedPathsProvider>
         </NextIntlClientProvider>
       </body>
     </html>

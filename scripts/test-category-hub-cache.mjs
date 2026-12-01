@@ -97,7 +97,10 @@ assert.equal(alternates.languages.fr, 'https://www.laifappe.com/fr/categories')
 
 async function mutationHarness({ denied = false, duplicate = false, products = 0 } = {}) {
   const invalidations = []
-  const cache = { revalidatePath: (path, type) => invalidations.push(type ? [path, type] : [path]) }
+  const cache = {
+    revalidatePath: (path, type) => invalidations.push(type ? [path, type] : [path]),
+    revalidateTag: (tag, policy) => invalidations.push([tag, policy]),
+  }
   const storefrontCache = await load('../src/i18n/revalidate.ts', {
     'next/cache': cache,
     './routing': { routing: { locales: ['en', 'fr'] } },
@@ -110,6 +113,7 @@ async function mutationHarness({ denied = false, duplicate = false, products = 0
     dependencies: {
       'next/cache': cache,
       '@/i18n/revalidate': storefrontCache,
+      '@/lib/catalog-locale': {},
       'next/navigation': { redirect: () => { throw new Error('ADMIN_REDIRECT') } },
       '@prisma/client': {},
       '@/lib/prisma': { prisma: { category: {
@@ -139,7 +143,8 @@ for (const operation of ['createCategory', 'updateCategory', 'deleteCategory']) 
   else await actions[operation]('id')
   assert.equal(h.writes(), 1)
   assert.deepEqual(h.invalidations, [
-    ['/', 'layout'], ['/admin/categories'], ['/en/products'], ['/fr/products'],
+    ['/', 'layout'], ['/admin/categories'], ['published-fr-paths', { expire: 0 }], ['/en/products'], ['/fr/products'],
+    ['published-fr-paths', { expire: 0 }],
     ['/en/categories', 'layout'], ['/fr/categories', 'layout'],
   ])
 }

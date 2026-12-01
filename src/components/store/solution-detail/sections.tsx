@@ -1,3 +1,4 @@
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import { Fragment, type ReactNode } from 'react'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import Image from 'next/image'
@@ -23,6 +24,7 @@ import type {
 import styles from './solution-detail.module.css'
 
 interface SolutionSectionsProps {
+  publishedFrPaths?: ReadonlySet<string>
   sections: SolutionSectionItem[]
   productsBySectionKey?: Record<string, RecommendedProduct[]>
 }
@@ -51,7 +53,7 @@ type RecommendedProduct = {
 const INLINE_CONTENT_LINK_CLASS =
   'content-inline-link'
 
-function renderRichText(text: string, keyPrefix: string) {
+function renderSectionText(text: string, keyPrefix: string, publishedFrPaths?: ReadonlySet<string>) {
   const pattern = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g
   const parts = text.split(pattern).filter(Boolean)
 
@@ -63,6 +65,7 @@ function renderRichText(text: string, keyPrefix: string) {
       const isInternal = href.startsWith('/') && !href.startsWith('//')
       if (isInternal) {
         const normalizedLink = normalizeInternalAttributionLink(href)
+        if (publishedFrPaths && !canShowStorefrontLink(normalizedLink.href, publishedFrPaths)) return <Fragment key={key}>{label}</Fragment>
         return (
           <Link
             key={key}
@@ -101,7 +104,7 @@ function renderRichText(text: string, keyPrefix: string) {
   })
 }
 
-export function SolutionSections({ sections, productsBySectionKey = {} }: SolutionSectionsProps) {
+export function SolutionSections({ sections, productsBySectionKey = {}, publishedFrPaths }: SolutionSectionsProps) {
   if (!sections || sections.length === 0) return null
 
   return (
@@ -110,7 +113,7 @@ export function SolutionSections({ sections, productsBySectionKey = {} }: Soluti
         const products = productsBySectionKey[section.key] || []
         return (
           <div key={section.key} className={styles.sectionUnit}>
-            <SectionRenderer section={section} />
+            <SectionRenderer section={section} publishedFrPaths={publishedFrPaths} />
             {products.length > 0 && <SectionProducts products={products} />}
           </div>
         )
@@ -170,7 +173,9 @@ function TaskCardsGrid({ data }: { data: SectionTaskCardsData }) {
   )
 }
 
-function SectionRenderer({ section }: { section: SolutionSectionItem }) {
+function SectionRenderer({ section, publishedFrPaths }: { section: SolutionSectionItem; publishedFrPaths?: ReadonlySet<string> }) {
+  const renderRichText = (text: string, key: string) => renderSectionText(text, key, publishedFrPaths)
+  const showCta = (href: string) => !publishedFrPaths || canShowStorefrontLink(normalizePublicCtaHref(href), publishedFrPaths)
   const common = (children: ReactNode) => (
     <section id={section.key} className={styles.section}>
       {section.title && (
@@ -339,10 +344,10 @@ function SectionRenderer({ section }: { section: SolutionSectionItem }) {
             </p>
           )}
           <div className={styles.actions}>
-            {data?.primaryLabel && data?.primaryHref && (
+            {data?.primaryLabel && data?.primaryHref && showCta(data.primaryHref) && (
               <Link className={styles.button} href={normalizePublicCtaHref(data.primaryHref)}>{data.primaryLabel}</Link>
             )}
-            {data?.secondaryLabel && data?.secondaryHref && (
+            {data?.secondaryLabel && data?.secondaryHref && showCta(data.secondaryHref) && (
               <Link className={styles.button} data-variant="outline" href={normalizePublicCtaHref(data.secondaryHref)}>{data.secondaryLabel}</Link>
             )}
           </div>

@@ -28,7 +28,7 @@ export default async function QuotePage({ params: routeParams, searchParams }: Q
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
   const params = await searchParams
-  const context = await resolveCaseInquiryContext(params.case, getPublishedCase)
+  const context = await resolveCaseInquiryContext(params.case, (slug) => getPublishedCase(slug, locale))
   const source = context?.source ?? (params.request === 'bulk-ppe-document-request'
     ? 'bulk-ppe-document-request'
     : quotePageSource(params.source))

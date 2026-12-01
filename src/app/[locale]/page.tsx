@@ -47,7 +47,7 @@ export default async function HomePage({ params }: LocalePageProps) {
   return (
     <>
       <OrganizationJsonLd baseUrl={baseUrl} />
-      <NewHomePage />
+      <NewHomePage locale={locale} />
     </>
   )
 }

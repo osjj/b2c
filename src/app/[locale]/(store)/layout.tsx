@@ -19,7 +19,7 @@ export default async function StoreLayout({ children, params }: LocalePageProps 
       <AttributionLinkTracker />
 
       <NewHomeShell>
-        <StorefrontNav />
+        <StorefrontNav locale={locale} />
         <main className="flex-1">{children}</main>
         <NewHomeFooter />
       </NewHomeShell>

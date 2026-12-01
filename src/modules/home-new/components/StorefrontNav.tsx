@@ -1,12 +1,14 @@
+import type { AppLocale } from "@/i18n/routing"
 import { getCategories } from "@/actions/categories"
 import type { AlternatePaths } from "@/i18n/alternate-paths"
 import { buildProductCategoryNavigation } from "@/lib/product-category-navigation"
 import { NewHomeNav } from "./NewHomeNav"
 
 export async function StorefrontNav({
-  categoryData = getCategories(),
+  locale,
+  categoryData = getCategories({}, locale),
   alternatePaths,
-}: { categoryData?: ReturnType<typeof getCategories>; alternatePaths?: AlternatePaths }) {
+}: { locale: AppLocale; categoryData?: ReturnType<typeof getCategories>; alternatePaths?: AlternatePaths }) {
   let categories: ReturnType<typeof buildProductCategoryNavigation> = []
 
   try {

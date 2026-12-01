@@ -25,7 +25,9 @@ import { TableOfContents } from '@/components/store/solution-detail/table-of-con
 import { ToolRecommendationsSection } from '@/components/store/tool-recommendations-section'
 import type { SolutionSectionItem } from '@/types/solution'
 import type { SectionFaqData } from '@/types/solution'
-import { prisma } from '@/lib/prisma'
+import { getProducts } from '@/actions/products'
+import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import {
   RECOMMENDED_PPE_BLOCK_KEY,
   resolveRecommendationMode,
@@ -254,7 +256,7 @@ function getProcurementResources(solutionSlug: string): ProcurementResources {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const solution = await getSolutionBySlug(slug)
+  const solution = await getSolutionBySlug(slug, locale)
 
   if (!solution) {
     return {
@@ -263,7 +265,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
   }
 
-  const alternates = getPageAlternates(`/solutions/${slug}`, locale)
+  const alternates = getPageAlternates(`/solutions/${slug}`, locale, solution.availableLocales)
 
   const usageScenesLabel = solution.usageScenes
     .slice(0, 2)
@@ -315,7 +317,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SolutionDetailPage({ params }: Props) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const solution = await getSolutionBySlug(slug)
+  const solution = await getSolutionBySlug(slug, locale)
 
   if (!solution) {
     notFound()
@@ -339,62 +341,18 @@ export default async function SolutionDetailPage({ params }: Props) {
     .map((link) => link.productId)
 
   let recommendedProducts: RecommendedProduct[] = []
-
-  if (recommendedSection) {
-    if (recommendationMode === 'manual' && manualProductIds.length > 0) {
-      const rawProducts = await prisma.product.findMany({
-        where: {
-          isActive: true,
-          id: { in: manualProductIds },
-        },
-        include: {
-          category: true,
-          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-          priceTiers: { orderBy: { sortOrder: 'asc' } },
-        },
-      })
-
-      const productOrder = new Map(manualProductIds.map((id, index) => [id, index]))
-      recommendedProducts = rawProducts
-        .sort((a, b) => (productOrder.get(a.id) ?? 9999) - (productOrder.get(b.id) ?? 9999))
-        .map((product) => ({
-          ...product,
-          price: Number(product.price),
-          comparePrice: product.comparePrice ? Number(product.comparePrice) : null,
-          priceTiers: product.priceTiers.map((tier) => ({
-            ...tier,
-            price: Number(tier.price),
-          })),
-        }))
-    }
-
-    if (recommendationMode === 'rule' && solution.usageScenes.length > 0) {
-      const rawProducts = await prisma.product.findMany({
-        where: {
-          isActive: true,
-          usageScenes: { hasSome: solution.usageScenes },
-        },
-        include: {
-          category: true,
-          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-          priceTiers: { orderBy: { sortOrder: 'asc' } },
-        },
-        orderBy: [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
-        take: 6,
-      })
-
-      recommendedProducts = rawProducts.map((product) => ({
-        ...product,
-        price: Number(product.price),
-        comparePrice: product.comparePrice ? Number(product.comparePrice) : null,
-        priceTiers: product.priceTiers.map((tier) => ({
-          ...tier,
-          price: Number(tier.price),
-        })),
-      }))
-    }
+  if (recommendedSection && recommendationMode === 'manual' && manualProductIds.length) {
+    const { products } = await getProducts({ ids: manualProductIds, activeOnly: true, limit: manualProductIds.length }, locale)
+    const byId = new Map(products.map((product) => [product.id, product]))
+    recommendedProducts = manualProductIds.flatMap((id) => byId.get(id) ?? [])
+  } else if (recommendedSection && recommendationMode === 'rule' && solution.usageScenes.length) {
+    const { products } = await getProducts({
+      usageScenes: solution.usageScenes, activeOnly: true, orderBy: 'featured', limit: 6,
+    }, locale)
+    recommendedProducts = products
   }
 
+  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
   const productsBySectionKey =
     recommendedSection && recommendedProducts.length > 0
       ? { [recommendedSection.key]: recommendedProducts }
@@ -437,7 +395,7 @@ export default async function SolutionDetailPage({ params }: Props) {
   const solutionSource = `solution-${slug}`
   let procurement
   if (slug === 'ppe-safety-equipment-for-mining-quarrying') {
-    procurement = <ProcurementBrief kind="mining" />
+    procurement = <ProcurementBrief kind="mining" locale={locale} publishedFrPaths={publishedFrPaths} />
   } else if (slug === DEMOLITION_SOLUTION_SLUG && recommendationMode === 'manual' && recommendedProducts.length > 0) {
     procurement = (
       <div className={styles.kitBrief}>
@@ -452,7 +410,7 @@ export default async function SolutionDetailPage({ params }: Props) {
   const solutionResourceSections = (
     <>
       <SolutionTrustProofSection />
-      <SolutionProcurementDownloads source={solutionSource} solutionSlug={slug} />
+      <SolutionProcurementDownloads source={solutionSource} solutionSlug={slug} publishedFrPaths={publishedFrPaths} />
       {relatedTools.length > 0 ? (
         <div className={styles.toolResources}>
           <ToolRecommendationsSection
@@ -467,7 +425,7 @@ export default async function SolutionDetailPage({ params }: Props) {
 
   return (
     <div className={styles.page}>
-      <PageAlternatePaths alternatePaths={{ en: solutionPath }} />
+      <PageAlternatePaths alternatePaths={{ en: solutionPath, fr: solution.availableLocales.includes('fr') ? solutionPath : null }} />
       <ArticleJsonLd
         type="TechArticle"
         headline={solution.title}
@@ -509,7 +467,7 @@ export default async function SolutionDetailPage({ params }: Props) {
             </aside>
           ) : null}
           <div className={styles.article}>
-            <SolutionSections sections={sections} productsBySectionKey={productsBySectionKey} />
+            <SolutionSections sections={sections} productsBySectionKey={productsBySectionKey} publishedFrPaths={publishedFrPaths} />
             {solutionResourceSections}
           </div>
         </div>
@@ -558,7 +516,9 @@ function SolutionTrustProofSection() {
   )
 }
 
-function SolutionProcurementDownloads({ source, solutionSlug }: { source: string; solutionSlug: string }) {
+function SolutionProcurementDownloads({ source, solutionSlug, publishedFrPaths }: {
+  source: string; solutionSlug: string; publishedFrPaths?: ReadonlySet<string>
+}) {
   const resources = getProcurementResources(solutionSlug)
   const assetGridColumns =
     solutionSlug === 'ppe-safety-equipment-for-mining-quarrying' ? 'two' : 'three'
@@ -582,7 +542,7 @@ function SolutionProcurementDownloads({ source, solutionSlug }: { source: string
         </Link>
       </div>
       <div className={styles.downloadGrid} data-columns={assetGridColumns}>
-        {resources.assets.map((asset) => {
+        {resources.assets.filter((asset) => !publishedFrPaths || canShowStorefrontLink(asset.href, publishedFrPaths)).map((asset) => {
           const ResourceLink = asset.isDownload ? 'a' : Link
           return (
             <ResourceLink
@@ -606,7 +566,7 @@ function SolutionProcurementDownloads({ source, solutionSlug }: { source: string
         })}
       </div>
       <div className={styles.relatedLinks}>
-        {resources.relatedLinks.map((item) => (
+        {resources.relatedLinks.filter((item) => !publishedFrPaths || canShowStorefrontLink(item.href, publishedFrPaths)).map((item) => (
           <Link key={item.href} href={item.href}>
             <CheckCircle2 size={15} aria-hidden="true" />
             {item.label}

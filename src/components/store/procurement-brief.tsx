@@ -1,3 +1,5 @@
+import type { AppLocale } from '@/i18n/routing'
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import { Suspense } from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -5,8 +7,8 @@ import { getPublishedCase } from '@/lib/cases/data'
 import { getProcurementBrief, type ProcurementBriefKind } from '@/lib/procurement-brief'
 import styles from './procurement-brief.module.css'
 
-async function MiningCase() {
-  const caseStudy = await getPublishedCase('south-africa-mining-ppe-procurement-2026').catch(() => {
+async function MiningCase({ locale }: { locale: AppLocale }) {
+  const caseStudy = await getPublishedCase('south-africa-mining-ppe-procurement-2026', locale).catch(() => {
     console.error('Unable to load the published South Africa mining case')
     return null
   })
@@ -23,8 +25,11 @@ async function MiningCase() {
   )
 }
 
-export function ProcurementBrief({ kind }: { kind: ProcurementBriefKind }) {
+export function ProcurementBrief({ kind, locale = 'en', publishedFrPaths }: {
+  kind: ProcurementBriefKind; locale?: AppLocale; publishedFrPaths?: ReadonlySet<string>
+}) {
   const brief = getProcurementBrief(kind)
+  const products = brief.products.filter(({ href }) => !publishedFrPaths || canShowStorefrontLink(href, publishedFrPaths))
   return (
     <div className={styles.brief} data-procurement-brief={kind}>
       <div className={styles.heading}>
@@ -36,15 +41,15 @@ export function ProcurementBrief({ kind }: { kind: ProcurementBriefKind }) {
       <ul className={styles.checks}>
         {brief.checks.map((check) => <li key={check}>{check}</li>)}
       </ul>
-      <div className={styles.shortlist}>
+      {products.length > 0 && <div className={styles.shortlist}>
         <h3>{kind === 'footwear' ? 'Styles to compare' : 'Crew shortlist'}</h3>
         <ul>
-          {brief.products.map(({ label, href }) => (
+          {products.map(({ label, href }) => (
             <li key={href}><Link href={href} prefetch={false}>{label}</Link></li>
           ))}
         </ul>
-      </div>
-      {kind === 'mining' && <Suspense fallback={null}><MiningCase /></Suspense>}
+      </div>}
+      {kind === 'mining' && <Suspense fallback={null}><MiningCase locale={locale} /></Suspense>}
     </div>
   )
 }

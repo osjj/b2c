@@ -3,7 +3,8 @@ import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
 import { AddToQuoteButton } from '@/components/store/add-to-quote-button'
 import { calculateTierPrice } from '@/lib/pricing'
-import { prisma } from '@/lib/prisma'
+import type { AppLocale } from '@/i18n/routing'
+import { getProductBySlug } from '@/actions/products'
 import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
 import { getSiteUrl } from '@/lib/site-url'
 import styles from './inline-product-cards.module.css'
@@ -48,29 +49,23 @@ const guides = new Map<string, ProductPlacement[]>([
   ]],
 ])
 
-export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<{ type: string }>) {
+export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<{ type: string }>, locale: AppLocale = 'en') {
   const placements = guides.get(slug)
   if (!placements || blocks.length < 2) return
 
-  const products = await prisma.product.findMany({
-    where: { isActive: true, slug: { in: placements.map((entry) => entry.slug) } },
-    select: {
-      id: true, slug: true, name: true, sku: true, price: true, specifications: true,
-      images: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 1, select: { url: true } },
-      variants: { select: { id: true, name: true, sku: true, price: true } },
-      priceTiers: { orderBy: { minQuantity: 'asc' }, select: { id: true, minQuantity: true, maxQuantity: true, price: true, sortOrder: true } },
-    },
-  })
+  const products = await Promise.all(placements.map((entry) => getProductBySlug(entry.slug, locale)))
 
   const cards = new Map<number, ReactNode>()
   for (const [slot, entry] of placements.entries()) {
-    const product = products.find((item) => item.slug === entry.slug)
-    if (!product) continue
+    const product = products.find((item) => item?.slug === entry.slug)
+    if (!product?.isActive) continue
     const variant = product.variants.find((item) => item.sku === entry.variantSku)
     if ((entry.variantSku || product.variants.length > 0) && !variant) continue
 
     const visible = getStorefrontVisibleProductSpecifications(product.specifications)
-    const specs = entry.fields.flatMap((field) => visible.filter((spec) => spec.name === field && spec.value.trim()))
+    const specs = entry.fields.flatMap((field) => visible.filter((spec) =>
+      (spec.name === field || spec.key?.toLowerCase() === field.toLowerCase().replace(/\s+/g, '_')) && spec.value.trim(),
+    ))
     if (!specs.length) continue
     const moq = specs.find((spec) => /^(MOQ|Minimum Order|Minimum Order Quantity)$/i.test(spec.name))
     const minimum = Number(moq?.value.match(/^(\d+)\s+(?:pcs|pieces|packages|pairs)$/i)?.[1] ?? 1)
@@ -85,7 +80,7 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
     const image = product.images[0]?.url
     const sheet = [
       'LAIFAPPE | Product specification sheet', name, ...(sku ? [`SKU: ${sku}`] : []),
-      `${getSiteUrl()}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
+      `${getSiteUrl()}${locale === 'fr' ? '/fr' : ''}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
     ].join('\r\n')
     const start = Math.round(blocks.length * [0.3, 0.8][slot]) - 1
     const index = blocks.findIndex((block, i) => i >= start && ['paragraph', 'list', 'table'].includes(block.type))

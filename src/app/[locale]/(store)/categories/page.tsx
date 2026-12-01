@@ -44,7 +44,7 @@ export default async function CategoriesPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
 
-  const catalog = await getCategories()
+  const catalog = await getCategories({}, locale)
   const categoriesById = new Map(catalog.map((category) => [category.id, category]))
   const categories = buildProductCategoryNavigation(catalog).flatMap((entry) => {
     const category = categoriesById.get(entry.id)

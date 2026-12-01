@@ -5,7 +5,7 @@ import { getProductAvailability } from '@/lib/product-seo'
 import { COMPANY_NAME } from '@/lib/company'
 import { WHITE_FRP_HELMET_SKU } from '@/lib/frp-helmet-procurement'
 import type { PriceTier } from '@/lib/pricing'
-import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
+import { findProductSpecificationValue, getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
 
 type OrderTier = Pick<PriceTier, 'minQuantity' | 'maxQuantity' | 'price'>
 
@@ -64,8 +64,8 @@ export function buildProductJsonLd(
   }
 
   const specs = isWhiteFrpHelmet ? getStorefrontVisibleProductSpecifications(product.specifications) : []
-  const material = specs.find((spec) => spec.name.toLowerCase() === 'material')?.value
-  const color = specs.find((spec) => spec.name.toLowerCase() === 'color')?.value
+  const material = findProductSpecificationValue(specs, ['material'])
+  const color = findProductSpecificationValue(specs, ['color'])
   const offers = isWhiteFrpHelmet && product.variants.length === 0 && orderTiers.length > 0
     ? [...orderTiers].sort((a, b) => a.minQuantity - b.minQuantity).map((tier) => ({
         ...offer,

@@ -87,3 +87,19 @@ test('missing order tiers do not imply a documented minimum or OEM order quantit
   assert.ok(isRecord(result.offers))
   assert.equal(result.offers.eligibleQuantity, undefined)
 })
+
+test('FRP product JSON-LD reads translated material and color by stable key', () => {
+  const data = buildProductJsonLd({
+    ...baseProduct,
+    sku: WHITE_FRP_HELMET_SKU,
+    specifications: [
+      { name: 'Color', value: 'legacy fallback' },
+      { key: 'material', name: 'Matière', value: 'Fibre de verre' },
+      { key: 'color', name: 'Couleur', value: 'Blanc' },
+      { key: 'purchase_price', name: 'Prix d’achat', value: 'private cost' },
+    ],
+  }, 'https://www.laifappe.com')
+  assert.equal(data.color, 'Blanc')
+  assert.equal(data.material, 'Fibre de verre')
+  assert.doesNotMatch(JSON.stringify(data), /private cost/)
+})

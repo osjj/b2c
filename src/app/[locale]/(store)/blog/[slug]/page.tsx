@@ -1,3 +1,5 @@
+import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -37,7 +39,7 @@ export const dynamic = 'force-static'
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const post = await getBlogPostBySlug(slug)
+  const post = await getBlogPostBySlug(slug, locale)
 
   if (!post) {
     return {
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
   }
 
-  const alternates = getPageAlternates(`/blog/${slug}`, locale)
+  const alternates = getPageAlternates(`/blog/${slug}`, locale, post.availableLocales)
 
   const title = post.seoTitle || post.title
   const description =
@@ -101,7 +103,7 @@ function estimateReadingTime(content: EditorContent): number {
 export default async function BlogDetailPage({ params }: Props) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const post = await getBlogPostBySlug(slug)
+  const post = await getBlogPostBySlug(slug, locale)
 
   if (!post) {
     notFound()
@@ -109,7 +111,10 @@ export default async function BlogDetailPage({ params }: Props) {
 
   const displayDate = post.publishedAt ?? post.createdAt
   const content = post.content as EditorContent
-  const inlineProducts = await getInlineProductCards(slug, content?.blocks ?? [])
+  const [inlineProducts, publishedFrPaths] = await Promise.all([
+    getInlineProductCards(slug, content?.blocks ?? [], locale),
+    locale === 'fr' ? getPublishedFrPaths() : undefined,
+  ])
   const tocItems = extractTocFromContent(content)
   const faqItems = extractFaqFromContent(content)
   const readingMinutes = estimateReadingTime(content)
@@ -133,7 +138,7 @@ export default async function BlogDetailPage({ params }: Props) {
 
   return (
     <div className={`${styles.page} ${styles.detailPage}`}>
-      <PageAlternatePaths alternatePaths={{ en: postPath }} />
+      <PageAlternatePaths alternatePaths={{ en: postPath, fr: post.availableLocales.includes('fr') ? postPath : null }} />
       <ArticleJsonLd
         type="BlogPosting"
         headline={post.title}
@@ -159,10 +164,10 @@ export default async function BlogDetailPage({ params }: Props) {
           <p className={styles.eyebrow}>Safety Guide</p>
           <h1 className={styles.detailTitle}>{post.title}</h1>
           {slug === 'construction-safety-footwear-guide' ? (
-            <ProcurementBrief kind="footwear" />
+            <ProcurementBrief kind="footwear" locale={locale} publishedFrPaths={publishedFrPaths} />
           ) : (
             <>
-              {slug === 'demolition-concrete-cutting-ppe-checklist' && (
+              {slug === 'demolition-concrete-cutting-ppe-checklist' && (!publishedFrPaths || canShowStorefrontLink('/solutions/ppe-for-demolition-and-concrete-cutting-work', publishedFrPaths)) && (
                 <Link className={styles.solidButton} style={{ marginTop: '0.75rem' }}
                   href="/solutions/ppe-for-demolition-and-concrete-cutting-work"
                   data-source="demolition-checklist">
@@ -214,9 +219,9 @@ export default async function BlogDetailPage({ params }: Props) {
               ) : null}
               {commercialLinks || relatedTools.length > 0 ? (
                 <div className={styles.resourceStack}>
-                  <BlogLightCta links={commercialLinks} />
+                  {commercialLinks && (!publishedFrPaths || canShowStorefrontLink(commercialLinks.cta.href, publishedFrPaths)) && <BlogLightCta links={commercialLinks} />}
                   {showToolShortcuts ? <BlogPlanningTools tools={relatedTools} compact /> : null}
-                  <BlogCommercialLinksSection links={commercialLinks} />
+                  <BlogCommercialLinksSection links={commercialLinks} publishedFrPaths={publishedFrPaths} />
                   {!showToolShortcuts ? <BlogPlanningTools tools={relatedTools} /> : null}
                 </div>
               ) : null}

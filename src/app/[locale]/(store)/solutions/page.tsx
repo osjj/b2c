@@ -26,7 +26,7 @@ import {
   Wind,
 } from 'lucide-react'
 import { getCategories } from '@/actions/categories'
-import { getSolutions } from '@/actions/solutions'
+import { getSolutions, getPublishedSolutionCards } from '@/actions/solutions'
 import { RequestQuoteButton } from '@/components/store/request-quote-button'
 import { StorePagination } from '@/components/store/store-pagination'
 import { buildStoreSolutionCategories } from '@/lib/store-solution-categories'
@@ -115,7 +115,7 @@ export default async function SolutionsPage({
   const sceneFilter = params.scene
   const pageConfig = getStoreSolutionsPageConfig(page)
 
-  const [{ solutions, pagination }, categories] = await Promise.all([
+  const [{ solutions, pagination }, categories, frenchCards] = await Promise.all([
     getSolutions({
       page: pageConfig.page,
       skip: pageConfig.skip,
@@ -123,10 +123,15 @@ export default async function SolutionsPage({
       usageScene: sceneFilter,
       limit: pageConfig.take,
       excludeSlugs: STORE_EXCLUDED_SOLUTION_SLUGS,
-    }),
-    getCategories(),
+    }, locale),
+    getCategories({}, locale),
+    locale === 'fr' ? getPublishedSolutionCards(locale) : null,
   ])
 
+  const visibleHubs = frenchCards ? priorityHubs.flatMap((hub) => {
+    const card = frenchCards.find(({ slug }) => hub.href === `/solutions/${slug}`)
+    return card ? [{ ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title }] : []
+  }) : priorityHubs
   const solutionCategories = buildStoreSolutionCategories(categories)
   const allScenes = USAGE_SCENES.map((scene) => [scene, formatUsageSceneLabel(scene)] as const)
   const primaryScenes = allScenes.slice(0, 5)
@@ -135,7 +140,7 @@ export default async function SolutionsPage({
     ? formatUsageSceneLabel(sceneFilter as (typeof USAGE_SCENES)[number])
     : 'All Solutions'
   const totalPages = getStoreSolutionsTotalPages(pagination.total)
-  const totalSolutionCount = sceneFilter ? pagination.total : pagination.total + priorityHubs.length
+  const totalSolutionCount = sceneFilter ? pagination.total : pagination.total + visibleHubs.length
   const solutionIndexStart = pageConfig.skip + 1
   const browseCountLabel = sceneFilter
     ? `${pagination.total} matching solutions`
@@ -178,13 +183,13 @@ export default async function SolutionsPage({
           </div>
 
           <div className={styles.heroStats}>
-            <HeroStat icon={Shield} value={String(totalSolutionCount) + '+'} label="Solutions" />
-            <HeroStat icon={LayoutGrid} value="7" label="Categories" />
+            <HeroStat icon={Shield} value={locale === 'en' ? String(totalSolutionCount) + '+' : String(totalSolutionCount)} label="Solutions" />
+            <HeroStat icon={LayoutGrid} value={String(solutionCategories.length)} label="Categories" />
             <HeroStat icon={Globe2} value="50+" label="Countries" />
           </div>
         </section>
 
-        <section className={styles.section} aria-labelledby="solution-hubs-title">
+        {visibleHubs.length > 0 && <section className={styles.section} aria-labelledby="solution-hubs-title">
           <div className={styles.sectionHead}>
             <h2 id="solution-hubs-title">Priority Industry Hubs</h2>
             <a href="#all-solutions" className={styles.textAction}>
@@ -194,7 +199,7 @@ export default async function SolutionsPage({
           </div>
 
           <div className={styles.hubGrid}>
-            {priorityHubs.map((hub, index) => (
+            {visibleHubs.map((hub, index) => (
               <Link
                 className={styles.hubCard}
                 href={hub.href}
@@ -228,7 +233,7 @@ export default async function SolutionsPage({
               </Link>
             ))}
           </div>
-        </section>
+        </section>}
 
         <section id="all-solutions" className={styles.section} aria-labelledby="explore-solutions-title">
           <div className={styles.archiveHeader}>
@@ -335,7 +340,7 @@ export default async function SolutionsPage({
           )}
         </section>
 
-        <section className={styles.section} aria-labelledby="solution-categories-title">
+        {solutionCategories.length > 0 && <section className={styles.section} aria-labelledby="solution-categories-title">
           <div className={styles.sectionHead}>
             <div>
               <h2 id="solution-categories-title">PPE Categories</h2>
@@ -363,7 +368,7 @@ export default async function SolutionsPage({
               )
             })}
           </div>
-        </section>
+        </section>}
 
         <section className={styles.quotePanel} aria-labelledby="solutions-quote-title">
           <div className={styles.quoteRow}>

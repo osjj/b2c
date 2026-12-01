@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node scripts/run-unit-tests.mjs && npm run test:quote-email",
     "test:quotation": "tsx --test src/lib/quotation/*.test.ts",
     "test:home": "node --test src/modules/home-new/lib/home-data.test.mjs",
     "sync": "prisma generate",

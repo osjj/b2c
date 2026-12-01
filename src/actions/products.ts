@@ -15,6 +15,11 @@ import {
 import { generateUniqueProductSlug, saveLegacyProductSlug } from '@/lib/product-slug.server'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth-utils'
+import type { AppLocale } from '@/i18n/routing'
+import {
+  catalogLocales, categoryTranslation, frVisibilityFilter, getFrenchCategoryVisibility,
+  imageTranslation, localizeProductImage, overlayTranslation, productTranslation, publishedFrench, storefrontProduct, translatedVariantOptions,
+} from '@/lib/catalog-locale'
 import { costPriceTextSchema, productSourceSchema } from '@/lib/product-source'
 
 const productSchema = z.object({
@@ -25,6 +30,7 @@ const productSchema = z.object({
   description: z.string().optional(),
   content: z.json().optional().nullable(),
   specifications: z.array(z.object({
+    key: z.string().optional(),
     name: z.string(),
     value: z.string(),
   })).optional().nullable(),
@@ -65,17 +71,20 @@ export type ProductState = {
 }
 
 const productDetailInclude = {
-  category: { include: { parent: true } },
-  images: { orderBy: { sortOrder: 'asc' as const } },
-  variants: true,
+  translations: productTranslation,
+  category: { include: { translations: categoryTranslation, parent: { include: { translations: categoryTranslation } } } },
+  images: { orderBy: { sortOrder: 'asc' as const }, include: { translations: imageTranslation } },
+  variants: { include: { translations: { where: publishedFrench, select: { name: true, options: true } } } },
   attributeValues: {
     include: {
+      translations: { where: publishedFrench, select: { textValue: true } },
       attribute: {
         include: {
-          options: true,
+          translations: { where: publishedFrench, select: { name: true } },
+          options: { include: { translations: { where: publishedFrench, select: { value: true } } } },
         },
       },
-      option: true,
+      option: { include: { translations: { where: publishedFrench, select: { value: true } } } },
     },
   },
   priceTiers: { orderBy: { sortOrder: 'asc' as const } },
@@ -93,6 +102,7 @@ export async function getProducts({
   activeOnly = false,
   orderBy = 'sortOrder',
   priceDirection = 'asc',
+  ids, slugs, excludeIds, usageScenes, requireImage = false,
 }: {
   page?: number
   limit?: number
@@ -102,14 +112,25 @@ export async function getProducts({
   includeUncategorized?: boolean
   isActive?: boolean
   activeOnly?: boolean
-  orderBy?: 'sortOrder' | 'createdAt' | 'name' | 'price'
+  ids?: string[]
+  slugs?: string[]
+  excludeIds?: string[]
+  usageScenes?: string[]
+  requireImage?: boolean
+  orderBy?: 'sortOrder' | 'createdAt' | 'name' | 'price' | 'featured'
   priceDirection?: 'asc' | 'desc'
-} = {}) {
-  const where: Prisma.ProductWhereInput = {}
+} = {}, locale: AppLocale = 'en') {
+  const where: Prisma.ProductWhereInput = { ...frVisibilityFilter(locale) }
+  if (ids || excludeIds) where.id = { in: ids, notIn: excludeIds }
+  if (slugs) where.slug = { in: slugs }
+  if (usageScenes) where.usageScenes = { hasSome: usageScenes }
+  if (requireImage) where.images = { some: {} }
 
   if (search) {
     where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
+      locale === 'fr'
+        ? { translations: { some: { ...publishedFrench, name: { contains: search, mode: 'insensitive' } } } }
+        : { name: { contains: search, mode: 'insensitive' } },
       { sku: { contains: search, mode: 'insensitive' } },
     ]
   }
@@ -128,7 +149,9 @@ export async function getProducts({
     delete where.categoryId
   }
 
-  if (typeof isActive === 'boolean') {
+  if (locale === 'fr') {
+    where.isActive = true
+  } else if (typeof isActive === 'boolean') {
     where.isActive = isActive
   } else if (activeOnly) {
     where.isActive = true
@@ -137,33 +160,46 @@ export async function getProducts({
   // Build orderBy clause
   const orderByClause: Prisma.ProductOrderByWithRelationInput | Prisma.ProductOrderByWithRelationInput[] = orderBy === 'sortOrder'
     ? [{ sortOrder: 'asc' }, { createdAt: 'desc' }]
+    : orderBy === 'featured'
+    ? [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }]
     : orderBy === 'name'
     ? { name: 'asc' }
     : orderBy === 'price'
     ? [{ price: priceDirection }, { id: 'asc' }]
     : { createdAt: 'desc' }
 
-  const [productsRaw, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-        priceTiers: { orderBy: { sortOrder: 'asc' } },
-      },
+  const include = {
+    translations: productTranslation,
+    category: { include: { translations: categoryTranslation } },
+    images: { orderBy: { sortOrder: 'asc' }, take: 1, include: { translations: imageTranslation } },
+    priceTiers: { orderBy: { sortOrder: 'asc' } },
+  } satisfies Prisma.ProductInclude
+  const window = { skip: (page - 1) * limit, take: limit }
+  const [productsRaw, total, coverage] = await Promise.all([
+    locale === 'fr' && orderBy === 'name'
+      ? prisma.productTranslation.findMany({
+        where: { ...publishedFrench, product: where },
+        select: { product: { include, omit: { cost: true } } },
+        orderBy: [{ name: 'asc' }, { productId: 'asc' }],
+        ...window,
+      }).then(rows => rows.map(row => row.product))
+      : prisma.product.findMany({
+      where, include, omit: { cost: true },
       orderBy: orderByClause,
-      skip: (page - 1) * limit,
-      take: limit,
+      ...window,
     }),
     prisma.product.count({ where }),
+    locale === 'fr' ? getFrenchCategoryVisibility() : null,
   ])
 
   // Convert Decimal to number for client component serialization
   const products = productsRaw.map((p) => ({
-    ...p,
+    ...storefrontProduct(p, locale),
+    availableLocales: catalogLocales(p.isActive && p.translations.length > 0),
+    images: p.images.map(image => localizeProductImage(image, locale)),
+    category: p.category && (!coverage || coverage.visibleIds.has(p.category.id)) ? overlayTranslation(p.category, locale) : null,
     price: Number(p.price),
     comparePrice: p.comparePrice ? Number(p.comparePrice) : null,
-    cost: p.cost ? Number(p.cost) : null,
     weight: p.weight ? Number(p.weight) : null,
     priceTiers: p.priceTiers.map((t) => ({
       ...t,
@@ -226,10 +262,11 @@ export async function getProduct(id: string) {
 }
 
 // Get product by slug (for store)
-export async function getProductBySlug(slug: string) {
+export async function getProductBySlug(slug: string, locale: AppLocale = 'en') {
   let product = await prisma.product.findUnique({
-    where: { slug, isActive: true },
+    where: { slug, isActive: true, ...frVisibilityFilter(locale) },
     include: productDetailInclude,
+    omit: { cost: true },
   })
 
   if (!product) {
@@ -240,25 +277,52 @@ export async function getProductBySlug(slug: string) {
 
     if (redirect) {
       product = await prisma.product.findUnique({
-        where: { id: redirect.productId, isActive: true },
+        where: { id: redirect.productId, isActive: true, ...frVisibilityFilter(locale) },
         include: productDetailInclude,
+        omit: { cost: true },
       })
     }
   }
 
   if (!product) return null
 
+  const coverage = locale === 'fr' ? await getFrenchCategoryVisibility() : null
+  const category = product.category
+  const parent = category?.parent
   // Convert Decimal to number for client component serialization
   return {
-    ...product,
+    ...storefrontProduct(product, locale),
+    availableLocales: catalogLocales(product.translations.length > 0),
+    category: category && (!coverage || coverage.visibleIds.has(category.id)) ? {
+      ...overlayTranslation(category, locale),
+      parent: parent ? { ...overlayTranslation(parent, locale), name: coverage && !coverage.visibleIds.has(parent.id) ? '' : overlayTranslation(parent, locale).name } : null,
+    } : null,
+    images: product.images.map(image => localizeProductImage(image, locale)),
+    attributeValues: product.attributeValues.filter(value => locale === 'en' || value.attribute.translations.length).map(value => ({
+      ...overlayTranslation(value, locale),
+      textValue: locale === 'fr' ? value.translations[0]?.textValue ?? null : value.textValue,
+      attribute: {
+        ...overlayTranslation(value.attribute, locale),
+        options: value.attribute.options.filter(option => locale === 'en' || option.translations.length)
+          .map(option => overlayTranslation(option, locale)),
+      },
+      option: value.option && (locale === 'en' || value.option.translations.length) ? overlayTranslation(value.option, locale) : null,
+    })),
     price: Number(product.price),
     comparePrice: product.comparePrice ? Number(product.comparePrice) : null,
-    cost: product.cost ? Number(product.cost) : null,
     weight: product.weight ? Number(product.weight) : null,
-    variants: product.variants.map((v) => ({
-      ...v,
-      price: Number(v.price),
-    })),
+    variants: product.variants.map(v => {
+      const translation = locale === 'fr' ? v.translations[0] : undefined
+      const { values, labels } = translatedVariantOptions(v.options, translation?.options)
+      return {
+        ...overlayTranslation(v, locale),
+        name: locale === 'fr' ? translation?.name ?? v.sku : v.name,
+        options: v.options,
+        displayOptions: values,
+        optionLabels: labels,
+        price: Number(v.price),
+      }
+    }),
     priceTiers: product.priceTiers.map((t) => ({
       ...t,
       price: Number(t.price),
@@ -870,11 +934,13 @@ export async function updateProductSortOrder(productId: string, sortOrder: numbe
 }
 
 // Get featured products
-export async function getFeaturedProducts(limit = 8) {
+export async function getFeaturedProducts(limit = 8, locale: AppLocale = 'en') {
   const productsRaw = await prisma.product.findMany({
-    where: { isActive: true, isFeatured: true },
+    omit: { cost: true },
+    where: { isActive: true, isFeatured: true, ...frVisibilityFilter(locale) },
     include: {
-      images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+      translations: productTranslation,
+      images: { orderBy: { sortOrder: 'asc' }, take: 1, include: { translations: imageTranslation } },
     },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -882,10 +948,11 @@ export async function getFeaturedProducts(limit = 8) {
 
   // Convert Decimal to number for client component serialization
   return productsRaw.map((p) => ({
-    ...p,
+    ...storefrontProduct(p, locale),
+    availableLocales: catalogLocales(p.translations.length > 0),
+    images: p.images.map(image => localizeProductImage(image, locale)),
     price: Number(p.price),
     comparePrice: p.comparePrice ? Number(p.comparePrice) : null,
-    cost: p.cost ? Number(p.cost) : null,
     weight: p.weight ? Number(p.weight) : null,
   }))
 }

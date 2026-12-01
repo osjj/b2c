@@ -7,7 +7,6 @@ import { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
 import { getProducts } from '@/actions/products'
 import { getCategories } from '@/actions/categories'
-import { prisma } from '@/lib/prisma'
 import { ProductCard } from '@/components/store/product-card'
 import { CatalogListingLayout, CatalogProductResults, CatalogSortForm } from '@/components/store/catalog-listing'
 import styles from '@/components/store/catalog-listing.module.css'
@@ -89,16 +88,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
   // `/categories/{slug}` URL. For child categories we go straight to the nested
   // URL so there's only one hop instead of two.
   if (category) {
-    const match = await prisma.category.findFirst({
-      where: {
-        OR: [{ id: category }, { slug: category }],
-        isActive: true,
-      },
-      select: {
-        slug: true,
-        parent: { select: { slug: true, isActive: true } },
-      },
-    })
+    const match = (await getCategories({}, locale)).find(row => row.id === category || row.slug === category)
     if (match) {
       const target =
         match.parent && match.parent.isActive
@@ -116,13 +106,11 @@ export default async function ProductsPage({ params: routeParams, searchParams }
       activeOnly: true,
       orderBy: sort.orderBy,
       priceDirection: sort.priceDirection,
-    }),
-    getCategories(),
+    }, locale),
+    getCategories({}, locale),
     showOverview
-      ? prisma.product.findMany({
-          where: { isActive: true, slug: { in: spotlight.map(({ slug }) => slug) }, images: { some: {} } },
-          include: { category: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
-        })
+      ? getProducts({ activeOnly: true, slugs: spotlight.map(item => item.slug), requireImage: true, limit: spotlight.length }, locale)
+          .then(result => result.products)
       : [],
   ])
   const navigationCategories = buildProductCategoryNavigation(categories)
@@ -130,7 +118,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
     const product = featured.find((entry) => entry.slug === slug)
     if (!product) return []
     return [{
-      label,
+      label: locale === 'fr' ? product.name : label,
       product: { ...product, price: Number(product.price), comparePrice: product.comparePrice ? Number(product.comparePrice) : null },
     }]
   })

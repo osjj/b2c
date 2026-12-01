@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/i18n/routing'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
@@ -12,7 +13,7 @@ import { CategorySeoContent } from '@/components/store/category-seo-content'
 import { CategoryJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
 import { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import { getCategorySeoContent } from '@/lib/category-seo-content'
-import { buildCategoryPagePath, buildCategoryPageTitle, normalizeCategoryPage } from '@/lib/category-pagination'
+import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
 
 type Props = {
@@ -30,9 +31,9 @@ type NestedCategoryContext = {
 // the new canonical URL after category moves.
 async function resolveNestedCategory(
   parentSlug: string,
-  childSlug: string,
+  childSlug: string, locale: AppLocale,
 ): Promise<NestedCategoryContext | null> {
-  const child = await getCategoryBySlug(childSlug)
+  const child = await getCategoryBySlug(childSlug, locale)
   if (!child || !child.parent) return null
   if (!child.parent.isActive) return null
 
@@ -46,7 +47,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { locale, child: childSlug, slug: parentSlug } = await getLocaleParams(params)
   setRequestLocale(locale)
   const page = normalizeCategoryPage((await searchParams).page)
-  const resolved = await resolveNestedCategory(parentSlug, childSlug)
+  const resolved = await resolveNestedCategory(parentSlug, childSlug, locale)
 
   if (!resolved) {
     return {
@@ -65,7 +66,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     }
   }
 
-  const alternates = getPageAlternates(buildCategoryPagePath(category.slug, parent.slug, page), locale)
+  const translations = getCategoryPageTranslations(buildCategoryPagePath(category.slug, parent.slug), page, category)
+  const alternates = getPageAlternates(buildCategoryPagePath(category.slug, parent.slug, page), locale, translations.availableLocales)
   const seoContent = getCategorySeoContent(category, parent)
 
   const title = buildCategoryPageTitle(category.metaTitle || seoContent.metaTitle, page)
@@ -111,7 +113,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
   const page = normalizeCategoryPage(pageParam)
   const sort = getCatalogSort(sortParam)
 
-  const resolved = await resolveNestedCategory(parentSlug, childSlug)
+  const resolved = await resolveNestedCategory(parentSlug, childSlug, locale)
 
   if (!resolved) {
     notFound()
@@ -128,7 +130,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
     permanentRedirect({ href: buildCategoryPagePath(category.slug, parent.slug, page), locale })
   }
 
-  const subtreeIds = await getCategorySubtreeIds(category.id)
+  const subtreeIds = await getCategorySubtreeIds(category.id, locale)
   const [{ products, pagination }, categories] = await Promise.all([
     getProducts({
       page,
@@ -137,8 +139,8 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
       activeOnly: true,
       orderBy: sort.orderBy,
       priceDirection: sort.priceDirection,
-    }),
-    getCategories(),
+    }, locale),
+    getCategories({}, locale),
   ])
 
   if (page > 1 && page > pagination.totalPages) {
@@ -171,7 +173,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
   const breadcrumbItems = [
     { name: 'Home', url: baseUrl },
     { name: 'Categories', url: `${baseUrl}/categories` },
-    { name: parent.name, url: `${baseUrl}/categories/${parent.slug}` },
+    ...(parent.name ? [{ name: parent.name, url: `${baseUrl}/categories/${parent.slug}` }] : []),
     {
       name: category.name,
       url: `${baseUrl}/categories/${parent.slug}/${category.slug}`,
@@ -180,7 +182,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
 
   return (
     <>
-      <PageAlternatePaths alternatePaths={{ en: categoryPath }} />
+      <PageAlternatePaths alternatePaths={getCategoryPageTranslations(categoryPath, page, category).alternatePaths} />
       <CategoryJsonLd
         category={category}
         products={products}
@@ -198,10 +200,10 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
           breadcrumbs={[
             { name: 'Home', href: '/' },
             { name: 'Categories', href: '/categories' },
-            { name: parent.name, href: `/categories/${parent.slug}` },
+            ...(parent.name ? [{ name: parent.name, href: `/categories/${parent.slug}` }] : []),
           ]}
           subcategories={[
-            { name: 'All', href: buildCategoryPagePath(parent.slug) },
+            ...(parent.name ? [{ name: 'All', href: buildCategoryPagePath(parent.slug) }] : []),
             ...parent.children.map(({ name, slug }) => ({ name, href: buildCategoryPagePath(slug, parent.slug) })),
             ...category.children.map(({ name, slug }) => ({ name, href: buildCategoryPagePath(slug, category.slug) })),
           ]}

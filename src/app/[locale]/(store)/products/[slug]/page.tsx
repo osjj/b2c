@@ -26,6 +26,7 @@ import { buildProductCategoryBreadcrumbs } from '@/lib/product-category-breadcru
 import {
   getStorefrontVisibleProductSpecifications,
   type ProductSpecification,
+  findProductSpecificationValue,
 } from '@/lib/product-specification-visibility'
 
 type ProductContent = Parameters<typeof ContentRenderer>[0]['content']
@@ -40,11 +41,6 @@ type ProductVariantOptions = Record<string, ProductVariantOptionValue>
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>
-}
-
-function getSpecValue(specs: ProductSpecification[], names: string[]) {
-  const normalizedNames = names.map((name) => name.toLowerCase())
-  return specs.find((spec) => normalizedNames.includes(spec.name.toLowerCase()))?.value
 }
 
 function isProductVariantOptionValue(value: unknown): value is ProductVariantOptionValue {
@@ -109,7 +105,7 @@ function SpecificationList({ specifications }: { specifications: ProductSpecific
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug: requestedSlug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const product = await getProductBySlug(requestedSlug)
+  const product = await getProductBySlug(requestedSlug, locale)
 
   if (!product) {
     return {
@@ -118,7 +114,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
   }
 
-  const alternates = getPageAlternates(`/products/${product.slug}`, locale)
+  const alternates = getPageAlternates(`/products/${product.slug}`, locale, product.availableLocales)
   const productImage = product.ogImage || product.images[0]?.url
   const productImageAlt = product.images[0]?.alt || product.name
 
@@ -181,7 +177,7 @@ export default async function ProductDetailPage({
 }) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const product = await getProductBySlug(slug)
+  const product = await getProductBySlug(slug, locale)
 
   if (!product) {
     notFound()
@@ -197,7 +193,7 @@ export default async function ProductDetailPage({
         categoryId: product.categoryId,
         limit: 4,
         activeOnly: true
-      })
+      }, locale)
     : { products: [] }
 
   const filteredRelated = relatedProducts.filter((p) => p.id !== product.id).slice(0, 4)
@@ -219,6 +215,8 @@ export default async function ProductDetailPage({
     price: Number(variant.price),
     stock: variant.stock,
     options: normalizeVariantOptions(variant.options),
+    displayOptions: variant.displayOptions,
+    optionLabels: variant.optionLabels,
   })) || []
   const tierPriceRange = getTierPriceRange(normalizedPriceTiers)
 
@@ -237,13 +235,13 @@ export default async function ProductDetailPage({
     ...getFrpHelmetProcurementSpecs(isB2B ? minimumQuantity : null),
   ] : visibleSpecs
   const procurementSummaryItems = [
-    { label: 'Material', value: getSpecValue(visibleSpecs, ['Upper material', 'Material']) },
-    { label: 'Toe', value: getSpecValue(visibleSpecs, ['Toe protection', 'Toe cap']) },
-    { label: 'MOQ', value: getSpecValue(visibleSpecs, ['Minimum order']) || minimumOrderFromTier },
-    { label: 'Package', value: getSpecValue(visibleSpecs, ['Package size']) },
-    { label: 'G.W.', value: getSpecValue(visibleSpecs, ['Gross weight']) },
-    { label: 'Origin', value: getSpecValue(visibleSpecs, ['Origin']) },
-    { label: 'Standard', value: getSpecValue(visibleSpecs, ['Standard reference', 'Standard']) },
+    { label: 'Material', value: findProductSpecificationValue(visibleSpecs, ['Upper material', 'Material']) },
+    { label: 'Toe', value: findProductSpecificationValue(visibleSpecs, ['Toe protection', 'Toe cap']) },
+    { label: 'MOQ', value: findProductSpecificationValue(visibleSpecs, ['Minimum order']) || minimumOrderFromTier },
+    { label: 'Package', value: findProductSpecificationValue(visibleSpecs, ['Package size']) },
+    { label: 'G.W.', value: findProductSpecificationValue(visibleSpecs, ['Gross weight']) },
+    { label: 'Origin', value: findProductSpecificationValue(visibleSpecs, ['Origin']) },
+    { label: 'Standard', value: findProductSpecificationValue(visibleSpecs, ['Standard reference', 'Standard']) },
   ].filter((item): item is ProcurementSummaryItem => Boolean(item.value))
 
   const productAttributes = product.attributeValues
@@ -267,7 +265,7 @@ export default async function ProductDetailPage({
     || procurementSummaryItems.length > 0
 
   // Visible navigation and JSON-LD share public category destinations.
-  const categoryBreadcrumbs = buildProductCategoryBreadcrumbs(product.category)
+  const categoryBreadcrumbs = buildProductCategoryBreadcrumbs(product.category).filter(item => item.name)
   const breadcrumbItems = [
     { name: 'Home', url: baseUrl },
     { name: 'Products', url: `${baseUrl}/products` },
@@ -279,7 +277,7 @@ export default async function ProductDetailPage({
 
   return (
     <>
-      <PageAlternatePaths alternatePaths={{ en: productPath }} />
+      <PageAlternatePaths alternatePaths={{ en: productPath, fr: product.availableLocales.includes('fr') ? productPath : null }} />
       <ProductJsonLd
         product={product}
         baseUrl={baseUrl}

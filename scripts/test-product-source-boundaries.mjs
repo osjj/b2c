@@ -22,7 +22,15 @@ function readProduct(args = {}) {
   state.reads++
   if (!state.product) return null
   if (args.select) return Object.fromEntries(Object.keys(args.select).map((key) => [key, state.product[key]]))
-  return { ...state.product, ...(args.include?.source ? { source: state.source } : {}) }
+  const row = {
+    ...state.product,
+    ...(args.include?.source ? { source: state.source } : {}),
+    ...(args.include?.translations ? { translations: [] } : {}),
+  }
+  for (const key of Object.keys(args.omit || {})) {
+    if (args.omit[key]) delete row[key]
+  }
+  return row
 }
 const db = {
   product: {
@@ -108,6 +116,7 @@ for (const result of [await actions.getProductBySlug('test-product'), await acti
   assert.equal(payload.includes('costPriceText'), false)
   assert.equal(payload.includes('100件'), false)
   assert.equal(payload.includes('"source"'), false)
+  assert.equal(payload.includes('"cost":'), false)
 }
 const beforeInvalid = state.writes
 assert.ok((await actions.updateProduct(productId, {}, form('x'.repeat(2001)))).errors.productSource)

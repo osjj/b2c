@@ -6,6 +6,8 @@ import { Link } from '@/i18n/navigation'
 import { ChevronRight, Home, Ruler, Footprints, Info, Clock } from 'lucide-react'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { prisma } from '@/lib/prisma'
+import type { AppLocale } from '@/i18n/routing'
+import { frVisibilityFilter, publishedFrench } from '@/lib/catalog-locale'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
 import { FeaturedSkusSidebar, type SizeGuideFeaturedSku } from './featured-skus-sidebar'
 import { SizeConverter } from './size-converter-client'
@@ -58,15 +60,16 @@ const FEATURED_SKU_CONFIG: SizeGuideFeaturedSku[] = [
   },
 ]
 
-async function getFeaturedSizeGuideSkus(): Promise<SizeGuideFeaturedSku[]> {
+async function getFeaturedSizeGuideSkus(locale: AppLocale): Promise<SizeGuideFeaturedSku[]> {
   try {
     const slugs = FEATURED_SKU_CONFIG.map((item) => item.slug)
     const products = await prisma.product.findMany({
-      where: { slug: { in: slugs }, isActive: true },
+      where: { slug: { in: slugs }, isActive: true, ...frVisibilityFilter(locale) },
       select: {
         id: true,
         slug: true,
         name: true,
+        translations: { where: publishedFrench, select: { name: true } },
         price: true,
         sku: true,
         images: {
@@ -78,20 +81,22 @@ async function getFeaturedSizeGuideSkus(): Promise<SizeGuideFeaturedSku[]> {
     })
 
     const bySlug = new Map(products.map((product) => [product.slug, product]))
-    return FEATURED_SKU_CONFIG.map((fallback) => {
+    return FEATURED_SKU_CONFIG.flatMap((fallback) => {
       const live = bySlug.get(fallback.slug)
-      if (!live) return fallback
+      if (!live) return locale === 'en' ? [fallback] : []
+      const name = locale === 'fr' ? live.translations[0]?.name : live.name
+      if (!name) return []
       return {
         ...fallback,
         id: live.id,
-        name: live.name,
+        name,
         price: Number(live.price),
         sku: live.sku ?? fallback.sku,
         image: live.images[0]?.url || fallback.image,
       }
     })
   } catch {
-    return FEATURED_SKU_CONFIG
+    return locale === 'en' ? FEATURED_SKU_CONFIG : []
   }
 }
 
@@ -196,7 +201,7 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
   setRequestLocale(locale)
   const siteUrl = getStorefrontBaseUrl(locale)
 
-  const featuredSkus = await getFeaturedSizeGuideSkus()
+  const featuredSkus = await getFeaturedSizeGuideSkus(locale)
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -286,9 +291,9 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
         </p>
       </header>
 
-      <div className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className={`mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] grid gap-6 items-start ${featuredSkus.length ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
         <SizeConverter />
-        <FeaturedSkusSidebar skus={featuredSkus} />
+        {featuredSkus.length > 0 && <FeaturedSkusSidebar skus={featuredSkus} />}
       </div>
 
       {/* How to measure */}

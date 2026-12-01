@@ -9,7 +9,7 @@ import { notFound } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { getPublishedBlogPosts } from '@/actions/blog'
 import { BlogIndustrySolutions } from '@/components/store/blog/blog-industry-solutions'
-import { prisma } from '@/lib/prisma'
+import { getPublishedSolutionCards } from '@/actions/solutions'
 import { BlogPostCard } from '@/components/store/blog/blog-post-card'
 import { StorePagination } from '@/components/store/store-pagination'
 import {
@@ -65,15 +65,8 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
     getPublishedBlogPosts({
       skip: pageConfig.skip,
       take: pageConfig.take,
-    }),
-    prisma.solution.findMany({
-      where: {
-        isActive: true,
-        slug: { notIn: ['ppe-safety-equipment-for-construction-sites'] },
-      },
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
-      select: { id: true, slug: true, title: true, excerpt: true, coverImage: true },
-    }),
+    }, locale),
+    getPublishedSolutionCards(locale),
   ])
   const totalPages = getStoreBlogTotalPages(total)
 

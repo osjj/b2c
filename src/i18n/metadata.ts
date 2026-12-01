@@ -13,10 +13,10 @@ export function getStorefrontBaseUrl(locale: Locale) {
   return getPageUrl('/', locale).replace(/\/$/, '')
 }
 
-export function getPageAlternates(path: string, locale: Locale) {
+export function getPageAlternates(path: string, locale: Locale, availableLocales: readonly Locale[] = ['en', 'fr']) {
   return {
     canonical: getPageUrl(path, locale),
-    languages: { en: getPageUrl(path, 'en'), fr: getPageUrl(path, 'fr') },
+    languages: Object.fromEntries([...availableLocales.map(lang => [lang, getPageUrl(path, lang)]), ['x-default', getPageUrl(path, 'en')]]),
   }
 }
 

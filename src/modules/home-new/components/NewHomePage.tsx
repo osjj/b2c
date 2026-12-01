@@ -1,6 +1,8 @@
 import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { PriceDisplay } from "@/components/currency/PriceDisplay"
+import type { AppLocale } from "@/i18n/routing"
+import { getPublishedFrPaths } from "@/lib/published-fr-paths"
 import { getCategories } from "@/actions/categories"
 import { ViewportImage } from "@/components/ui/viewport-image"
 import { buildCategoryPagePath } from "@/lib/category-pagination"
@@ -34,14 +36,14 @@ type HomeSolution = HomeSolutionsData["solutions"][number]
 const CATEGORY_CARD_ASSETS = `${ASSET_BASE}/category-cards`
 const STOREFRONT_TOP_ID = "storefront-top"
 
-async function FeaturedProducts() {
-  const data = await getHomeFeaturedProducts()
+async function FeaturedProducts({ locale }: { locale: AppLocale }) {
+  const data = await getHomeFeaturedProducts(locale)
   return <FeaturedProductsSection data={data} />
 }
 
-async function HomeSolutions() {
-  const data = await getHomeSolutions()
-  return <IndustriesSection data={data} />
+async function HomeSolutions({ locale }: { locale: AppLocale }) {
+  const [data, paths] = await Promise.all([getHomeSolutions(locale), locale === 'fr' ? getPublishedFrPaths() : null])
+  return <IndustriesSection data={data} publishedPaths={paths} />
 }
 
 function HomeSectionPlaceholder({ section }: { section: "products" | "solutions" }) {
@@ -70,12 +72,12 @@ function getSolutionSceneLabel(solution: HomeSolution) {
   return scene && isUsageScene(scene) ? formatUsageSceneLabel(scene) : "General"
 }
 
-export function NewHomePage() {
-  const categoryData = getCategories()
+export function NewHomePage({ locale }: { locale: AppLocale }) {
+  const categoryData = getCategories({}, locale)
 
   return (
     <NewHomeShell>
-      <StorefrontNav categoryData={categoryData} />
+      <StorefrontNav locale={locale} categoryData={categoryData} />
       <main className={industrial.home}>
         <HomeMotion />
         <HeroSection />
@@ -94,19 +96,19 @@ export function NewHomePage() {
             <div className={`${motionStyles.hazardTape} ${motionStyles.hazardTapeReverse}`} aria-hidden="true" />
           </div>
         </div>
-        <CategorySection categoryData={categoryData} />
+        <CategorySection locale={locale} categoryData={categoryData} />
         <FactoryProcurementSection />
         <HomeBuyerProof />
         <TrustStrip />
         <WhyUsSection />
         <OemOdmSection />
         <Suspense fallback={<HomeSectionPlaceholder section="products" />}>
-          <FeaturedProducts />
+          <FeaturedProducts locale={locale} />
         </Suspense>
         <FactoryFullSection />
         <HowToOrderSection />
         <Suspense fallback={<HomeSectionPlaceholder section="solutions" />}>
-          <HomeSolutions />
+          <HomeSolutions locale={locale} />
         </Suspense>
         <CertificationsSection />
         <FacilitySection />
@@ -321,11 +323,14 @@ function ProtectionCard({ category, activeSubcategories }: {
   )
 }
 
-async function CategorySection({ categoryData }: { categoryData: ReturnType<typeof getCategories> }) {
+async function CategorySection({ categoryData, locale }: { locale: AppLocale; categoryData: ReturnType<typeof getCategories> }) {
   const storefrontCategories = await categoryData.catch(() => [])
   const roots = new Map(
     storefrontCategories.filter((category) => category.parentId === null).map((category) => [category.slug, category]),
   )
+
+  const visible = categories.filter(category => locale === 'en' || roots.has(category.slug))
+  if (!visible.length) return null
 
   return (
     <section className={industrial.categories} aria-labelledby="home-protection-heading">
@@ -335,10 +340,10 @@ async function CategorySection({ categoryData }: { categoryData: ReturnType<type
           <p>Choose a protection category or jump straight to the product type you need.</p>
         </div>
         <div className={industrial.categoryGrid}>
-          {categories.map((category) => (
+          {visible.map((category) => (
             <ProtectionCard
               key={category.slug}
-              category={category}
+              category={locale === 'fr' ? { ...category, name: roots.get(category.slug)?.name ?? category.name } : category}
               activeSubcategories={roots.get(category.slug)?.children ?? []}
             />
           ))}
@@ -673,7 +678,7 @@ function OrderWorldMap() {
   )
 }
 
-function IndustriesSection({ data }: { data: HomeSolutionsData | null }) {
+function IndustriesSection({ data, publishedPaths }: { data: HomeSolutionsData | null; publishedPaths: ReadonlySet<string> | null }) {
   const [featuredSolution, ...regularSolutions] = data?.solutions ?? []
 
   return (
@@ -689,7 +694,7 @@ function IndustriesSection({ data }: { data: HomeSolutionsData | null }) {
             View All Solutions <MoveRight aria-hidden="true" size={20} />
           </Link>
         </header>
-        <PriorityHubSpotlights />
+        <PriorityHubSpotlights publishedPaths={publishedPaths} />
         {featuredSolution ? (
           <>
             <Link className={editorial.featuredSolution} href={`/solutions/${featuredSolution.slug}`}>
@@ -777,7 +782,7 @@ function IndustriesSection({ data }: { data: HomeSolutionsData | null }) {
   )
 }
 
-function PriorityHubSpotlights() {
+function PriorityHubSpotlights({ publishedPaths }: { publishedPaths: ReadonlySet<string> | null }) {
   const hubs = [
     {
       href: "/solutions/construction-site-ppe-solution",
@@ -797,7 +802,8 @@ function PriorityHubSpotlights() {
       imageAlt: "Mining and quarry PPE for drilling, crushing, haul roads, and processing work",
       highlights: ["Task hazard map", "Exposure controls", "Product paths", "Bulk RFQ planning"],
     },
-  ]
+  ].filter(hub => !publishedPaths || publishedPaths.has(hub.href))
+  if (!hubs.length) return null
 
   return (
     <div className={editorial.priorityHubs}>
