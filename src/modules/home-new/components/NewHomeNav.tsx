@@ -1,17 +1,18 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
+import { Link, usePathname } from "@/i18n/navigation"
+import type { AlternatePaths } from "@/i18n/alternate-paths"
 import { MiniQuote } from "@/components/store/mini-quote"
 import type { buildProductCategoryNavigation } from "@/lib/product-category-navigation"
 import { Mail, Menu, MessageCircle, X } from "lucide-react"
-import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { QuoteDrawer } from "./QuoteRequestForm"
 import styles from "./home-new.module.css"
 import { pointerPressHandlers } from "./pointerPress"
 import { ScrollProgress } from "./ScrollProgress"
 import { ProductsNavMenu } from "./ProductsNavMenu"
+import { LocaleCurrencySwitch } from "./LocaleCurrencySwitch"
 
 const brandNameZh = "粤来发劳保"
 
@@ -26,14 +27,38 @@ const navLinks = [
 
 type NewHomeNavProps = {
   categories: ReturnType<typeof buildProductCategoryNavigation>
+  alternatePaths?: AlternatePaths
 }
 
-export function NewHomeNav({ categories }: NewHomeNavProps) {
+export function NewHomeTopBar({ alternatePaths }: { alternatePaths?: AlternatePaths }) {
+  return (
+    <div className={styles.topbar}>
+      <div className={styles.wrap}>
+        <div className={styles.live}>
+          <span className={styles.liveDot} />
+          <span>22 years PPE manufacturing - OEM/ODM - Quote in 24 hours - Global shipping</span>
+        </div>
+        <div className={styles.topLinks}>
+          <a href="mailto:sales@laifappe.com">sales@laifappe.com</a>
+          <a href="tel:+8618029309938">+86 180 2930 9938</a>
+          <LocaleCurrencySwitch alternatePaths={alternatePaths} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function NewHomeNav(props: NewHomeNavProps) {
   const pathname = usePathname()
-  return <NewHomeNavContent key={pathname} categories={categories} pathname={pathname} />
+  return (
+    <>
+      <NewHomeTopBar alternatePaths={props.alternatePaths} />
+      <NewHomeNavContent key={pathname} {...props} pathname={pathname} />
+    </>
+  )
 }
 
-function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathname: string }) {
+function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavProps & { pathname: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -223,6 +248,7 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
               </Link>
             ))}
           </nav>
+          <LocaleCurrencySwitch alternatePaths={alternatePaths} mobile />
           <div className={styles.toolsMobileContacts}>
             <a className={styles.btnEmailNav} href="mailto:sales@laifappe.com">
               <Mail size={16} aria-hidden="true" />Email sales

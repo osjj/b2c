@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import { Suspense } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { getPublishedCase } from '@/lib/cases/data'

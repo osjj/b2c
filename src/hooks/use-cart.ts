@@ -1,16 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useHydrated } from './use-hydrated'
 import { useCartStore, type CartItem } from '@/stores/cart'
 
 // Hook to avoid hydration mismatch
 export function useCart() {
   const store = useCartStore()
-  const [isHydrated, setIsHydrated] = useState(false)
-
-  useEffect(() => {
-    setIsHydrated(true)
-  }, [])
+  const isHydrated = useHydrated()
 
   return {
     items: isHydrated ? store.items : [],

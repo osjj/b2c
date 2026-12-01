@@ -1,6 +1,6 @@
 'use client'
 
-import { Attribute, AttributeOption, AttributeType, ProductAttributeValue } from '@prisma/client'
+import type { Attribute, AttributeOption } from '@prisma/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,15 +18,10 @@ type AttributeWithOptions = Attribute & {
   options: AttributeOption[]
 }
 
-type ProductAttributeValueWithRelations = ProductAttributeValue & {
-  attribute: Attribute
-  option?: AttributeOption | null
-}
-
 interface ProductAttributesInputProps {
   attributes: AttributeWithOptions[]
-  values: Record<string, any>
-  onChange: (values: Record<string, any>) => void
+  values: Record<string, unknown>
+  onChange: (values: Record<string, unknown>) => void
 }
 
 export function ProductAttributesInput({
@@ -34,7 +29,7 @@ export function ProductAttributesInput({
   values,
   onChange,
 }: ProductAttributesInputProps) {
-  const handleChange = (attributeId: string, value: any) => {
+  const handleChange = (attributeId: string, value: unknown) => {
     onChange({
       ...values,
       [attributeId]: value,
@@ -68,15 +63,15 @@ export function ProductAttributesInput({
 
 function renderAttributeInput(
   attribute: AttributeWithOptions,
-  value: any,
-  onChange: (value: any) => void
+  value: unknown,
+  onChange: (value: unknown) => void
 ) {
   switch (attribute.type) {
     case 'TEXT':
       return (
         <Input
           id={`attr-${attribute.id}`}
-          value={value || ''}
+          value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           placeholder={`Enter ${attribute.name.toLowerCase()}`}
         />
@@ -86,7 +81,7 @@ function renderAttributeInput(
       return (
         <Textarea
           id={`attr-${attribute.id}`}
-          value={value || ''}
+          value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           placeholder={`Enter ${attribute.name.toLowerCase()}`}
           rows={3}
@@ -95,7 +90,7 @@ function renderAttributeInput(
 
     case 'SELECT':
       return (
-        <Select value={value || 'none'} onValueChange={(v) => onChange(v === 'none' ? '' : v)}>
+        <Select value={typeof value === 'string' && value ? value : 'none'} onValueChange={(v) => onChange(v === 'none' ? '' : v)}>
           <SelectTrigger>
             <SelectValue placeholder={`Select ${attribute.name.toLowerCase()}`} />
           </SelectTrigger>

@@ -4,6 +4,8 @@ import { signIn, signOut } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { hash } from 'bcryptjs'
 import { redirect } from 'next/navigation'
+import { getLocale } from 'next-intl/server'
+import { getPathname } from '@/i18n/navigation'
 import { z } from 'zod'
 
 const loginSchema = z.object({
@@ -38,7 +40,9 @@ export async function login(
 ): Promise<LoginState> {
   const email = formData.get('email') as string
   const password = formData.get('password') as string
-  const callbackUrl = formData.get('callbackUrl') as string || '/'
+  const callback = formData.get('callbackUrl')
+  const callbackUrl = typeof callback === 'string' && callback.startsWith('/') && !callback.startsWith('//') && !callback.includes('\\')
+    ? callback : getPathname({ href: '/', locale: await getLocale() })
 
   const result = loginSchema.safeParse({ email, password })
   if (!result.success) {
@@ -100,6 +104,7 @@ export async function register(
     },
   })
 
+  const locale = await getLocale()
   // Auto login
   try {
     await signIn('credentials', {
@@ -109,12 +114,12 @@ export async function register(
     })
   } catch {
     // If auto-login fails, just redirect to login page
-    redirect('/login?registered=true')
+    redirect(getPathname({ href: { pathname: '/login', query: { registered: 'true' } }, locale }))
   }
 
-  redirect('/')
+  redirect(getPathname({ href: '/', locale }))
 }
 
 export async function logout() {
-  await signOut({ redirectTo: '/' })
+  await signOut({ redirectTo: getPathname({ href: '/', locale: await getLocale() }) })
 }

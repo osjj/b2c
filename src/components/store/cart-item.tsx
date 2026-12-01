@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useCart, type CartItem as CartItemType } from '@/hooks/use-cart'
 import { Button } from '@/components/ui/button'

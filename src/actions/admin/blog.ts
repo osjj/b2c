@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { Prisma } from '@prisma/client'
@@ -99,7 +100,7 @@ export async function createBlogPost(
   )
 
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/blog')
   redirect('/admin/blog')
 }
 
@@ -163,10 +164,10 @@ export async function updateBlogPost(
   )
 
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
-  revalidatePath(`/blog/${parsed.data.slug}`)
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/blog/${parsed.data.slug}`)
   if (parsed.data.slug !== existing.slug) {
-    revalidatePath(`/blog/${existing.slug}`)
+    revalidateStorefrontPath(`/blog/${existing.slug}`)
   }
   redirect('/admin/blog')
 }
@@ -183,8 +184,8 @@ export async function deleteBlogPost(id: string) {
     )
   )
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
-  revalidatePath(`/blog/${existing.slug}`)
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/blog/${existing.slug}`)
 }
 
 export async function toggleBlogPostPublish(id: string) {
@@ -206,8 +207,8 @@ export async function toggleBlogPostPublish(id: string) {
     )
   )
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
-  revalidatePath(`/blog/${existing.slug}`)
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/blog/${existing.slug}`)
 }
 
 export async function getAdminBlogPosts(params: {

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import Link from 'next/link'
+import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import Image from 'next/image'
 import type { ProductImage, Category } from '@prisma/client'
 import { ProductCard } from '@/components/store/product-card'

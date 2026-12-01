@@ -1,6 +1,7 @@
 'use server'
 
 import { Prisma } from '@prisma/client'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 
 import { requireAdmin } from '@/lib/auth-utils'
@@ -13,9 +14,9 @@ import { caseLayoutWriteErrors } from '@/lib/cases/layout-write-guard'
 type SavedCase = { id: string; version: number; oldSlug: string; slug: string }
 
 function invalidateCase(saved: SavedCase): void {
-  revalidatePath('/cases')
-  revalidatePath(`/cases/${saved.slug}`)
-  if (saved.oldSlug && saved.oldSlug !== saved.slug) revalidatePath(`/cases/${saved.oldSlug}`)
+  revalidateStorefrontPath('/cases')
+  revalidateStorefrontPath(`/cases/${saved.slug}`)
+  if (saved.oldSlug && saved.oldSlug !== saved.slug) revalidateStorefrontPath(`/cases/${saved.oldSlug}`)
   revalidatePath('/admin/cases')
   revalidatePath(`/admin/cases/${saved.id}`)
   revalidatePath(`/admin/cases/${saved.id}/preview`)

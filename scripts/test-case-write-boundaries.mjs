@@ -139,7 +139,7 @@ assert.equal(withdrawn.success, true)
 assert.equal(state.rows[0].status, 'DRAFT')
 assert.equal(state.rows[0].publishedAt, null)
 assert.equal(state.rows[0].publicationApproved, false)
-assert.ok(state.invalidations.includes('/cases'))
+assert.ok(['/en/cases', '/fr/cases'].every(path => state.invalidations.includes(path)))
 assert.ok(state.invalidations.includes('/sitemap.xml'))
 
 // A first submission can go live before optional content is completed.

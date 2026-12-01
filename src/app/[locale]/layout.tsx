@@ -1,0 +1,161 @@
+import type { Metadata } from "next";
+import Script from "next/script";
+import { getSiteUrl } from "@/lib/site-url";
+import { COMPANY_NAME } from "@/lib/company";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { routing } from "@/i18n/routing";
+import { getCurrencySettings } from "@/lib/currency/settings";
+import { currencyPreferenceKey, getDefaultCurrency } from "@/lib/currency/config";
+import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
+import "../globals.css";
+
+const baseUrl = getSiteUrl()
+const GTM_ID = "GTM-NXZWTBT6"
+const GOOGLE_ADS_ID = "AW-18154606166"
+const META_PIXEL_ID = "1405506711622457"
+
+export const metadata: Metadata = {
+  metadataBase: new URL(baseUrl),
+  title: "Laifappe",
+  description:
+    "Laifappe is a leading manufacturer of personal protective equipment (PPE). We specialize in safety gloves, shoes, and workwear. CE, ANSI, ISO9001 certified. Bulk orders & OEM/ODM services available.",
+  alternates: {
+    canonical: "./",
+  },
+  keywords: [
+    "PPE manufacturer",
+    "safety gloves wholesale",
+    "industrial safety equipment",
+    "China PPE factory",
+    "safety shoes supplier",
+    "workwear OEM",
+    "Laifappe",
+  ],
+  authors: [{ name: "Laifappe Team" }],
+  creator: COMPANY_NAME,
+  publisher: COMPANY_NAME,
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: baseUrl,
+    siteName: "Laifappe",
+    title: "Laifappe | Certified PPE Manufacturer & Supplier",
+    description:
+      "ISO9001 Certified factory for safety gloves, shoes, and workwear. Competitive wholesale prices for global distributors.",
+    images: [
+      {
+        url: "/og-image-main.webp",
+        width: 1200,
+        height: 630,
+        alt: "Laifappe PPE Factory Production Line",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Laifappe - Top PPE Manufacturer in China",
+    description: "Bulk buy safety equipment directly from certified factory. OEM/ODM available.",
+    images: ["/og-image-main.webp"],
+  },
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+};
+
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }))
+}
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: Readonly<{
+  params: Promise<{ locale: string }>;
+  children: React.ReactNode;
+}>) {
+  const { locale } = await params
+  if (!hasLocale(routing.locales, locale)) notFound()
+  setRequestLocale(locale)
+  const currency = getDefaultCurrency(locale)
+  const settings = await getCurrencySettings()
+
+  return (
+    <html lang={locale} data-page-currency={currency}>
+      <body className="antialiased">
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: `<iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe>`,
+          }}
+        />
+        <Script id="google-tag-manager" strategy="beforeInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            (function () {
+              var currency = '${currency}', saved;
+              try { saved = document.cookie.match(/(?:^|;\\s*)${currencyPreferenceKey}=(USD|EUR)(?:;|$)/)?.[1]; } catch {}
+              if (!saved) {
+                try { saved = localStorage.getItem('${currencyPreferenceKey}'); } catch {}
+              }
+              if (saved === 'USD' || saved === 'EUR') currency = saved;
+              window.dataLayer.push({page_locale: '${locale}', page_currency: currency});
+            })();
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','${GTM_ID}');
+          `}
+        </Script>
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`}
+          strategy="afterInteractive"
+        />
+        <Script id="google-ads" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '${GOOGLE_ADS_ID}');
+          `}
+        </Script>
+        <Script id="meta-pixel" strategy="afterInteractive">
+          {`
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', '${META_PIXEL_ID}');
+            fbq('track', 'PageView');
+          `}
+        </Script>
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: `<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1" alt="" />`,
+          }}
+        />
+        <NextIntlClientProvider locale={locale}>
+          <CurrencyProvider locale={locale} settings={settings}>{children}</CurrencyProvider>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

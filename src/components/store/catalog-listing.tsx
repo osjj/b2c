@@ -1,5 +1,6 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { useLocale } from 'next-intl'
+import { getPathname, Link } from '@/i18n/navigation'
 import { Suspense, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import type { getProducts } from '@/actions/products'
@@ -172,8 +173,9 @@ export function CatalogSortForm({
   sort: CatalogSortValue
   search?: string
 }) {
+  const locale = useLocale()
   return (
-    <form className={styles.sortForm} action={`${path}#catalog-products`}>
+    <form className={styles.sortForm} action={`${getPathname({ href: path, locale })}#catalog-products`}>
       {search && <input type="hidden" name="search" value={search} />}
       <label htmlFor="catalog-sort">Sort by</label>
       <select id="catalog-sort" name="sort" defaultValue={sort}>

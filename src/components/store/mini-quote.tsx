@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { FileText, X, Send, Loader2, Check } from 'lucide-react'
 import { useQuote } from '@/hooks/use-quote'

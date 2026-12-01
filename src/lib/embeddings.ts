@@ -1,8 +1,14 @@
 import { ProxyAgent } from 'undici'
 
-const EMBEDDING_BASE_URL = process.env.EMBEDDING_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1'
-const EMBEDDING_API_KEY = process.env.EMBEDDING_API_KEY || ''
-const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || 'text-embedding-v4'
+export function getEmbeddingConfig(env: Readonly<Record<string, string | undefined>> = process.env) {
+  return {
+    apiEndpoint: env.EMBEDDING_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    apiKey: env.EMBEDDING_API_KEY || '',
+    model: env.EMBEDDING_MODEL || 'text-embedding-v4',
+  }
+}
+
+const config = getEmbeddingConfig()
 const PROXY_URL = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || ''
 
 export async function generateEmbedding(text: string): Promise<number[] | null> {
@@ -11,17 +17,17 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${EMBEDDING_API_KEY}`,
+        Authorization: `Bearer ${config.apiKey}`,
       },
       body: JSON.stringify({
-        model: EMBEDDING_MODEL,
+        model: config.model,
         input: text,
       }),
     }
     if (PROXY_URL) {
       fetchOptions.dispatcher = new ProxyAgent(PROXY_URL)
     }
-    const response = await fetch(`${EMBEDDING_BASE_URL}/embeddings`, fetchOptions)
+    const response = await fetch(`${config.apiEndpoint}/embeddings`, fetchOptions)
 
     if (!response.ok) {
       console.error('Embedding API error:', await response.text())

@@ -1,16 +1,18 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@/lib/utils'
 import type { PriceTier } from '@/lib/pricing'
 
 interface PriceTiersTableProps {
   tiers: PriceTier[]
+  displayPrice?: (usd: number) => ReactNode
   currentQuantity: number
   defaultPrice: number
 }
 
-export function PriceTiersTable({ tiers, currentQuantity, defaultPrice }: PriceTiersTableProps) {
+export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayPrice = formatPrice }: PriceTiersTableProps) {
   if (!tiers || tiers.length === 0) {
     return null
   }
@@ -45,7 +47,7 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice }: PriceT
                 {tier.maxQuantity ? `-${tier.maxQuantity}` : '+'} units
               </div>
               <div className={cn(isActive && 'text-primary')}>
-                {formatPrice(tier.price)}/unit
+                {displayPrice(tier.price)}/unit
               </div>
               <div className="text-right flex items-center justify-end gap-2">
                 {savings > 0 ? (

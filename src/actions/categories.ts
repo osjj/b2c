@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { Prisma } from '@prisma/client'
@@ -24,8 +25,8 @@ const categorySchema = z.object({
 function invalidateCategoryPages() {
   revalidatePath('/', 'layout')
   revalidatePath('/admin/categories')
-  revalidatePath('/products')
-  revalidatePath('/categories', 'layout')
+  revalidateStorefrontPath('/products')
+  revalidateStorefrontPath('/categories', 'layout')
 }
 
 export type CategoryState = {

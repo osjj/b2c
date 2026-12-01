@@ -1,7 +1,8 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
+import { redirect } from '@/i18n/navigation'
+import { getLocale } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { z } from 'zod'
@@ -184,8 +185,8 @@ export async function createOrder(
   }
 
   // Redirect outside try-catch to avoid catching Next.js redirect error
-  revalidatePath('/account/orders')
-  redirect(`/checkout/success?orderId=${orderId}`)
+  revalidateStorefrontPath('/account/orders')
+  return redirect({ href: { pathname: '/checkout/success', query: { orderId } }, locale: await getLocale() })
 }
 
 // Get order by ID
@@ -319,8 +320,8 @@ export async function cancelOrder(orderId: string) {
     })
   })
 
-  revalidatePath('/account/orders')
-  revalidatePath(`/account/orders/${orderId}`)
+  revalidateStorefrontPath('/account/orders')
+  revalidateStorefrontPath(`/account/orders/${orderId}`)
 
   return { success: true }
 }

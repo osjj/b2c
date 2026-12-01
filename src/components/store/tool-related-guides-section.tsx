@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { ArrowRight, BookOpenCheck } from 'lucide-react'
 import type { ToolRelatedGuide } from '@/lib/tool-related-guides'
 

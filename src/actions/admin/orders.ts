@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth-utils'
-import { OrderStatus, PaymentStatus } from '@prisma/client'
+import type { OrderStatus, PaymentStatus, Prisma } from '@prisma/client'
 
 // Get all orders with filters
 export async function getAdminOrders({
@@ -25,7 +25,7 @@ export async function getAdminOrders({
 } = {}) {
   await requireAdmin()
 
-  const where: any = {}
+  const where: Prisma.OrderWhereInput = {}
 
   if (search) {
     where.OR = [
@@ -100,7 +100,7 @@ export async function updateOrderStatus(
 ) {
   await requireAdmin()
 
-  const updateData: any = { status }
+  const updateData: Prisma.OrderUpdateInput = { status }
 
   // Set timestamp based on status
   switch (status) {
@@ -153,7 +153,7 @@ export async function updatePaymentStatus(
 ) {
   await requireAdmin()
 
-  const updateData: any = { paymentStatus }
+  const updateData: Prisma.OrderUpdateInput = { paymentStatus }
 
   if (paymentStatus === 'PAID') {
     updateData.paidAt = new Date()
@@ -274,7 +274,7 @@ export async function exportOrders(filters: {
 }) {
   await requireAdmin()
 
-  const where: any = {}
+  const where: Prisma.OrderWhereInput = {}
 
   if (filters.status) where.status = filters.status
   if (filters.startDate || filters.endDate) {

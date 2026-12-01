@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType } from 'react'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { HardHat, Hand, Footprints, Eye, Shield, Wind, Shirt, Tag, ArrowRight } from 'lucide-react'
 import type { PpeCategoryItem } from '@/types/solution'
 

@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import { ArrowDown, ArrowUpRight, FileText, FolderOpen } from 'lucide-react'
 import type { CaseView } from '@/lib/cases/types'
 import { isCasePrivateImage } from '@/lib/cases/private-image-path'

@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
 import { redirect } from 'next/navigation'
@@ -22,7 +23,7 @@ const productSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   slug: z.string().optional().nullable(),
   description: z.string().optional(),
-  content: z.any().optional().nullable(),
+  content: z.json().optional().nullable(),
   specifications: z.array(z.object({
     name: z.string(),
     value: z.string(),
@@ -275,7 +276,7 @@ export async function createProduct(
   const categoryIdRaw = formData.get('categoryId')
   const collectionIds = formData.getAll('collectionIds').filter(Boolean) as string[]
   const attributeValuesJson = formData.get('attributeValues')
-  let attributeValues: Record<string, any> = {}
+  let attributeValues: Record<string, unknown> = {}
   if (attributeValuesJson && typeof attributeValuesJson === 'string') {
     try {
       attributeValues = JSON.parse(attributeValuesJson)
@@ -285,11 +286,11 @@ export async function createProduct(
   }
 
   const specificationsJson = formData.get('specifications')
-  let specifications: any[] | null = null
+  let specifications: unknown[] | null = null
   if (specificationsJson && typeof specificationsJson === 'string') {
     try {
       const parsed = JSON.parse(specificationsJson)
-      const filtered = parsed.filter((s: any) => s.name && s.value)
+      const filtered = Array.isArray(parsed) ? parsed.filter(spec => spec?.name && spec?.value) : []
       specifications = filtered.length > 0 ? filtered : null
     } catch {
       // ignore parse errors
@@ -297,7 +298,7 @@ export async function createProduct(
   }
 
   const contentJson = formData.get('content')
-  let content: any = null
+  let content: unknown = null
   if (contentJson && typeof contentJson === 'string' && contentJson !== 'null') {
     try {
       const parsed = JSON.parse(contentJson)
@@ -308,7 +309,7 @@ export async function createProduct(
   }
 
   const priceTiersJson = formData.get('priceTiers')
-  let priceTiers: any[] | null = null
+  let priceTiers: z.output<typeof productSchema>['priceTiers'] = null
   if (priceTiersJson && typeof priceTiersJson === 'string') {
     try {
       const parsed = JSON.parse(priceTiersJson)
@@ -446,7 +447,7 @@ export async function createProduct(
         const value = attributeValues[attr.id]
         if (value === undefined || value === null || value === '') continue
 
-        const data: any = {
+        const data: Prisma.ProductAttributeValueUncheckedCreateInput = {
           productId: product.id,
           attributeId: attr.id,
         }
@@ -457,6 +458,7 @@ export async function createProduct(
             data.textValue = String(value)
             break
           case 'SELECT':
+            if (typeof value !== 'string') throw new Error('Invalid attribute option')
             data.optionId = value
             break
           case 'MULTISELECT':
@@ -488,7 +490,7 @@ export async function createProduct(
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
   redirect('/admin/products')
 }
 
@@ -503,7 +505,7 @@ export async function updateProduct(
   const categoryIdRaw = formData.get('categoryId')
   const collectionIds = formData.getAll('collectionIds').filter(Boolean) as string[]
   const attributeValuesJson = formData.get('attributeValues')
-  let attributeValues: Record<string, any> = {}
+  let attributeValues: Record<string, unknown> = {}
   if (attributeValuesJson && typeof attributeValuesJson === 'string') {
     try {
       attributeValues = JSON.parse(attributeValuesJson)
@@ -513,11 +515,11 @@ export async function updateProduct(
   }
 
   const specificationsJson = formData.get('specifications')
-  let specifications: any[] | null = null
+  let specifications: unknown[] | null = null
   if (specificationsJson && typeof specificationsJson === 'string') {
     try {
       const parsed = JSON.parse(specificationsJson)
-      const filtered = parsed.filter((s: any) => s.name && s.value)
+      const filtered = Array.isArray(parsed) ? parsed.filter(spec => spec?.name && spec?.value) : []
       specifications = filtered.length > 0 ? filtered : null
     } catch {
       // ignore parse errors
@@ -525,7 +527,7 @@ export async function updateProduct(
   }
 
   const contentJson = formData.get('content')
-  let content: any = null
+  let content: unknown = null
   if (contentJson && typeof contentJson === 'string' && contentJson !== 'null') {
     try {
       const parsed = JSON.parse(contentJson)
@@ -536,7 +538,7 @@ export async function updateProduct(
   }
 
   const priceTiersJson = formData.get('priceTiers')
-  let priceTiers: any[] | null = null
+  let priceTiers: z.output<typeof productSchema>['priceTiers'] = null
   if (priceTiersJson && typeof priceTiersJson === 'string') {
     try {
       const parsed = JSON.parse(priceTiersJson)
@@ -697,7 +699,7 @@ export async function updateProduct(
         const value = attributeValues[attr.id]
         if (value === undefined || value === null || value === '') continue
 
-        const data: any = {
+        const data: Prisma.ProductAttributeValueUncheckedCreateInput = {
           productId: id,
           attributeId: attr.id,
         }
@@ -708,6 +710,7 @@ export async function updateProduct(
             data.textValue = String(value)
             break
           case 'SELECT':
+            if (typeof value !== 'string') throw new Error('Invalid attribute option')
             data.optionId = value
             break
           case 'MULTISELECT':
@@ -744,9 +747,9 @@ export async function updateProduct(
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
-  revalidatePath(`/products/${currentProduct.slug}`)
-  revalidatePath(`/products/${normalizedSlug}`)
+  revalidateStorefrontPath('/products')
+  revalidateStorefrontPath(`/products/${currentProduct.slug}`)
+  revalidateStorefrontPath(`/products/${normalizedSlug}`)
   redirect('/admin/products')
 }
 
@@ -777,7 +780,7 @@ export async function archiveProduct(id: string) {
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Permanently delete product (hard delete)
@@ -830,7 +833,7 @@ export async function deleteProduct(id: string) {
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Update product sort order (for drag-and-drop reordering)
@@ -849,7 +852,7 @@ export async function updateProductsOrder(productIds: string[]) {
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Update single product sort order
@@ -863,7 +866,7 @@ export async function updateProductSortOrder(productId: string, sortOrder: numbe
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Get featured products

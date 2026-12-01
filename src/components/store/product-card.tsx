@@ -1,7 +1,7 @@
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { ProductImage, Category } from '@prisma/client'
-import { formatPrice } from '@/lib/utils'
+import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { getLowestTierPrice } from '@/lib/pricing'
 import { AddToCartButton } from './add-to-cart-button'
 import { AddToQuoteButton } from './add-to-quote-button'
@@ -102,11 +102,11 @@ export function ProductCard({
     <>
       <span className={isCatalog ? styles.cardPriceAmount : 'text-lg font-bold text-accent'}>
         {showFromPrice && <span className="text-sm font-normal">From </span>}
-        {formatPrice(displayPrice)}
+        <PriceDisplay amountUsd={displayPrice} />
       </span>
       {!showFromPrice && hasDiscount && (
         <span className="text-xs text-muted-foreground line-through">
-          {formatPrice(Number(product.comparePrice))}
+          <PriceDisplay amountUsd={Number(product.comparePrice)} />
         </span>
       )}
     </>

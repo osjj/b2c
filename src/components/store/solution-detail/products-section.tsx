@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { ShoppingBag, ArrowRight } from 'lucide-react'
 import { ProductCard } from '@/components/store/product-card'
 import type { ProductImage, Category } from '@prisma/client'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { ChevronDown } from 'lucide-react'
 import type { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import styles from './catalog-listing.module.css'

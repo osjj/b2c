@@ -1,5 +1,6 @@
 import Image from "next/image"
-import Link from "next/link"
+import { Link } from "@/i18n/navigation"
+import { PriceDisplay } from "@/components/currency/PriceDisplay"
 import { getCategories } from "@/actions/categories"
 import { ViewportImage } from "@/components/ui/viewport-image"
 import { buildCategoryPagePath } from "@/lib/category-pagination"
@@ -14,6 +15,7 @@ import { FactoryTourDialog } from "./FactoryTourDialog"
 import { HeroBackground } from "./HeroBackground"
 import { HomeMotion } from "./HomeMotion"
 import { StorefrontNav } from "./StorefrontNav"
+import { PagePathsProvider } from "./PageAlternatePaths"
 import { QuoteDrawer, QuoteRequestForm } from "./QuoteRequestForm"
 import { SectionHeader } from "./SectionHeader"
 import styles from "./home-new.module.css"
@@ -52,14 +54,6 @@ function HomeSectionPlaceholder({ section }: { section: "products" | "solutions"
   )
 }
 
-function formatProductPrice(product: FeaturedProduct) {
-  if (product.lowestTierPrice !== null) {
-    return `From $${product.lowestTierPrice.toFixed(2)}`
-  }
-
-  return `$${product.price.toFixed(2)}`
-}
-
 function getProductTag(product: FeaturedProduct, index: number) {
   if (product.sku) return product.sku
 
@@ -81,7 +75,6 @@ export function NewHomePage() {
 
   return (
     <NewHomeShell>
-      <NewHomeTopBar />
       <StorefrontNav categoryData={categoryData} />
       <main className={industrial.home}>
         <HomeMotion />
@@ -132,26 +125,8 @@ export function NewHomeShell({ children }: { children: ReactNode }) {
       <noscript>
         <style>{`.${styles.deferredBackground} { --home-section-image: var(--home-section-background); }`}</style>
       </noscript>
-      {children}
+      <PagePathsProvider>{children}</PagePathsProvider>
       <BackToTop focusTargetId={STOREFRONT_TOP_ID} />
-    </div>
-  )
-}
-
-export function NewHomeTopBar() {
-  return (
-    <div className={styles.topbar}>
-      <div className={styles.wrap}>
-        <div className={styles.live}>
-          <span className={styles.liveDot} />
-          <span>22 years PPE manufacturing - OEM/ODM - Quote in 24 hours - Global shipping</span>
-        </div>
-        <div className={styles.topLinks}>
-          <a href="mailto:sales@laifappe.com">sales@laifappe.com</a>
-          <a href="tel:+8618029309938">+86 180 2930 9938</a>
-          <span className={styles.language}>EN</span>
-        </div>
-      </div>
     </div>
   )
 }
@@ -519,7 +494,10 @@ function FeaturedProductsSection({ data }: { data: FeaturedProductsData | null }
                 <h3>{product.name}</h3>
                 {product.description ? <p>{product.description}</p> : null}
                 <div className={editorial.productMeta}>
-                  <strong>{formatProductPrice(product)}</strong>
+                  <strong>
+                    {product.lowestTierPrice !== null && "From "}
+                    <PriceDisplay amountUsd={product.lowestTierPrice ?? product.price} />
+                  </strong>
                   <span>Ask Price <MoveRight aria-hidden="true" size={17} /></span>
                 </div>
               </div>
@@ -1264,7 +1242,7 @@ export function NewHomeFooter() {
           <nav aria-label="Footer legal">
             <Link href="/privacy">Privacy Policy</Link>
             <Link href="/terms">Terms of Use</Link>
-            <Link href="/sitemap.xml">Sitemap</Link>
+            <a href="/sitemap.xml">Sitemap</a>
           </nav>
         </div>
       </div>

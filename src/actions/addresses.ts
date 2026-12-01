@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { z } from 'zod'
@@ -97,8 +97,8 @@ export async function createAddress(
     },
   })
 
-  revalidatePath('/account/addresses')
-  revalidatePath('/checkout')
+  revalidateStorefrontPath('/account/addresses')
+  revalidateStorefrontPath('/checkout')
 
   return { success: true }
 }
@@ -162,8 +162,8 @@ export async function updateAddress(
     data: { ...addressData, isDefault: isDefault || false },
   })
 
-  revalidatePath('/account/addresses')
-  revalidatePath('/checkout')
+  revalidateStorefrontPath('/account/addresses')
+  revalidateStorefrontPath('/checkout')
 
   return { success: true }
 }
@@ -184,8 +184,8 @@ export async function deleteAddress(id: string) {
 
   await prisma.address.delete({ where: { id } })
 
-  revalidatePath('/account/addresses')
-  revalidatePath('/checkout')
+  revalidateStorefrontPath('/account/addresses')
+  revalidateStorefrontPath('/checkout')
 
   return { success: true }
 }
@@ -212,8 +212,8 @@ export async function setDefaultAddress(id: string) {
     }),
   ])
 
-  revalidatePath('/account/addresses')
-  revalidatePath('/checkout')
+  revalidateStorefrontPath('/account/addresses')
+  revalidateStorefrontPath('/checkout')
 
   return { success: true }
 }

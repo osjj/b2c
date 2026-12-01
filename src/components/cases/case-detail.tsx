@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import { ArrowUpRight, ChevronDown, FileText, MapPin } from 'lucide-react'
 import type { CaseView } from '@/lib/cases/types'
 import { caseImagesAt, caseSectionPlacement, caseUnplacedImages } from '@/lib/cases/layout'

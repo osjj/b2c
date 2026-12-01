@@ -5,6 +5,7 @@ import { ArrowRight, FileText, Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn, formatPrice } from '@/lib/utils'
 import { calculateTierPrice, getNextTierHint, type PriceTier } from '@/lib/pricing'
+import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { PriceTiersTable } from './price-tiers-table'
 import { QuantitySelector } from './quantity-selector'
 import { AddToQuoteButton } from './add-to-quote-button'
@@ -268,8 +269,10 @@ export function B2BProductActions({
     }
   }, [hasPanelHeader])
 
+  const displayPrice = (usd: number) => preview ? formatPrice(usd) : <PriceDisplay amountUsd={usd} />
   const pricingTable = priceTiers.length > 0 && (
     <PriceTiersTable
+      displayPrice={displayPrice}
       tiers={activePriceTiers}
       currentQuantity={selectedQuantity}
       defaultPrice={activeDefaultPrice}
@@ -359,11 +362,11 @@ export function B2BProductActions({
         <div className={cn('flex items-baseline justify-between gap-2', catalog ? styles.priceTotals : 'border-y py-3')}>
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">Unit Price</p>
-            <p className="text-xl font-bold text-primary">{formatPrice(currentPrice)}</p>
+            <p className="text-xl font-bold text-primary">{displayPrice(currentPrice)}</p>
           </div>
           <div className="text-right space-y-1">
             <p className="text-sm text-muted-foreground">Subtotal</p>
-            <p className="text-xl font-bold">{formatPrice(subtotal)}</p>
+            <p className="text-xl font-bold">{displayPrice(subtotal)}</p>
           </div>
         </div>
 
@@ -373,7 +376,7 @@ export function B2BProductActions({
             <Lightbulb className="h-5 w-5 shrink-0 mt-0.5" />
             <p>
               Add <strong>{nextTierHint.quantityNeeded}</strong> more units to unlock{' '}
-              <strong>{formatPrice(nextTierHint.nextPrice)}/unit</strong> and save{' '}
+              <strong>{displayPrice(nextTierHint.nextPrice)}/unit</strong> and save{' '}
               {nextTierHint.savingsPercent}%
             </p>
           </div>
@@ -416,7 +419,7 @@ export function B2BProductActions({
           {nextTierHint && (
             <p>
               Add <strong>{nextTierHint.quantityNeeded}</strong> more units to unlock{' '}
-              <strong>{formatPrice(nextTierHint.nextPrice)}/unit</strong> and save{' '}
+              <strong>{displayPrice(nextTierHint.nextPrice)}/unit</strong> and save{' '}
               {nextTierHint.savingsPercent}%.
             </p>
           )}

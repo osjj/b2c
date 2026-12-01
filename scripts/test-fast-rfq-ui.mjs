@@ -38,6 +38,7 @@ const mocks = {
   'next/cache': 'export function revalidatePath(){const state=require("rfq-test-state").state;state.revalidations++;if(state.cacheFailure)throw new Error("SECRET cache detail")}',
   'next/navigation': 'export function useRouter(){return {refresh(){}}}',
   'next/link': 'export default "a";',
+  '@/i18n/navigation': 'export const Link="a";',
   'next/image': 'export default "img";',
   '@/actions/quotes': 'export const createQuote=(data)=>require("rfq-test-state").state.createQuote(data);',
   '@/hooks/use-quote': 'export const useQuote=()=>require("rfq-test-state").state.quoteStore;',

@@ -38,7 +38,7 @@ export function ProductActions({ productId, isActive }: ProductActionsProps) {
       try {
         await archiveProduct(productId)
         toast.success('Product archived')
-      } catch (error) {
+      } catch {
         toast.error('Failed to archive product')
       }
     })
@@ -54,7 +54,7 @@ export function ProductActions({ productId, isActive }: ProductActionsProps) {
         if (!response.ok) throw new Error('Failed to restore')
         toast.success('Product restored')
         window.location.reload()
-      } catch (error) {
+      } catch {
         toast.error('Failed to restore product')
       }
     })
@@ -66,8 +66,8 @@ export function ProductActions({ productId, isActive }: ProductActionsProps) {
         await deleteProduct(productId)
         toast.success('Product permanently deleted')
         setShowDeleteDialog(false)
-      } catch (error: any) {
-        toast.error(error.message || 'Failed to delete product')
+      } catch (error) {
+        toast.error(error instanceof Error && error.message ? error.message : 'Failed to delete product')
         setShowDeleteDialog(false)
       }
     })

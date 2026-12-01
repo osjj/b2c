@@ -36,11 +36,7 @@ export async function getAttributes({
 }: {
   includeInactive?: boolean
 } = {}) {
-  const where: any = {}
-
-  if (!includeInactive) {
-    where.isActive = true
-  }
+  const where = includeInactive ? {} : { isActive: true }
 
   return prisma.attribute.findMany({
     where,
@@ -88,7 +84,7 @@ export async function createAttribute(
   await requireAdmin()
 
   const optionsJson = formData.get('options')
-  let options: any[] = []
+  let options: unknown = []
   if (optionsJson && typeof optionsJson === 'string') {
     try {
       options = JSON.parse(optionsJson)
@@ -150,7 +146,7 @@ export async function updateAttribute(
   await requireAdmin()
 
   const optionsJson = formData.get('options')
-  let options: any[] = []
+  let options: unknown = []
   if (optionsJson && typeof optionsJson === 'string') {
     try {
       options = JSON.parse(optionsJson)

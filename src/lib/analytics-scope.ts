@@ -8,7 +8,7 @@ export function isAnalyticsExcludedLocation({
   origin,
 }: Pick<URL, 'pathname' | 'search' | 'origin'>): boolean {
   if (isAdminPath(pathname)) return true
-  if (pathname !== '/login' && pathname !== '/login/') return false
+  if (!/^\/(?:fr\/)?login\/?$/.test(pathname)) return false
 
   const callback = new URLSearchParams(search).get('callbackUrl')
   if (!callback) return false

@@ -20,7 +20,12 @@ function loadTs(relative, imports) {
     }, compiledModule, compiledModule.exports);
     return compiledModule.exports;
 }
-const homeCache = loadTs('src/lib/home-cache.ts', { 'next/cache': nextCache });
+const revalidation = loadTs('src/i18n/revalidate.ts', {
+    'next/cache': nextCache, './routing': { routing: { locales: ['en', 'fr'] } },
+});
+const homeCache = loadTs('src/lib/home-cache.ts', {
+    'next/cache': nextCache, '@/i18n/revalidate': revalidation,
+});
 function fixture() {
     const entries = new Map();
     let stale = false, productCalls = 0, solutionCalls = 0, fail = false, price = 12;
@@ -94,7 +99,7 @@ for (const section of ['products', 'solutions'])
         const store = { route: '/api/admin/test', page: '/api/admin/test/route', incrementalCache: f.incrementalCache };
         workAsyncStorage.run(store, () => homeCache.invalidateHomeCache(section));
         assert.ok(store.pendingRevalidatedTags.some(e => e.tag === `home-${section}` && e.profile?.expire === 0));
-        assert.ok(store.pendingRevalidatedTags.some(e => e.tag === '_N_T_/'));
+        for (const locale of ['en', 'fr']) assert.ok(store.pendingRevalidatedTags.some(e => e.tag === '_N_T_/' + locale));
         // Apply the invalidation tokens to the fixture cache, as a cache handler would.
         for (const [key, entry] of f.entries)
             if (entry.options.tags.includes(`home-${section}`))

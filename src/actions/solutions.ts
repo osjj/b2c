@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
 import { redirect } from 'next/navigation'
@@ -296,8 +297,8 @@ export async function createSolution(
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
   redirect('/admin/solutions')
 }
 
@@ -410,9 +411,9 @@ export async function updateSolution(
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
-  revalidatePath(`/solutions/${data.slug}`)
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/solutions/${data.slug}`)
   redirect('/admin/solutions')
 }
 
@@ -439,8 +440,8 @@ export async function deleteSolution(id: string) {
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
 }
 
 // Toggle solution active status
@@ -469,8 +470,8 @@ export async function toggleSolutionActive(id: string) {
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
 }
 
 // Update solutions sort order
@@ -488,6 +489,6 @@ export async function updateSolutionsOrder(solutionIds: string[]) {
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
 }

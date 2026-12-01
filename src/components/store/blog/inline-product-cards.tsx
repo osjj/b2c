@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { AddToQuoteButton } from '@/components/store/add-to-quote-button'
 import { calculateTierPrice } from '@/lib/pricing'
 import { prisma } from '@/lib/prisma'

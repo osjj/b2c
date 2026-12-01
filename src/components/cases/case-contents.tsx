@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { caseNumber } from './case-format'
 import styles from './cases.module.css'

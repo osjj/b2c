@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { ShoppingCart, X } from 'lucide-react'
 import { useCart } from '@/hooks/use-cart'

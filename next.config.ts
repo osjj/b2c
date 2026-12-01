@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Keep internal locale rewrites on the listening origin, including IPv4 loopback.
+  // Otherwise Next can turn 127.0.0.1 into localhost and re-enter the /en redirect.
+  skipProxyUrlNormalize: true,
   serverExternalPackages: ['playwright', 'sharp'],
   async redirects() {
     return [
@@ -10,7 +14,19 @@ const nextConfig: NextConfig = {
         destination: '/solutions/construction-site-ppe-solution',
         permanent: true,
       },
+      {
+        source: '/fr/solutions/ppe-safety-equipment-for-construction-sites',
+        destination: '/fr/solutions/construction-site-ppe-solution',
+        permanent: true,
+      },
     ];
+  },
+  async rewrites() {
+    // The downloads directory bypasses locale routing but also contains this HTML page.
+    return [{
+      source: '/downloads/construction-ppe-rfq-template',
+      destination: '/en/downloads/construction-ppe-rfq-template',
+    }];
   },
   async headers() {
     const devAdminCacheResetHeaders =
@@ -113,4 +129,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default createNextIntlPlugin('./src/i18n/request.ts')(nextConfig);
