@@ -126,12 +126,16 @@ type SendResult = { success: true; requestId?: string } | { success: false; code
 async function sendNotification(record: QuoteEmailRecord): Promise<SendResult> {
   const apiKey = process.env.SMTP2GO_API_KEY
   if (!apiKey) return { success: false, code: 'MAIL_CONFIGURATION_MISSING' }
+  const replyTo = z.email().safeParse(record.customerEmail.trim()).success && !/[\r\n]/.test(record.customerEmail)
+    ? record.customerEmail.trim()
+    : undefined
   try {
     const response = await fetch('https://api.smtp2go.com/v3/email/send', {
       method: 'POST',
       headers: { accept: 'application/json', 'Content-Type': 'application/json', 'X-Smtp2go-Api-Key': apiKey },
       body: JSON.stringify({
         sender: record.sender, to: [record.recipient],
+        ...(replyTo ? { custom_headers: [{ header: 'Reply-To', value: replyTo }] } : {}),
         subject: `${record.subject} [RFQ ${record.id}]`,
         text_body: `Inquiry ID: ${record.id}\n\n${record.textBody}`,
         html_body: `<p>Inquiry ID: ${record.id}</p>${record.htmlBody}`,

@@ -230,20 +230,23 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
   }
 
   return (
-    <div className={`min-w-0 rounded-md border bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 ${draggingFiles ? 'border-primary ring-2 ring-primary/30' : ''}`}>
-      <div role="group" aria-label="回复正文格式" className="flex flex-wrap items-center gap-0.5 border-b bg-muted/35 p-1">
+    <div className={`min-w-0 rounded-lg border border-slate-200/90 bg-background transition-colors focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-400/25 dark:border-border ${draggingFiles ? 'border-sky-500 ring-2 ring-sky-400/35' : ''}`}>
+      <div role="group" aria-label="回复正文格式" className="flex flex-wrap items-center gap-0.5 border-b border-sky-100 bg-sky-50/45 p-1 dark:border-border dark:bg-sky-950/25">
         {formats.map(({ command: action, label, icon: Icon }) => <Button key={action} type="button" size="icon-sm"
-          variant={active.includes(action) ? 'secondary' : 'ghost'} aria-pressed={active.includes(action)}
+          variant="ghost" aria-pressed={active.includes(action)}
+          className={active.includes(action) ? 'bg-sky-100 text-sky-800 hover:bg-sky-100 dark:bg-sky-900/70 dark:text-sky-100' : 'text-slate-600 hover:bg-sky-100/60 hover:text-sky-800 dark:text-slate-300'}
           title={label} aria-label={label} disabled={readOnly} onMouseDown={event => event.preventDefault()}
           onClick={() => { setLinkOpen(false); command(action, action === 'formatBlock' ? (active.includes(action) ? 'p' : 'blockquote') : undefined) }}>
           <Icon className="size-4" aria-hidden="true" />
         </Button>)}
-        <Button type="button" size="sm" variant={linkOpen ? 'secondary' : 'ghost'} aria-label="插入链接"
+        <Button type="button" size="sm" variant="ghost" aria-label="插入链接"
+          className={linkOpen ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/70 dark:text-sky-100' : 'text-slate-600 hover:bg-sky-100/60 hover:text-sky-800 dark:text-slate-300'}
           aria-expanded={linkOpen && !readOnly} aria-controls={id + '-link'} title="插入链接（Ctrl / ⌘ + K）" disabled={readOnly}
           onMouseDown={event => event.preventDefault()} onClick={toggleLink}>
           <Link2 className="size-4" aria-hidden="true" /><ChevronDown className="size-3" aria-hidden="true" />
         </Button>
         <Button type="button" size="icon-sm" variant="ghost" title="清除格式" aria-label="清除格式" disabled={readOnly}
+          className="text-slate-600 hover:bg-sky-100/60 hover:text-sky-800 dark:text-slate-300"
           onMouseDown={event => event.preventDefault()} onClick={() => { setLinkOpen(false); command('removeFormat') }}>
           <RemoveFormatting className="size-4" aria-hidden="true" />
         </Button>

@@ -74,4 +74,16 @@ export function safeAttachmentFilename(value: string): string {
   return value.replace(/[\r\n\0/\\]/g, '_').slice(0, 200) || 'attachment'
 }
 
+/** Website RFQ alerts and self-forwarded inquiries arrive from our own address to ourselves. */
+export function isOutboundMailboxMessage(
+  parsed: Pick<ParsedMailboxMessage, 'from' | 'to' | 'cc'>,
+  ownAddresses: string[],
+): boolean {
+  const ownSet = new Set(ownAddresses.map(address => address.toLowerCase()))
+  if (!ownSet.has(parsed.from.address.toLowerCase())) return false
+  const recipients = [...parsed.to, ...parsed.cc].map(recipient => recipient.address.toLowerCase()).filter(Boolean)
+  const isSelfDelivered = recipients.length > 0 && recipients.every(address => ownSet.has(address))
+  return !isSelfDelivered
+}
+
 export type ParsedMailboxMessage = Awaited<ReturnType<typeof parseMailboxMime>>

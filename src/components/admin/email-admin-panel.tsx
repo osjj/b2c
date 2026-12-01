@@ -91,7 +91,8 @@ export function EmailAdminPanel({
         <MailboxPanel
           defaultSender={defaultSender}
           headerActions={
-            <Button ref={composeButton} type="button" onClick={() => openComposer()}>
+            <Button ref={composeButton} type="button" onClick={() => openComposer()}
+              className="bg-sky-600 text-white shadow-xs hover:bg-sky-700 focus-visible:ring-sky-400 dark:bg-sky-500 dark:hover:bg-sky-400">
               <SquarePen aria-hidden="true" />{hasDraft ? '继续写信' : '写邮件'}
             </Button>
           }

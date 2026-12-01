@@ -3,7 +3,7 @@ import { Prisma, type AdminMailboxMessage } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getMailboxConfig, type MailboxConfig } from './config'
 import { MailboxError } from './errors'
-import { type ParsedMailboxMessage } from './mime'
+import { isOutboundMailboxMessage, type ParsedMailboxMessage } from './mime'
 import { mailboxAddressSchema, mailboxAttachmentSchema, type MailboxMessage, type MailboxStatus, type MailboxThread } from './types'
 
 export const mailboxMessageSelect = {
@@ -44,7 +44,7 @@ export async function persistMailboxMessage(account: string, parsed: ParsedMailb
       const threadKey = resolveMailboxThreadKey(account, parsed, related)
       const merging = [...new Set(related.map(row => row.threadKey))].filter(key => key !== threadKey)
       if (merging.length) await tx.adminMailboxMessage.updateMany({ where: { account, threadKey: { in: merging } }, data: { threadKey } })
-      const outgoing = ownAddresses.includes(parsed.from.address)
+      const outgoing = isOutboundMailboxMessage(parsed, ownAddresses)
       const message = await tx.adminMailboxMessage.create({ data: {
         account, direction: outgoing ? 'OUTBOUND' : 'INBOUND', unread: !outgoing,
         messageId: parsed.messageId, dedupeKey: parsed.dedupeKey, threadKey,

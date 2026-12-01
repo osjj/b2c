@@ -36,6 +36,12 @@ const sourceLabels = {
   synced: '同步发件',
 } satisfies Record<AdminSentHistoryItem['source'], string>
 
+const sourceBadgeStyles = {
+  manual: 'border-sky-200/90 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300',
+  reply: 'border-emerald-200/90 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+  synced: 'border-indigo-200/90 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300',
+} satisfies Record<AdminSentHistoryItem['source'], string>
+
 const sourceFilters: Array<{ id: AdminSentHistorySourceFilter; label: string }> = [
   { id: 'all', label: '全部' },
   { id: 'manual', label: '主动发信' },
@@ -53,14 +59,14 @@ function HistorySearch({ query, onSearch }: Pick<EmailHistoryTableProps, 'query'
   }
 
   return (
-    <form role="search" aria-label="搜索发送记录" className="flex min-w-0 w-full items-center rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring/60 sm:max-w-xs"
+    <form role="search" aria-label="搜索发送记录" className="flex min-w-0 w-full items-center rounded-lg border border-slate-200/90 bg-white transition-colors focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-400/25 dark:border-border dark:bg-background sm:max-w-xs"
       onSubmit={event => { event.preventDefault(); const value = input.trim(); setInput(value); onSearch(value) }}>
       <Input ref={inputRef} type="text" autoComplete="off" spellCheck={false} maxLength={254}
         aria-label="搜索客户邮箱或主题" placeholder="搜索客户邮箱或主题" value={input} onChange={event => setInput(event.target.value)}
         className="h-9 min-w-0 flex-1 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0" />
       {(input || query) && <Button type="button" variant="ghost" size="icon-sm" aria-label="清空邮箱搜索"
-        onClick={() => { setInput(''); onSearch(''); inputRef.current?.focus() }}><X aria-hidden="true" /></Button>}
-      <Button type="submit" variant="ghost" size="icon-sm" aria-label="搜索发送记录"><Search aria-hidden="true" /></Button>
+        onClick={() => { setInput(''); onSearch(''); inputRef.current?.focus() }} className="text-slate-400 hover:text-slate-700"><X aria-hidden="true" /></Button>}
+      <Button type="submit" variant="ghost" size="icon-sm" aria-label="搜索发送记录" className="text-sky-600 hover:bg-sky-50 hover:text-sky-700 dark:text-sky-400"><Search aria-hidden="true" /></Button>
     </form>
   )
 }
@@ -78,11 +84,11 @@ export function EmailHistoryTable({
   return (
     <>
       <section aria-label="发送记录" className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 bg-slate-50/60 px-4 py-3 dark:border-border dark:bg-slate-900/40 sm:px-5">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <h2 className="text-base font-semibold">已发邮件</h2>
-              {!loading && <span className="text-xs tabular-nums text-muted-foreground">共 {total} 封</span>}
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-50">已发邮件</h2>
+              {!loading && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium tabular-nums text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">共 {total} 封</span>}
             </div>
             {onSourceChange && (
               <div role="group" aria-label="按发送来源筛选" className="flex flex-wrap items-center gap-1">
@@ -91,11 +97,15 @@ export function EmailHistoryTable({
                     key={filter.id}
                     type="button"
                     size="sm"
-                    variant={source === filter.id ? 'secondary' : 'ghost'}
+                    variant="ghost"
                     aria-pressed={source === filter.id}
                     disabled={loading}
                     onClick={() => onSourceChange(filter.id)}
-                    className="h-7 px-2.5 text-xs"
+                    className={`h-7 px-2.5 text-xs transition-colors ${
+                      source === filter.id
+                        ? 'border border-sky-200/90 bg-sky-100/90 font-medium text-sky-800 shadow-xs hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-900/60 dark:text-sky-100'
+                        : 'border border-transparent text-slate-600 hover:bg-sky-50 hover:text-sky-700 dark:text-slate-300'
+                    }`}
                   >
                     {filter.label}
                   </Button>
@@ -134,25 +144,25 @@ export function EmailHistoryTable({
                     setSelectedItem(item.manual)
                   } else onOpenThread(item.threadKey, item.id)
                 }}
-                  className="flex w-full min-w-0 items-center gap-2.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:gap-4 sm:px-5">
+                  className="flex w-full min-w-0 items-center gap-2.5 px-4 py-3.5 text-left transition-colors hover:bg-sky-50/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-500 dark:hover:bg-sky-950/30 sm:gap-4 sm:px-5">
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                      <span className="inline-flex items-center rounded border bg-muted/40 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-muted-foreground">
+                      <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-tight ${sourceBadgeStyles[item.source]}`}>
                         {sourceLabels[item.source]}
                       </span>
-                      <time dateTime={item.sentAt} className="text-xs tabular-nums text-muted-foreground">{formatDateTime(item.sentAt)}</time>
+                      <time dateTime={item.sentAt} className="text-xs tabular-nums text-slate-400 dark:text-slate-500">{formatDateTime(item.sentAt)}</time>
                     </span>
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 truncate text-sm font-semibold">{item.subject || '（无主题）'}</span>
-                      {item.attachmentCount > 0 && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground" aria-label={`${item.attachmentCount} 个附件`}>
+                      <span className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{item.subject || '（无主题）'}</span>
+                      {item.attachmentCount > 0 && <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-sky-600 dark:text-sky-400" aria-label={`${item.attachmentCount} 个附件`}>
                         <Paperclip className="size-3" aria-hidden="true" />{item.attachmentCount}
                       </span>}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground" title={item.to.join(', ')}>收件人 · {item.to.join(', ') || '未提供'}</span>
-                    {item.cc.length > 0 && <span className="block truncate text-xs text-muted-foreground" title={item.cc.join(', ')}>抄送 · {item.cc.join(', ')}</span>}
-                    {item.previewText && <span className="block truncate text-xs text-muted-foreground">{item.previewText}</span>}
+                    <span className="block truncate text-xs text-slate-600 dark:text-slate-300" title={item.to.join(', ')}>收件人 · {item.to.join(', ') || '未提供'}</span>
+                    {item.cc.length > 0 && <span className="block truncate text-xs text-slate-500 dark:text-slate-400" title={item.cc.join(', ')}>抄送 · {item.cc.join(', ')}</span>}
+                    {item.previewText && <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.previewText}</span>}
                   </span>
-                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-sky-600 dark:text-sky-400">
                     <span className="sr-only sm:not-sr-only">{item.source === 'manual' ? '查看详情' : '查看会话'}</span>
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </span>

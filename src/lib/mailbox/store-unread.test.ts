@@ -2,6 +2,26 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { mailboxReadThroughSchema } from './types'
+import { isOutboundMailboxMessage } from './mime'
+
+test('self-delivered website RFQ notifications classify as inbound rather than outbound', () => {
+  const own = ['sales@laifappe.com', 'ops@qq.com']
+  assert.equal(isOutboundMailboxMessage({
+    from: { address: 'sales@laifappe.com' },
+    to: [{ address: 'sales@laifappe.com' }],
+    cc: [],
+  }, own), false)
+  assert.equal(isOutboundMailboxMessage({
+    from: { address: 'sales@laifappe.com' },
+    to: [{ address: 'buyer@example.com' }],
+    cc: [],
+  }, own), true)
+  assert.equal(isOutboundMailboxMessage({
+    from: { address: 'buyer@example.com' },
+    to: [{ address: 'sales@laifappe.com' }],
+    cc: [],
+  }, own), false)
+})
 
 test('reader snapshot accepts PostgreSQL xid ranges and rejects malformed or oversized input', () => {
   for (const token of ['7:7:', '7:12:7,8,11', '4294967297:4294967299:4294967298'])

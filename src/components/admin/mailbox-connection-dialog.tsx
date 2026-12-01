@@ -30,8 +30,9 @@ export function MailboxConnectionDialog({ status, since, syncing, onDateChange, 
       setOpen(nextOpen)
     }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" aria-label="邮箱连接" title="邮箱连接">
-          <Cable aria-hidden="true" /><span className="hidden @sm:inline">邮箱连接</span>
+        <Button type="button" variant="outline" aria-label="邮箱连接" title="邮箱连接"
+          className="border-sky-200/90 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/80 hover:text-sky-800 dark:border-sky-900 dark:bg-card dark:text-slate-200 dark:hover:bg-sky-950/50">
+          <Cable className="text-sky-600 dark:text-sky-400" aria-hidden="true" /><span className="hidden @sm:inline">邮箱连接</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
@@ -63,15 +64,17 @@ export function MailboxConnectionDialog({ status, since, syncing, onDateChange, 
           </> : <p className="text-sm text-muted-foreground">暂未获取连接信息，可返回邮箱刷新列表。</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {status?.configured && onSyncWithDate && (
-              <Button type="button" variant="outline" disabled={!canSyncDate} onClick={() => {
-                if (effectiveDate && effectiveDate !== since) onDateChange(effectiveDate)
-                setOpen(false)
-                if (effectiveDate) onSyncWithDate(effectiveDate)
-              }}>
+              <Button type="button" variant="outline" disabled={!canSyncDate}
+                className="border-sky-200 bg-sky-50/70 text-sky-700 hover:bg-sky-100 hover:text-sky-800 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
+                onClick={() => {
+                  if (effectiveDate && effectiveDate !== since) onDateChange(effectiveDate)
+                  setOpen(false)
+                  if (effectiveDate) onSyncWithDate(effectiveDate)
+                }}>
                 <RefreshCw aria-hidden="true" />保存并同步
               </Button>
             )}
-            <Button type="submit">完成</Button>
+            <Button type="submit" className="bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400">完成</Button>
           </div>
         </form>
       </DialogContent>

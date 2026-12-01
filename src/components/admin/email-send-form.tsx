@@ -380,10 +380,11 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
   const canCheckRecipientHistory = recipients.trim().length > 0 && !checkingRecipients
 
   return (
-    <section className="mx-auto min-w-0 max-w-4xl rounded-xl border bg-card" aria-label="写新邮件">
-      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b bg-card px-4 py-3 sm:px-6">
-        <h1 className="text-xl font-semibold tracking-tight">写邮件</h1>
-        <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onClose}>
+    <section className="mx-auto min-w-0 max-w-4xl overflow-clip rounded-xl border border-sky-200/75 bg-card shadow-sm shadow-sky-950/[0.04] dark:border-sky-900/60" aria-label="写新邮件">
+      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 bg-gradient-to-r from-sky-50/80 via-slate-50/50 to-white px-4 py-3 dark:border-border dark:from-sky-950/35 dark:via-slate-900/50 dark:to-card sm:px-6">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">写邮件</h1>
+        <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onClose}
+          className="border-sky-200/90 bg-white text-slate-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900 dark:bg-card dark:text-slate-200">
           <ArrowLeft aria-hidden="true" />收起写信
         </Button>
       </div>
@@ -688,11 +689,12 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
           </div>
 
         </fieldset>
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t bg-card px-4 py-3 sm:px-6">
-          <p className={smtpConfigured ? 'text-xs text-muted-foreground' : 'text-xs text-destructive'}>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-sky-100 bg-slate-50/80 px-4 py-3 dark:border-border dark:bg-card sm:px-6">
+          <p className={smtpConfigured ? 'text-xs text-slate-500 dark:text-slate-400' : 'text-xs text-destructive'}>
             {smtpConfigured ? '收起后，可以在当前页面继续编辑。' : '发信服务尚未配置，请检查 SMTP2GO 连接。'}
           </p>
-          <Button type="submit" disabled={pending || !smtpConfigured}>
+          <Button type="submit" disabled={pending || !smtpConfigured}
+            className="bg-sky-600 text-white shadow-xs hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400">
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
             {pending ? '正在发送…' : '发送邮件'}
           </Button>

@@ -245,17 +245,18 @@ export function MailboxReplyForm(props: MailboxReplyFormProps) {
         onCloseAutoFocus={event => event.preventDefault()}
         onEscapeKeyDown={event => { if (bodyRef.current?.closeLink()) event.preventDefault() }}>
         <form ref={formRef} id="mailbox-reply" onSubmit={submit} className="flex min-h-0 flex-col [@media(max-height:24rem)]:block [@media(max-height:24rem)]:overflow-y-auto">
-          <div className="flex shrink-0 items-start justify-between gap-2 border-b px-4 py-3 sm:px-5">
+          <div className="flex shrink-0 items-start justify-between gap-2 border-b border-sky-100 bg-gradient-to-r from-sky-50/80 via-slate-50/50 to-white px-4 py-3 dark:border-border dark:from-sky-950/35 dark:via-slate-900/50 dark:to-card sm:px-5">
             <div className="min-w-0">
-              <DialogTitle ref={headingRef} tabIndex={-1} className="flex items-center gap-2 text-base font-semibold outline-none">
-                <Reply className="size-4 text-primary" aria-hidden="true" />回复原邮件
+              <DialogTitle ref={headingRef} tabIndex={-1} className="flex items-center gap-2 text-base font-semibold text-slate-900 outline-none dark:text-slate-50">
+                <span className="flex size-6 items-center justify-center rounded-md bg-sky-100 text-sky-700 dark:bg-sky-900/70 dark:text-sky-300"><Reply className="size-3.5" aria-hidden="true" /></span>回复原邮件
               </DialogTitle>
-              <DialogDescription title={parent.subject} className="mt-1 line-clamp-2 text-xs [overflow-wrap:anywhere]">
+              <DialogDescription title={parent.subject} className="mt-1 line-clamp-2 text-xs text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
                 {parent.subject || '（无主题）'} · {formatMailboxDate(parent.sentAt)}
               </DialogDescription>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Button type="button" variant={showReference ? 'secondary' : 'outline'} size="sm" aria-pressed={showReference} onClick={() => setShowReference(value => !value)}>
+              <Button type="button" variant="outline" size="sm" aria-pressed={showReference} onClick={() => setShowReference(value => !value)}
+                className={showReference ? 'border-sky-300 bg-sky-100/90 text-sky-800 hover:bg-sky-100 dark:border-sky-700 dark:bg-sky-900/60 dark:text-sky-100' : 'border-sky-200/80 bg-white text-slate-700 hover:bg-sky-50 hover:text-sky-700 dark:border-sky-900 dark:bg-card dark:text-slate-200'}>
                 <PanelRight className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{showReference ? '收起原文' : '对照原邮件'}</span>
               </Button>
@@ -286,16 +287,16 @@ export function MailboxReplyForm(props: MailboxReplyFormProps) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label id={`${id}-text-label`} htmlFor={`${id}-text`}>本次回复正文</Label>
                     <div className="flex flex-wrap items-center gap-1">
-                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
+                      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:text-sky-300 dark:hover:bg-sky-950/50"
                         onClick={() => bodyRef.current?.insertHtml(LAIFAPPE_REPLY_SIGNATURE_HTML, 'append')}>
                         <Signature className="size-3.5" aria-hidden="true" />插入签名
                       </Button>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="size-3" aria-hidden="true" />快捷话术</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500"><FileText className="size-3 text-sky-500" aria-hidden="true" />快捷话术</span>
                     {REPLY_QUICK_SNIPPETS.map((snippet) => (
-                      <Button key={snippet.id} type="button" variant="outline" size="sm" className="h-7 px-2 text-xs"
+                      <Button key={snippet.id} type="button" variant="outline" size="sm" className="h-7 border-sky-200/80 bg-sky-50/40 px-2 text-xs text-sky-800 hover:border-sky-300 hover:bg-sky-100/70 dark:border-sky-900 dark:bg-sky-950/35 dark:text-sky-200"
                         onClick={() => bodyRef.current?.insertHtml(snippet.html, 'cursor')}>
                         {snippet.label}
                       </Button>
@@ -364,15 +365,15 @@ export function MailboxReplyForm(props: MailboxReplyFormProps) {
               </aside>
             )}
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-card px-4 py-3 sm:px-5">
-            {draft.status === 'draft' || pending ? <Button type="submit" disabled={!canSubmit}>{pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}{pending ? '正在发送…' : '发送回复'}</Button> : null}
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-sky-100 bg-slate-50/70 px-4 py-3 dark:border-border dark:bg-card sm:px-5">
+            {draft.status === 'draft' || pending ? <Button type="submit" disabled={!canSubmit} className="bg-sky-600 text-white shadow-xs hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400">{pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}{pending ? '正在发送…' : '发送回复'}</Button> : null}
             {(draft.status === 'unknown' || draft.status === 'failed' || pending) && <Button type="button" variant="outline" disabled={checking || sendingHere} onClick={() => void checkStatus()}><RefreshCw className={checking ? 'animate-spin' : ''} aria-hidden="true" />{checking ? '查询中…' : draft.status === 'failed' ? '查询失败原因' : '查询发送状态'}</Button>}
             {draft.status === 'failed' && <Button type="button" variant="outline" disabled={checking} onClick={() => update({ ...draft, status: 'draft', requestKey: crypto.randomUUID(), notice: '', errorCode: undefined, providerRequestId: undefined, diagnostics: undefined })}>保留草稿，新建发送尝试</Button>}
             {draft.status === 'sent' && <>
-              <Button type="button" onClick={onClose}>完成并关闭</Button>
+              <Button type="button" onClick={onClose} className="bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400">完成并关闭</Button>
               <Button type="button" variant="outline" onClick={() => update({ ...draft, text: '', html: undefined, status: 'draft', requestKey: crypto.randomUUID(), notice: '', errorCode: undefined, providerRequestId: undefined, diagnostics: undefined, attachments: [], attachmentNames: [], missingAttachments: false })}>撰写另一封回复</Button>
             </>}
-            <p className="text-xs leading-relaxed text-muted-foreground">Ctrl / ⌘ + Enter 发送 · 草稿保存在当前浏览器会话。</p>
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">Ctrl / ⌘ + Enter 发送 · 草稿保存在当前浏览器会话。</p>
           </div>
         </form>
       </DialogContent>
