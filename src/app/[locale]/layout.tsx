@@ -105,7 +105,7 @@ export default async function LocaleLayout({
   ])
 
   return (
-    <html lang={locale} data-page-currency={currency}>
+    <html lang={locale} data-page-currency={currency} suppressHydrationWarning>
       <body className="antialiased">
         <noscript
           dangerouslySetInnerHTML={{

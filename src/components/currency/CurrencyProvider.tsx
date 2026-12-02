@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode,
+  createContext, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react'
 import type { AppLocale } from '@/i18n/routing'
 import { isAnalyticsExcludedLocation } from '@/lib/analytics-scope'
@@ -57,15 +57,27 @@ function subscribe(notify: () => void) {
   }
 }
 
-const getServerPreference = () => null
-
 export function CurrencyProvider({ locale, settings, children }: {
   locale: AppLocale
   settings: CurrencySettings
   children: ReactNode
 }) {
-  const preference = useSyncExternalStore(subscribe, readPreference, getServerPreference)
+  // Defer reading persisted browser currency until after hydration commits so nested
+  // Suspense boundaries (such as PriceDisplay) never hydrate against a different currency.
+  const [preference, setPreference] = useState<Currency | null>(null)
   const currency = preference ?? getDefaultCurrency(locale)
+  useEffect(() => {
+    let active = true
+    const syncPreference = () => {
+      if (active) setPreference(readPreference())
+    }
+    queueMicrotask(syncPreference)
+    const unsubscribe = subscribe(syncPreference)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
   useEffect(() => {
     // Hydration first renders the SSR snapshot; publish the resolved browser preference.
     if (currency !== (readPreference() ?? getDefaultCurrency(locale))) return

@@ -510,7 +510,7 @@ function FeaturedProductsSection({ data }: { data: FeaturedProductsData | null }
                 {product.description ? <p>{product.description}</p> : null}
                 <div className={editorial.productMeta}>
                   <strong>
-                    {product.lowestTierPrice !== null && "From "}
+                    {product.lowestTierPrice !== null && `${t('priceFrom')} `}
                     <PriceDisplay amountUsd={product.lowestTierPrice ?? product.price} />
                   </strong>
                   <span>{t('askPrice')}{' '}<MoveRight aria-hidden="true" size={17} /></span>
