@@ -7,11 +7,6 @@ import { getSiteUrl } from "@/lib/site-url"
 import { buildPageTitle } from "@/lib/seo-title"
 import { NewHomePage } from "@/modules/home-new"
 
-
-
-
-// Limit only the homepage locale segment. Nested catalog and article slugs render on demand.
-export const dynamicParams = false
 export const revalidate = 300
 
 export const generateMetadata = createPageMetadata('/', async locale => {
