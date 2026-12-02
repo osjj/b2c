@@ -162,6 +162,8 @@ export default async function LocaleLayout({
             __html: `<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1" alt="" />`,
           }}
         />
+        {/* Keep Cloudflare's email rewriter from changing React's server-rendered contact links. */}
+        <span hidden dangerouslySetInnerHTML={{ __html: '<!--email_off-->' }} />
         <NextIntlClientProvider locale={locale} messages={{
           Common: messages.Common,
           Home: messages.Home,
@@ -174,6 +176,7 @@ export default async function LocaleLayout({
             <CurrencyProvider locale={locale} settings={settings}>{children}</CurrencyProvider>
           </PublishedPathsProvider>
         </NextIntlClientProvider>
+        <span hidden dangerouslySetInnerHTML={{ __html: '<!--/email_off-->' }} />
       </body>
     </html>
   );
