@@ -34,4 +34,11 @@ const readPaths = unstable_cache(async () => {
   ]
 }, ['published-fr-paths-v2'], { tags: ['published-fr-paths'], revalidate: 300 })
 
-export const getPublishedFrPaths = cache(async () => new Set(await readPaths()))
+export const getPublishedFrPaths = cache(async () => {
+  try {
+    return new Set(await readPaths())
+  } catch {
+    console.error('[i18n] Unable to read published French paths, falling back to empty set.')
+    return new Set<string>()
+  }
+})

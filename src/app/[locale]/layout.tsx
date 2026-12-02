@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: LocalePageProps): Promise<Met
     openGraph: {
       type: "website",
       locale: locale === "fr" ? "fr_FR" : "en_US",
-      url: baseUrl,
+      url: locale === "fr" ? `${baseUrl}/fr` : baseUrl,
       siteName: "Laifappe",
       title: t('layoutMetaSocialTitle'),
       description:

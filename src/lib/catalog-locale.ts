@@ -98,8 +98,20 @@ export function categoryCoverage(nodes: HierarchyNode[], directCounts: Map<strin
       ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined
     }
   }
+  const hasTranslatedAncestors = (node: HierarchyNode) => {
+    let parentId = node.parentId
+    const seen = new Set<string>([node.id])
+    while (parentId !== null) {
+      if (seen.has(parentId)) return false
+      seen.add(parentId)
+      const parent = byId.get(parentId)
+      if (!parent || !parent.translated) return false
+      parentId = parent.parentId
+    }
+    return true
+  }
   const visibleIds = new Set(nodes.filter(node => node.translated && rollupCounts.has(node.id) &&
-    (node.parentId === null || byId.has(node.parentId))).map(node => node.id))
+    hasTranslatedAncestors(node)).map(node => node.id))
   return { visibleIds, rollupCounts, children }
 }
 

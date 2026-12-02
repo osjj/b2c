@@ -192,7 +192,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl()
   const staticPages = [
     ...buildStaticPages(baseUrl),
-    ...['/contact', '/faq', '/quote', '/privacy', '/terms', '/cookies'].map(path => ({ url: baseUrl + path })),
+    ...['/contact', '/faq', '/quote'].map(path => ({ url: baseUrl + path })),
   ]
 
   const [products, categories, solutions, blogPosts, cases, frenchCategories] = await Promise.all([

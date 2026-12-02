@@ -1,8 +1,15 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  turbopack: {
+    root: projectRoot,
+  },
   // Keep internal locale rewrites on the listening origin, including IPv4 loopback.
   // Otherwise Next can turn 127.0.0.1 into localhost and re-enter the /en redirect.
   skipProxyUrlNormalize: true,

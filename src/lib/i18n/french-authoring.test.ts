@@ -37,6 +37,29 @@ test('translation preserves source structure, identifiers, markup and quantities
   assert.equal(sameFrenchStructure(input.content, result.content, 'content'), true)
   await assert.rejects(translateFrenchFields([{description: 'Buy <b>10</b> pairs'}], async () => ['10 paires']), /protected/)
   await assert.rejects(translateFrenchFields([{name: 'Buy boots'}], async () => ['Acheter 500 bottes']), /measurements/)
+
+  // Natural French grammar may reorder standards/numbers and use decimal commas while keeping exact values.
+  const [reordered] = await translateFrenchFields(
+    [{ description: 'EN 388 Level 4 cut resistance, 1.5 mm palm thickness' }],
+    async () => ['Résistance à la coupure de niveau ⟦1⟧ selon ⟦0⟧, épaisseur de paume ⟦2⟧ mm'],
+  )
+  assert.equal(reordered.description, 'Résistance à la coupure de niveau 4 selon EN 388, épaisseur de paume 1.5 mm')
+  assert.equal(
+    sameFrenchStructure(
+      { description: 'EN 388 Level 4 cut resistance, 1.5 mm' },
+      { description: 'Résistance niveau 4 selon EN 388, 1,5 mm' },
+      'description',
+    ),
+    true,
+  )
+  assert.equal(
+    sameFrenchStructure(
+      { description: '1.5 mm thickness' },
+      { description: 'Épaisseur de 2,5 mm' },
+      'description',
+    ),
+    false,
+  )
 })
 
 const databaseUrl = process.env.I18N_TEST_DATABASE_URL || process.env.MAILBOX_TEST_DATABASE_URL
