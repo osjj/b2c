@@ -18,6 +18,7 @@ export async function resolveCommerceItems(
     select: {
       id: true, slug: true, name: true, sku: true, price: true,
       translations: { where: published, select: { name: true } },
+      _count: { select: { variants: true } },
       images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
       priceTiers: { select: { id: true, minQuantity: true, maxQuantity: true, price: true, sortOrder: true } },
       variants: { where: locale === 'fr' ? { translations: { some: published } } : {},
@@ -32,7 +33,7 @@ export async function resolveCommerceItems(
       throw new UnavailableItemError()
     }
     const variant = item.variantId ? product.variants.find(row => row.id === item.variantId) : undefined
-    if (item.variantId && !variant) {
+    if (!variant && (item.variantId || (locale === 'fr' && product._count.variants > 0))) {
       if (omitUnavailable) return []
       throw new UnavailableItemError()
     }

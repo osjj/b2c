@@ -25,6 +25,12 @@ test('configurable precision handles scientific notation and whole-unit rounding
   assert.equal(formatMoney('-9.5', { ...usd, roundingDecimals: 0 }), '-$10')
 })
 
+test('the displayed line total multiplies the rounded unit price by the quantity', () => {
+  assert.match(formatMoney('12.34', eur), /11,35/)
+  assert.match(formatMoney('12.34', { ...eur, quantity: 3 }), /34,05/)
+  assert.throws(() => formatMoney('12.34', { ...eur, quantity: 1.5 }), RangeError)
+})
+
 test('invalid monetary inputs and rates are rejected', () => {
   for (const invalid of ['', '1e', 'NaN', '.', Number.POSITIVE_INFINITY]) {
     assert.throws(() => formatMoney(invalid, usd), RangeError)

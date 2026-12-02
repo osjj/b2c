@@ -1,3 +1,4 @@
+import { formatStoredMoney } from '@/lib/currency/commerce'
 import Link from 'next/link'
 import {
   DollarSign,
@@ -195,7 +196,7 @@ export default async function AdminDashboard() {
                 <div className="flex items-center gap-4">
                   <div className="text-right">
                     <p className="font-medium">
-                      {formatPrice(Number(order.total))}
+                      {formatStoredMoney(order.total.toString(), 'en', order.currency)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(order.createdAt)}

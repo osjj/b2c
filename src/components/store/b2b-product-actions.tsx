@@ -10,6 +10,7 @@ import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { PriceTiersTable } from './price-tiers-table'
 import { QuantitySelector } from './quantity-selector'
 import { AddToQuoteButton } from './add-to-quote-button'
+import { AddToCartButton } from './add-to-cart-button'
 import styles from './product-detail.module.css'
 
 type ProductVariantOptionValue = string | number | boolean | null
@@ -37,6 +38,7 @@ interface B2BProductActionsProps {
   className?: string
   preview?: boolean
   catalog?: boolean
+  cart?: boolean
   summary?: ReactNode
 }
 
@@ -82,6 +84,7 @@ export function B2BProductActions({
   className,
   preview = false,
   catalog = false,
+  cart = false,
   summary,
 }: B2BProductActionsProps) {
   const t = useTranslations('Catalog')
@@ -173,7 +176,6 @@ export function B2BProductActions({
   const selectedQuantity = Math.max(quantity, minimumQuantity)
 
   const currentPrice = calculateTierPrice(activePriceTiers, selectedQuantity, activeDefaultPrice)
-  const subtotal = currentPrice * selectedQuantity
   const nextTierHint = getNextTierHint(activePriceTiers, selectedQuantity, activeDefaultPrice)
 
   const isOptionAvailable = (key: string, value: string) => (
@@ -270,7 +272,7 @@ export function B2BProductActions({
     }
   }, [hasPanelHeader])
 
-  const displayPrice = (usd: number) => preview ? formatPrice(usd) : <PriceDisplay amountUsd={usd} />
+  const displayPrice = (usd: number, quantity = 1) => preview ? formatPrice(usd * quantity) : <PriceDisplay amountUsd={usd} quantity={quantity} />
   const pricingTable = priceTiers.length > 0 && (
     <PriceTiersTable
       displayPrice={displayPrice}
@@ -367,7 +369,7 @@ export function B2BProductActions({
           </div>
           <div className="text-right space-y-1">
             <p className="text-sm text-muted-foreground">{t('subtotal')}</p>
-            <p className="text-xl font-bold">{displayPrice(subtotal)}</p>
+            <p className="text-xl font-bold">{displayPrice(currentPrice, selectedQuantity)}</p>
           </div>
         </div>
 
@@ -393,6 +395,11 @@ export function B2BProductActions({
         {preview ? (
           <Button type="button" disabled size="lg" className="w-full">
             <FileText className="h-4 w-4 mr-2" />{t('addToQuote')}</Button>
+        ) : cart && selectedVariant ? (
+          <AddToCartButton productId={productId} variantId={selectedVariant.id} productName={productName + ' - ' + selectedVariant.name}
+            productPrice={currentPrice} productImage={productImage} quantity={selectedQuantity} size="lg" className={styles.orderButton}>
+            {t('addToCart')} <ArrowRight aria-hidden="true" />
+          </AddToCartButton>
         ) : (
           <AddToQuoteButton
             productId={productId}

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { storedRevenueUsd } from '@/lib/currency/revenue'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth-utils'
 import type { OrderStatus, PaymentStatus, Prisma } from '@prisma/client'
@@ -209,14 +210,16 @@ export async function getOrderStats() {
     prisma.order.count({
       where: { status: { in: ['CONFIRMED', 'PROCESSING'] } },
     }),
-    prisma.order.aggregate({
+    prisma.order.groupBy({
+      by: ['currency', 'exchangeRate'],
       where: {
         createdAt: { gte: thisMonth },
         paymentStatus: 'PAID',
       },
       _sum: { total: true },
     }),
-    prisma.order.aggregate({
+    prisma.order.groupBy({
+      by: ['currency', 'exchangeRate'],
       where: {
         createdAt: { gte: lastMonth, lte: lastMonthEnd },
         paymentStatus: 'PAID',
@@ -232,8 +235,8 @@ export async function getOrderStats() {
     lastMonthOrders,
     pendingOrders,
     processingOrders,
-    thisMonthRevenue: Number(thisMonthRevenue._sum.total || 0),
-    lastMonthRevenue: Number(lastMonthRevenue._sum.total || 0),
+    thisMonthRevenue: thisMonthRevenue.reduce((sum, row) => sum + storedRevenueUsd(row._sum.total, row.currency, row.exchangeRate), 0),
+    lastMonthRevenue: lastMonthRevenue.reduce((sum, row) => sum + storedRevenueUsd(row._sum.total, row.currency, row.exchangeRate), 0),
   }
 }
 
@@ -300,6 +303,8 @@ export async function exportOrders(filters: {
     status: order.status,
     paymentStatus: order.paymentStatus,
     items: order.items.length,
+    currency: order.currency,
+    exchangeRate: order.exchangeRate?.toString() ?? null,
     subtotal: Number(order.subtotal),
     shipping: Number(order.shippingFee),
     discount: Number(order.discount),

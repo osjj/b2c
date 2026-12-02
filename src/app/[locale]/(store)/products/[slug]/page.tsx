@@ -226,6 +226,13 @@ export default async function ProductDetailPage({
     displayOptions: variant.displayOptions,
     optionLabels: variant.optionLabels,
   })) || []
+  if (product.requiresVariantSelection && normalizedVariants.some(variant => !Object.values(variant.options).some(value => value != null && value !== ''))) {
+    // Older variants may have only a SKU. Each purchasable row still needs its own stock and price.
+    for (const variant of normalizedVariants) {
+      variant.options = { SKU: variant.sku }
+      variant.displayOptions = { SKU: variant.name + ' · ' + variant.sku }
+    }
+  }
   const tierPriceRange = getTierPriceRange(normalizedPriceTiers)
 
   const baseUrl = getStorefrontBaseUrl(locale)
@@ -342,7 +349,9 @@ export default async function ProductDetailPage({
               />
             </div>
             <div className={styles.purchase}>
-              {isB2B ? (
+              {product.requiresVariantSelection && !normalizedVariants.length ? (
+                <div className={styles.orderPanel}>{purchaseSummary}<p>{t('variantsUnavailable')}</p></div>
+              ) : isB2B || product.requiresVariantSelection ? (
                 <B2BProductActions
                   productId={product.id}
                   productName={product.name}
@@ -351,6 +360,7 @@ export default async function ProductDetailPage({
                   defaultPrice={Number(product.price)}
                   priceTiers={normalizedPriceTiers}
                   variants={normalizedVariants}
+                  cart={!isB2B}
                   summary={purchaseSummary}
                   catalog
                 />

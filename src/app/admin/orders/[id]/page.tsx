@@ -1,3 +1,5 @@
+import { formatStoredMoney } from '@/lib/currency/commerce'
+import { CommerceSource } from '@/components/admin/commerce-source'
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
@@ -6,7 +8,7 @@ import { getAdminOrder } from '@/actions/admin/orders'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { formatPrice, formatDate } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import { OrderStatusSelect } from '@/components/admin/order-status-select'
 import { PaymentStatusSelect } from '@/components/admin/payment-status-select'
 import { OrderTimeline } from '@/components/admin/order-timeline'
@@ -32,6 +34,8 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
     street: string
     zipCode?: string
   } | null
+
+  const displayAmount = (amount: number) => formatStoredMoney(amount, 'en', order.currency)
 
   return (
     <div className="space-y-6">
@@ -93,11 +97,11 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
                         </p>
                       )}
                       <p className="text-sm">
-                        {item.quantity} x {formatPrice(Number(item.price))}
+                        {item.quantity} x {displayAmount(Number(item.price))}
                       </p>
                     </div>
                     <div className="font-medium">
-                      {formatPrice(Number(item.total))}
+                      {displayAmount(Number(item.total))}
                     </div>
                   </div>
                 ))}
@@ -108,7 +112,7 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span>{formatPrice(Number(order.subtotal))}</span>
+                  <span>{displayAmount(Number(order.subtotal))}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Shipping</span>
@@ -116,7 +120,7 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
                     {Number(order.shippingFee) === 0 ? (
                       <span className="text-green-600">Free</span>
                     ) : (
-                      formatPrice(Number(order.shippingFee))
+                      displayAmount(Number(order.shippingFee))
                     )}
                   </span>
                 </div>
@@ -124,14 +128,14 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Discount</span>
                     <span className="text-green-600">
-                      -{formatPrice(Number(order.discount))}
+                      -{displayAmount(Number(order.discount))}
                     </span>
                   </div>
                 )}
                 <Separator />
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span>{formatPrice(Number(order.total))}</span>
+                  <span>{displayAmount(Number(order.total))}</span>
                 </div>
               </div>
             </CardContent>
@@ -168,6 +172,7 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
               <CardTitle>Order Status</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+            <CommerceSource locale={order.locale} currency={order.currency} exchangeRate={order.exchangeRate} />
               <div className="space-y-2">
                 <label className="text-sm font-medium">Order Status</label>
                 <OrderStatusSelect

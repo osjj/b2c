@@ -61,7 +61,7 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
     const product = products.find((item) => item?.slug === entry.slug)
     if (!product?.isActive) continue
     const variant = product.variants.find((item) => item.sku === entry.variantSku)
-    if ((entry.variantSku || product.variants.length > 0) && !variant) continue
+    if ((entry.variantSku || product.requiresVariantSelection || product.variants.length > 0) && !variant) continue
 
     const visible = getStorefrontVisibleProductSpecifications(product.specifications)
     const specs = entry.fields.flatMap((field) => visible.filter((spec) =>

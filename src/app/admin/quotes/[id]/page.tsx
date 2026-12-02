@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation'
+import { formatStoredMoney } from '@/lib/currency/commerce'
+import { CommerceSource } from '@/components/admin/commerce-source'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Download, ExternalLink, Mail, Phone, Building, FileText } from 'lucide-react'
@@ -7,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { formatDate, formatPrice } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import { QuoteStatusSelect } from '@/components/admin/quote-status-select'
 import { QuoteStatus } from '@prisma/client'
 
@@ -31,6 +33,8 @@ export default async function AdminQuoteDetailPage({ params }: QuoteDetailPagePr
   if (!quote) {
     notFound()
   }
+
+  const displayAmount = (amount: number) => formatStoredMoney(amount, 'en', quote.currency)
 
   return (
     <div className="space-y-6">
@@ -130,6 +134,7 @@ export default async function AdminQuoteDetailPage({ params }: QuoteDetailPagePr
             <CardTitle className="text-lg">Quote Summary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            <CommerceSource locale={quote.locale} currency={quote.currency} exchangeRate={quote.exchangeRate} />
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Items</span>
               <span className="font-medium">{quote.items.length}</span>
@@ -144,7 +149,7 @@ export default async function AdminQuoteDetailPage({ params }: QuoteDetailPagePr
             <div className="flex justify-between">
               <span className="text-muted-foreground">Estimated Value</span>
               <span className="font-bold text-lg">
-                {formatPrice(
+                {displayAmount(
                   quote.items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
                 )}
               </span>
@@ -191,12 +196,12 @@ export default async function AdminQuoteDetailPage({ params }: QuoteDetailPagePr
                   )}
                 </div>
                 <div className="text-right">
-                  <p className="font-medium">{formatPrice(Number(item.price))}</p>
+                  <p className="font-medium">{displayAmount(Number(item.price))}</p>
                   <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
                 </div>
                 <div className="text-right min-w-[100px]">
                   <p className="font-bold">
-                    {formatPrice(Number(item.price) * item.quantity)}
+                    {displayAmount(Number(item.price) * item.quantity)}
                   </p>
                 </div>
               </div>

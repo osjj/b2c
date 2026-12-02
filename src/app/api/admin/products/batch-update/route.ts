@@ -1,4 +1,5 @@
 import { watchFrenchPublication } from '@/lib/french-publication'
+import { syncProductImages } from '@/lib/product-images-write'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { invalidateHomeCache } from '@/lib/home-cache'
@@ -107,24 +108,6 @@ export async function POST(request: NextRequest) {
             })
           : existing.slug
 
-        // Handle images update
-        if (images !== undefined) {
-          // Delete existing images
-          await prisma.productImage.deleteMany({
-            where: { productId: existing.id },
-          })
-
-          // Create new images
-          if (images.length > 0) {
-            dataToUpdate.images = {
-              create: images.map((url, index) => ({
-                url,
-                sortOrder: index,
-              })),
-            }
-          }
-        }
-
         const refreshFrench = await watchFrenchPublication('product', [existing.id])
         const product = await prisma.$transaction(async (tx) => {
           if (nextSlug !== existing.slug) {
@@ -134,13 +117,15 @@ export async function POST(request: NextRequest) {
             })
           }
 
-          return tx.product.update({
+          const updated = await tx.product.update({
             where: { id: existing.id },
             data: {
               ...dataToUpdate,
               slug: nextSlug,
             },
           })
+          if (images) await syncProductImages(tx, existing.id, images.map(url => ({ url })))
+          return updated
         })
 
         results.push({ success: true, slug: product.slug, id: product.id })

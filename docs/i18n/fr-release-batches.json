@@ -1,0 +1,74 @@
+{
+  "batch1": {
+    "activeRootCategories": true,
+    "product": [
+      "en388-latex-coated-polyester-work-gloves-oil-chemical",
+      "kn95-ffp2-cup-shaped-valved-dust-respirator",
+      "heavy-duty-cowhide-split-leather-welding-gloves-with-long",
+      "ce-en397-abs-safety-helmet-with-switchable-vents-slotted",
+      "welding-safety-work-gloves",
+      "breathable-low-cut-safety-shoes-with-steel-toe",
+      "lightweight-unisex-steel-toe-safety-shoes-with-kevlar",
+      "10kv-insulated-electrician-safety-shoes-blue-outsole",
+      "mens-mid-calf-waterproof-anti-slip-cushioned-work-boots",
+      "s3-sr-slip-resistant-steel-toe-antistatic-safety-shoes",
+      "a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile",
+      "heavy-duty-cowhide-leather-back-cotton-blend-work-gloves",
+      "hppe-cut-resistant-nitrile-palm-coated-anti-slip-work",
+      "mens-breathable-suede-leather-work-shoes-anti-crash",
+      "s3-anti-static-waterproof-steel-toe-puncture-resistant",
+      "chuang-xin-n518-blue-nitrile-coated-safety-work-gloves",
+      "blue-nitrile-coated-safety-work-gloves-n518",
+      "industrial-white-fiberglass-reinforced-plastic-frp-safety",
+      "250gsm-cotton-hi-vis-reflective-jacket-and-pants-workwear",
+      "flame-retardant-reflective-worker-coveralls-for-mining",
+      "5-point-full-body-fall-arrest-safety-harness-3m-shock-absorbing-twin-large-hooks",
+      "clear-anti-fog-polycarbonate-safety-glasses",
+      "polyester-eye-and-eye-flat-webbing-lifting-slings",
+      "mining-safety-helmet-headlamp-mount",
+      "pvc-steel-toe-safety-rain-boots-for-mining-and-industrial",
+      "reusable-half-face-respirator-dual-filters-dust",
+      "en166f-anti-fog-anti-scratch-dustproof-safety-glasses"
+    ],
+    "collection": [
+      "best-sellers"
+    ],
+    "solution": [
+      "construction-site-ppe-solution",
+      "fall-protection-construction",
+      "ppe-safety-equipment-for-mining-quarrying",
+      "ppe-for-demolition-and-concrete-cutting-work"
+    ],
+    "blog": [
+      "ppe-sample-approval-pre-shipment-checklist",
+      "bulk-ppe-receiving-inspection-checklist",
+      "construction-gloves-selection-guide",
+      "construction-safety-footwear-guide",
+      "mining-ppe-checklist-by-task",
+      "mining-quarry-safety-boots-guide",
+      "mining-safety-helmet-buyer-guide"
+    ]
+  },
+  "batch2": {
+    "remaining": [
+      "product",
+      "category",
+      "collection",
+      "solution",
+      "case"
+    ]
+  },
+  "batch3": {
+    "remaining": [
+      "blog"
+    ]
+  },
+  "skipFr": {
+    "blog": [
+      "osha-ppe-requirements-construction"
+    ],
+    "blogSlugPrefixes": [
+      "osha-"
+    ]
+  }
+}

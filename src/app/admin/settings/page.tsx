@@ -8,7 +8,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { ImageCompressionTool } from "@/components/admin/image-compression-tool"
 import { ScraperSettingsCard } from "@/components/admin/scraper-settings-card"
 
-export default function SettingsPage() {
+import { CurrencySettingsCard } from "@/components/admin/currency-settings-card"
+import { getCurrencySettings } from "@/lib/currency/settings"
+
+export default async function SettingsPage() {
+  const currencySettings = await getCurrencySettings()
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -71,18 +75,16 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Currency & Language */}
+          <CurrencySettingsCard settings={currencySettings} />
+
+          {/* Regional time zone */}
           <Card>
             <CardHeader>
               <CardTitle className="font-serif">Regional Settings</CardTitle>
-              <CardDescription>Configure currency and language preferences</CardDescription>
+              <CardDescription>Configure your store time zone</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="currency">Currency</Label>
-                  <Input id="currency" defaultValue="USD ($)" />
-                </div>
                 <div className="space-y-2">
                   <Label htmlFor="timezone">Timezone</Label>
                   <Input id="timezone" defaultValue="America/New_York" />

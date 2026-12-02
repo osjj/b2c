@@ -35,6 +35,7 @@ export async function GET(
     orders: Array<{
       id: string
       orderNumber: string
+      currency: string
       total: unknown
       status: string
       createdAt: Date
@@ -63,6 +64,7 @@ export async function GET(
           select: {
             id: true,
             orderNumber: true,
+            currency: true,
             total: true,
             status: true,
             createdAt: true,

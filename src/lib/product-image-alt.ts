@@ -6,6 +6,7 @@ export function buildProductImageAlt(input: {
   productName: string
   imageAlt?: string | null
   imageIndex: number
+  formatFallback?: (name: string, position: number) => string
 }): string {
   const curatedAlt = normalizeAltText(input.imageAlt)
   if (curatedAlt) return curatedAlt
@@ -16,5 +17,5 @@ export function buildProductImageAlt(input: {
     : 0
   const galleryPosition = normalizedIndex + 1
 
-  return `${productName} - gallery image ${galleryPosition}`
+  return input.formatFallback?.(productName, galleryPosition) ?? `${productName} - gallery image ${galleryPosition}`
 }

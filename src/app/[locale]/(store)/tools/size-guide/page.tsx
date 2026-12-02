@@ -72,6 +72,7 @@ async function getFeaturedSizeGuideSkus(locale: AppLocale): Promise<SizeGuideFea
         slug: true,
         name: true,
         translations: { where: publishedFrench, select: { name: true } },
+        _count: { select: { variants: true } },
         price: true,
         sku: true,
         images: {
@@ -91,6 +92,7 @@ async function getFeaturedSizeGuideSkus(locale: AppLocale): Promise<SizeGuideFea
       return {
         ...fallback,
         id: live.id,
+        requiresVariantSelection: locale === 'fr' && live._count.variants > 0,
         name,
         price: Number(live.price),
         sku: live.sku ?? fallback.sku,

@@ -1,3 +1,4 @@
+import { FrenchTranslationTabs } from '@/components/admin/french-translation-tabs'
 import { notFound } from 'next/navigation'
 import { getProduct } from '@/actions/products'
 import { getCategories } from '@/actions/categories'
@@ -28,13 +29,15 @@ export default async function EditProductPage({
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Edit Product</h1>
-      <ProductForm
-        product={product}
-        categories={categories}
-        collections={collections}
-        productCollectionIds={productCollectionIds}
-        attributes={attributes}
-      />
+      <FrenchTranslationTabs kind="product" id={id}>
+        <ProductForm
+          product={product}
+          categories={categories}
+          collections={collections}
+          productCollectionIds={productCollectionIds}
+          attributes={attributes}
+        />
+      </FrenchTranslationTabs>
     </div>
   )
 }

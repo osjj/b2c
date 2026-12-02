@@ -8,6 +8,7 @@ type MoneyFormatOptions = {
   currency: Currency
   rate: DecimalAmount
   roundingDecimals?: number
+  quantity?: number
 }
 
 function decimalParts(value: DecimalAmount) {
@@ -43,9 +44,10 @@ export function convertMoneyUnits(amountUsd: DecimalAmount, rate: DecimalAmount,
 }
 
 export function formatMoney(amountUsd: DecimalAmount, {
-  locale, currency, rate, roundingDecimals = defaultCurrencySettings.roundingDecimals,
+  locale, currency, rate, roundingDecimals = defaultCurrencySettings.roundingDecimals, quantity = 1,
 }: MoneyFormatOptions): string {
-  const signedUnits = convertMoneyUnits(amountUsd, rate, roundingDecimals)
+  if (!Number.isSafeInteger(quantity) || quantity < 0) throw new RangeError('Invalid quantity')
+  const signedUnits = convertMoneyUnits(amountUsd, rate, roundingDecimals) * BigInt(quantity)
   const negative = signedUnits < BigInt(0)
   const units = negative ? -signedUnits : signedUnits
   const displayFactor = BigInt(10) ** BigInt(roundingDecimals)

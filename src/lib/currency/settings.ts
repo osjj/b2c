@@ -8,7 +8,7 @@ export const currencySettingsKey = 'currency_settings'
 export const currencySettingsTag = 'currency-settings'
 export const currencySettingsSchema = z.strictObject({
   baseCurrency: z.literal('USD'),
-  rates: z.strictObject({ USD: z.literal(1), EUR: z.number().positive() }),
+  rates: z.strictObject({ USD: z.literal(1), EUR: z.number().min(0.00000001).lt(1e10).refine(rate => Number(rate.toFixed(8)) === rate, "Rate must fit eight decimal places") }),
   roundingDecimals: z.number().int().min(0).max(20),
 })
 

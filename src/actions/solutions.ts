@@ -58,7 +58,7 @@ const solutionSchema = z.object({
   seoKeywords: z.string().optional().nullable(),
   recommendationMode: z.enum(RECOMMENDATION_MODES).default('rule'),
   manualProductIds: z.array(z.string()).default([]),
-  sections: z.array(sectionSchema).default([]),
+  sections: z.array(sectionSchema).refine(rows => new Set(rows.map(row => row.key.trim())).size === rows.length, 'Duplicate section key').default([]),
 })
 
 export type SolutionState = {
@@ -89,14 +89,13 @@ const parseUsageScenes = (formData: FormData) => {
   return values
 }
 
-const parseSectionsField = (formData: FormData): SolutionSectionInput[] => {
+const parseSectionsField = (formData: FormData): unknown => {
   const value = formData.get('sections')
   if (!value || typeof value !== 'string' || value === 'null') return []
   try {
-    const parsed = JSON.parse(value)
-    return Array.isArray(parsed) ? parsed : []
+    return JSON.parse(value)
   } catch {
-    return []
+    return null
   }
 }
 
@@ -403,21 +402,16 @@ export async function updateSolution(
       },
     })
 
-    await tx.solutionSection.deleteMany({ where: { solutionId: id } })
-
-    if (normalizedSections.length) {
-      await tx.solutionSection.createMany({
-        data: normalizedSections.map((section) => ({
-          id: createId(),
-          solutionId: id,
-          sort: section.sort,
-          type: section.type,
-          key: section.key,
-          title: section.title,
-          enabled: section.enabled,
-          data: section.data,
-        })),
-      })
+    if (formData.has('sections')) {
+      await tx.solutionSection.deleteMany({ where: { solutionId: id, key: { notIn: normalizedSections.map(section => section.key) } } })
+      for (const section of normalizedSections) {
+        const where = { solutionId_key: { solutionId: id, key: section.key } }
+        const previous = await tx.solutionSection.findUnique({ where, select: { id: true, type: true } })
+        if (previous && previous.type !== section.type) {
+          await tx.solutionSectionTranslation.updateMany({ where: { solutionSectionId: previous.id }, data: { status: 'DRAFT' } })
+        }
+        await tx.solutionSection.upsert({ where, create: { id: createId(), solutionId: id, ...section }, update: section })
+      }
     }
 
     await tx.solutionProductLink.deleteMany({

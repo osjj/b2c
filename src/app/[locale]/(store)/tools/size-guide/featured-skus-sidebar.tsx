@@ -7,6 +7,7 @@ import { AddToQuoteButton } from '@/components/store/add-to-quote-button'
 
 export interface SizeGuideFeaturedSku {
   id: string
+  requiresVariantSelection?: boolean
   slug: string
   name: string
   price: number
@@ -73,7 +74,7 @@ export function FeaturedSkusSidebar({ skus }: { skus: SizeGuideFeaturedSku[] }) 
               </div>
 
               <div className="mt-3 flex items-center gap-2">
-                <AddToQuoteButton
+                {!item.requiresVariantSelection && <AddToQuoteButton
                   productId={item.id}
                   productName={item.name}
                   productPrice={item.price}
@@ -82,7 +83,7 @@ export function FeaturedSkusSidebar({ skus }: { skus: SizeGuideFeaturedSku[] }) 
                   quantity={50}
                   size="sm"
                   className="flex-1 rounded-none text-xs font-bold"
-                >{labels.addToQuote}</AddToQuoteButton>
+                >{labels.addToQuote}</AddToQuoteButton>}
                 <Link
                   href={`/products/${item.slug}`}
                   className="inline-flex h-8 items-center justify-center border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors"

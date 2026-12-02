@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import type { TranslationStatus } from '@prisma/client'
+import { FrenchRowStatus } from '@/components/admin/french-list-controls'
 import { formatPrice } from '@/lib/utils'
 import { ProductActions } from '@/components/admin/product-actions'
 import { updateProductsOrder, updateProductSortOrder } from '@/actions/products'
@@ -30,6 +32,7 @@ interface Product {
   stock: number
   sortOrder: number
   isActive: boolean
+  frStatus: TranslationStatus | null
   images: { url: string }[]
 }
 
@@ -135,6 +138,7 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
             <TableHead>SKU</TableHead>
             <TableHead>Price</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>法语状态</TableHead>
             <TableHead className="w-28">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -210,6 +214,7 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
                   {product.isActive ? 'Active' : 'Draft'}
                 </Badge>
               </TableCell>
+              <TableCell><FrenchRowStatus id={product.id} title={product.name} status={product.frStatus} /></TableCell>
               <TableCell>
                 <div className="flex items-center gap-1">
                   {product.isActive ? (
@@ -252,7 +257,7 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
           ))}
           {products.length === 0 && (
             <TableRow>
-              <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                 No products found
               </TableCell>
             </TableRow>

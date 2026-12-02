@@ -164,8 +164,10 @@ export function ProductImageGallery({
 
   const safeCurrentIndex = images.length > 0 ? Math.min(currentIndex, images.length - 1) : 0
   const currentImage = images[safeCurrentIndex]
+  const formatFallback = (name: string, position: number) => t('galleryImageAlt', { name, position })
   const currentImageAlt = currentImage
     ? buildProductImageAlt({
+        formatFallback,
         productName,
         imageAlt: currentImage.alt,
         imageIndex: safeCurrentIndex,
@@ -280,7 +282,7 @@ export function ProductImageGallery({
 
         {/* Image Counter */}
         {images.length > 1 && (
-          <div className={cn('pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 z-10', !catalog && 'rounded-full')}>
+          <div className={cn('pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 z-10', catalog ? styles.galleryCounter : 'rounded-full')}>
             {safeCurrentIndex + 1} / {images.length}
           </div>
         )}
@@ -332,6 +334,7 @@ export function ProductImageGallery({
                   <Image
                     src={image.url}
                     alt={buildProductImageAlt({
+                      formatFallback,
                       productName,
                       imageAlt: image.alt,
                       imageIndex,

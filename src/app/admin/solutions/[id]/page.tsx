@@ -1,3 +1,4 @@
+import { FrenchTranslationTabs } from '@/components/admin/french-translation-tabs'
 import { notFound } from 'next/navigation'
 import { getSolution } from '@/actions/solutions'
 import { SolutionForm } from '@/components/admin/solution-form'
@@ -24,7 +25,9 @@ export default async function EditSolutionPage({
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Edit Solution</h1>
-      <SolutionForm solution={solution} productOptions={productOptions} />
+      <FrenchTranslationTabs kind="solution" id={id}>
+        <SolutionForm solution={solution} productOptions={productOptions} />
+      </FrenchTranslationTabs>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import 'server-only'
 
 
 import { requireAdmin } from '@/lib/auth-utils'
+import { frenchListWhere, frenchStatusSelection, type FrenchListFilter } from '@/lib/admin/french-list-filter'
 import { prisma } from '@/lib/prisma'
 import type { AppLocale } from '@/i18n/routing'
 import { publishedFrench } from '@/lib/localized-content'
@@ -31,10 +32,13 @@ export async function getPublishedCase(slug: string, locale: AppLocale = 'en') {
   return localizeCase(record, locale)
 }
 
-export async function listAdminCases(): Promise<AdminCaseView[]> {
+export async function listAdminCases(frStatus: FrenchListFilter = 'all') {
   await requireAdmin()
-  const records = await prisma.caseStudy.findMany({ orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }] })
-  return records.map(toAdminCaseView)
+  const records = await prisma.caseStudy.findMany({
+    where: frenchListWhere(frStatus), include: { translations: frenchStatusSelection },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+  })
+  return records.map(record => ({ ...toAdminCaseView(record), frStatus: record.translations[0]?.status ?? null }))
 }
 
 export async function getAdminCase(id: string): Promise<AdminCaseView | null> {

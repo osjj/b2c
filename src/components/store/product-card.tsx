@@ -20,6 +20,7 @@ type ProductWithRelations = {
   stock: number
   isActive: boolean
   isFeatured: boolean
+  requiresVariantSelection?: boolean
   images: ProductImage[]
   category: Category | null
   priceTiers?: Array<{
@@ -48,7 +49,7 @@ export function ProductCard({
 }: ProductCardProps) {
   const t = useTranslations('Catalog')
   const CardImage = deferImage ? ViewportImage : Image
-  const imageUrl = product.images[0]?.url || '/placeholder.jpg'
+  const imageUrl = product.images[0]?.url
   const hasDiscount = product.comparePrice && Number(product.comparePrice) > Number(product.price)
   const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
   const displayPrice = isB2B && product.priceTiers && product.priceTiers.length > 0
@@ -78,7 +79,9 @@ export function ProductCard({
       <ArrowRight size={15} aria-hidden="true" />
     </>
   ) : undefined
-  const action = isB2B ? (
+  const action = product.requiresVariantSelection ? (
+    <Link href={href} className={actionClass}>{t('productDetails')} <ArrowRight size={15} aria-hidden="true" /></Link>
+  ) : isB2B ? (
     <AddToQuoteButton
       productId={product.id}
       productName={product.name}
@@ -119,14 +122,16 @@ export function ProductCard({
       <article className={isFeaturedCard ? styles.featuredCard : styles.productCard}>
         <Link href={href} className={styles.cardLink}>
           <div className={styles.cardImage}>
-            <CardImage
-              src={imageUrl}
-              alt={isCategoryCard ? product.name : ''}
-              fill
-              loading={isCategoryCard ? 'lazy' : undefined}
-              className="object-contain"
-              sizes={isFeaturedCard ? '(min-width: 1280px) 120px, 88px' : '(min-width: 1024px) 26vw, (min-width: 640px) 33vw, 50vw'}
-            />
+            {imageUrl ? (
+              <CardImage
+                src={imageUrl}
+                alt={isCategoryCard ? product.name : ''}
+                fill
+                loading={isCategoryCard ? 'lazy' : undefined}
+                className="object-contain"
+                sizes={isFeaturedCard ? '(min-width: 1280px) 120px, 88px' : '(min-width: 1024px) 26vw, (min-width: 640px) 33vw, 50vw'}
+              />
+            ) : <span className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t('noImage')}</span>}
             {!isFeaturedCard && hasDiscount && (
               <span className={styles.cardDiscount}>-{discountPercent}%</span>
             )}
@@ -152,13 +157,15 @@ export function ProductCard({
         <Link href={href}>
           <div className="relative aspect-square overflow-hidden bg-gradient-to-b from-secondary/30 to-secondary/60">
             <div className="absolute inset-3 sm:inset-4">
-              <CardImage
-                src={imageUrl}
-                alt={product.name}
-                fill
-                className="object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-sm"
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              />
+              {imageUrl ? (
+                <CardImage
+                  src={imageUrl}
+                  alt={product.name}
+                  fill
+                  className="object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-sm"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                />
+              ) : <span className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t('noImage')}</span>}
             </div>
 
             {/* Hover Overlay */}

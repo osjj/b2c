@@ -1,3 +1,4 @@
+import { formatStoredMoney } from '@/lib/currency/commerce'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Mail, Phone, User } from 'lucide-react'
@@ -12,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { storedRevenueUsd } from '@/lib/currency/revenue'
 import { prisma } from '@/lib/prisma'
 import { formatDate, formatPrice } from '@/lib/utils'
 
@@ -53,10 +55,10 @@ export default async function AdminCustomerDetailPage({ params }: AdminCustomerD
     notFound()
   }
 
-  const totalSpent = customer.orders.reduce((sum, order) => sum + Number(order.total), 0)
+  const totalSpent = customer.orders.reduce((sum, order) => sum + storedRevenueUsd(order.total, order.currency, order.exchangeRate), 0)
   const paidSpent = customer.orders
     .filter((order) => order.paymentStatus === 'PAID')
-    .reduce((sum, order) => sum + Number(order.total), 0)
+    .reduce((sum, order) => sum + storedRevenueUsd(order.total, order.currency, order.exchangeRate), 0)
 
   return (
     <div className="space-y-6">
@@ -188,7 +190,7 @@ export default async function AdminCustomerDetailPage({ params }: AdminCustomerD
                     </TableCell>
                     <TableCell className="text-right">{order._count.items}</TableCell>
                     <TableCell className="text-right font-medium">
-                      {formatPrice(Number(order.total))}
+                      {formatStoredMoney(order.total.toString(), 'en', order.currency)}
                     </TableCell>
                   </TableRow>
                 ))}

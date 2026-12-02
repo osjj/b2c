@@ -166,6 +166,11 @@ export function QuoteEmailHistoryTable({ items, page, pageSize, total, checkedAt
                   <Detail label="Mobile/WhatsApp" value={selectedItem.phone || '-'} />
                   <Detail label="Name" value={selectedItem.name || '-'} />
                   <Detail label="Company" value={selectedItem.companyName || '-'} />
+                  <Detail label="客户语言" value={selectedItem.locale ?? 'en'} />
+                  <Detail label="客户币种" value={selectedItem.currency ?? 'USD'} />
+                  <Detail label="提交时汇率" value={selectedItem.exchangeRate
+                    ? `1 USD = ${selectedItem.exchangeRate} ${selectedItem.currency ?? 'USD'}`
+                    : '历史记录未保存汇率'} />
                   <Detail label="Source" value={selectedItem.source || '-'} />
                   <Detail label="Entry Page" value={selectedItem.entryPage || '-'} />
                   <Detail label="Referrer" value={selectedItem.referrer || '-'} />

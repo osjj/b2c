@@ -1,3 +1,5 @@
+import { FrenchListActions, FrenchStatusFilter, FrenchRowStatus } from '@/components/admin/french-list-controls'
+import { parseFrenchListFilter } from '@/lib/admin/french-list-filter'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -24,13 +26,14 @@ function dateLabel(value: string) {
 }
 
 export default async function AdminCasesPage({ searchParams }: {
-  searchParams: Promise<{ search?: string; status?: string; page?: string }>
+  searchParams: Promise<{ search?: string; status?: string; frStatus?: string; page?: string }>
 }) {
   const params = await searchParams
   const search = (params.search ?? '').trim().slice(0, 200)
   const parsedStatus = caseStatusSchema.safeParse(params.status)
   const status = parsedStatus.success ? parsedStatus.data : 'all'
-  const cases = await listAdminCases()
+  const frStatus = parseFrenchListFilter(params.frStatus)
+  const cases = await listAdminCases(frStatus)
   const searchText = search.toLocaleLowerCase('en')
   const filtered = cases.filter((item) => (status === 'all' || item.status === status)
     && (!searchText || [item.title, item.slug, item.country, item.industry].some((value) => value.toLocaleLowerCase('en').includes(searchText))))
@@ -41,6 +44,7 @@ export default async function AdminCasesPage({ searchParams }: {
   const pageUrl = (destination: number) => {
     const query = new URLSearchParams({ page: String(destination) })
     if (search) query.set('search', search)
+    if (frStatus !== 'all') query.set('frStatus', frStatus)
     if (status !== 'all') query.set('status', status)
     return `/admin/cases?${query.toString()}`
   }
@@ -80,60 +84,65 @@ export default async function AdminCasesPage({ searchParams }: {
             {CASE_STATUSES.map((value) => <option key={value} value={value}>{statusLabels[value]}</option>)}
           </select>
         </div>
+        <FrenchStatusFilter value={frStatus} />
         <Button type="submit" variant="outline" className="min-h-11">Apply filters</Button>
-        {search || status !== 'all' ? <Button asChild variant="ghost" className="min-h-11"><Link href="/admin/cases">Clear</Link></Button> : null}
+        {search || status !== 'all' || frStatus !== 'all' ? <Button asChild variant="ghost" className="min-h-11"><Link href="/admin/cases">Clear</Link></Button> : null}
       </form>
 
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-20">Cover</TableHead>
-              <TableHead>Case / Buyer context</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Order date</TableHead>
-              <TableHead>Updated</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.length ? visible.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  <div className="relative flex h-12 w-16 items-center justify-center overflow-hidden rounded bg-muted">
-                    {item.coverImage ? <Image src={item.coverImage} alt={item.coverAlt} fill sizes="64px" unoptimized={isCasePrivateImage(item.coverImage)} className={isCasePrivateImage(item.coverImage) ? 'object-contain' : 'object-cover'} /> : <BriefcaseBusiness className="size-5 text-muted-foreground" aria-label="No documentary cover image" />}
-                  </div>
-                </TableCell>
-                <TableCell className="max-w-sm whitespace-normal">
-                  <Link className="font-medium hover:underline underline-offset-4" href={`/admin/cases/${item.id}`}>{item.title}</Link>
-                  <p className="mt-1 text-xs text-muted-foreground">{[item.country, item.industry].filter(Boolean).join(' · ') || 'Buyer context not added yet'}</p>
-                  <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">/cases/{item.slug}</p>
-                </TableCell>
-                <TableCell>
-                  <div className="space-y-1">
-                    <Badge variant={item.status === 'PUBLISHED' ? 'default' : 'outline'}>{statusLabels[item.status]}</Badge>
-                    {item.featured ? <p className="text-xs text-muted-foreground">Featured · Order {item.sortOrder}</p> : null}
-                  </div>
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">{item.cooperationDate ? dateLabel(item.cooperationDate) : '—'}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">{dateLabel(item.updatedAt)}<p className="mt-1 font-mono">v{item.version}</p></TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Button asChild variant="ghost" size="icon" className="size-11"><Link href={`/admin/cases/${item.id}/preview`} aria-label={`Preview ${item.title}`}><Eye className="size-4" /></Link></Button>
-                    <Button asChild variant="ghost" size="icon" className="size-11"><Link href={`/admin/cases/${item.id}`} aria-label={`Edit ${item.title}`}><Pencil className="size-4" /></Link></Button>
-                  </div>
-                </TableCell>
+      <FrenchListActions kind="case" eligible={visible.filter(row => row.frStatus).map(row => row.id)}>
+        <div className="overflow-hidden rounded-lg border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-20">Cover</TableHead>
+                <TableHead>Case / Buyer context</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>法语状态</TableHead>
+                <TableHead>Order date</TableHead>
+                <TableHead>Updated</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            )) : (
-              <TableRow><TableCell colSpan={6} className="px-6 py-16 text-center">
-                <BriefcaseBusiness className="mx-auto mb-4 size-7 text-muted-foreground" />
-                <p className="font-medium">{cases.length ? 'No cases match these filters' : 'Your procurement case library starts here'}</p>
-                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{cases.length ? 'Try another search or clear the status filter.' : 'Create a factual draft, review permissions and preview it before choosing to publish.'}</p>
-              </TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {visible.length ? visible.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <div className="relative flex h-12 w-16 items-center justify-center overflow-hidden rounded bg-muted">
+                      {item.coverImage ? <Image src={item.coverImage} alt={item.coverAlt} fill sizes="64px" unoptimized={isCasePrivateImage(item.coverImage)} className={isCasePrivateImage(item.coverImage) ? 'object-contain' : 'object-cover'} /> : <BriefcaseBusiness className="size-5 text-muted-foreground" aria-label="No documentary cover image" />}
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-sm whitespace-normal">
+                    <Link className="font-medium hover:underline underline-offset-4" href={`/admin/cases/${item.id}`}>{item.title}</Link>
+                    <p className="mt-1 text-xs text-muted-foreground">{[item.country, item.industry].filter(Boolean).join(' · ') || 'Buyer context not added yet'}</p>
+                    <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">/cases/{item.slug}</p>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-1">
+                      <Badge variant={item.status === 'PUBLISHED' ? 'default' : 'outline'}>{statusLabels[item.status]}</Badge>
+                      {item.featured ? <p className="text-xs text-muted-foreground">Featured · Order {item.sortOrder}</p> : null}
+                    </div>
+                  </TableCell>
+                  <TableCell><FrenchRowStatus id={item.id} title={item.title} status={item.frStatus} /></TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{item.cooperationDate ? dateLabel(item.cooperationDate) : '—'}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{dateLabel(item.updatedAt)}<p className="mt-1 font-mono">v{item.version}</p></TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button asChild variant="ghost" size="icon" className="size-11"><Link href={`/admin/cases/${item.id}/preview`} aria-label={`Preview ${item.title}`}><Eye className="size-4" /></Link></Button>
+                      <Button asChild variant="ghost" size="icon" className="size-11"><Link href={`/admin/cases/${item.id}`} aria-label={`Edit ${item.title}`}><Pencil className="size-4" /></Link></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )) : (
+                <TableRow><TableCell colSpan={7} className="px-6 py-16 text-center">
+                  <BriefcaseBusiness className="mx-auto mb-4 size-7 text-muted-foreground" />
+                  <p className="font-medium">{cases.length ? 'No cases match these filters' : 'Your procurement case library starts here'}</p>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{cases.length ? 'Try another search or clear the status filter.' : 'Create a factual draft, review permissions and preview it before choosing to publish.'}</p>
+                </TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </FrenchListActions>
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <p>{filtered.length} case{filtered.length === 1 ? '' : 's'} · Page {page} of {pageCount}</p>
