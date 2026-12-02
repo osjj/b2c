@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react"
 import styles from "./home-new.module.css"
 import industrial from "./industrial-home.module.css"
@@ -19,6 +20,7 @@ export function HeroBackground(props: HeroBackgroundProps) {
 }
 
 function HeroSlides({ images, firstSlide }: HeroBackgroundProps) {
+  const t = useTranslations('Home')
   const [activeIndex, setActiveIndex] = useState(0)
   const [prevIndex, setPrevIndex] = useState<number | null>(null)
   const [shutterTick, setShutterTick] = useState(0)
@@ -285,13 +287,13 @@ function HeroSlides({ images, firstSlide }: HeroBackgroundProps) {
         <div className={styles.heroOverlay2} />
       </div>
       {images.length > 1 && (
-        <div ref={controlsRef} className={industrial.heroPagination} role="group" aria-label="Homepage slides">
+        <div ref={controlsRef} className={industrial.heroPagination} role="group" aria-label={t('homepageSlides')}>
           {images.map((image, index) => (
             <button
               key={image}
               type="button"
               className={industrial.heroDot}
-              aria-label={`Show slide ${index + 1} of ${images.length}`}
+              aria-label={t('showSlide', { index: index + 1, total: images.length })}
               aria-current={index === activeIndex ? "true" : undefined}
               disabled={unavailableIndexes.includes(index)}
               onClick={() => selectSlide.current(index)}

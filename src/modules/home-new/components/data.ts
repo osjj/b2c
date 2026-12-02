@@ -174,26 +174,26 @@ export const getFacilityImages = (t: CopyTranslator<'Home'>) => ([
   {
     image: "https://shop.laifappe.com/homepage/hero01-e2ec99111d.webp",
     alt: t('laifappeProductionLine'),
-    tag: "PRODUCTION LINE",
+    tag: t('productionLineTag'),
     caption: t('sevenActiveLinesFoshan2025'),
     tall: true,
   },
   {
     image: "https://shop.laifappe.com/homepage/hero02-2a99dcb0f1.webp",
     alt: t('qualityControlStation'),
-    tag: "QC LAB",
+    tag: t('qualityLabTag'),
     caption: t('batchTestingBeforeShipment'),
   },
   {
     image: "https://shop.laifappe.com/homepage/hero03-f50b7e747b.webp",
     alt: t('manufacturingEquipment'),
-    tag: "EQUIPMENT",
+    tag: t('equipmentTag'),
     caption: t('precisionManufacturing'),
   },
   {
     image: "https://shop.laifappe.com/homepage/canku02-5cbd18a7cb.webp",
     alt: t('warehouseInventory'),
-    tag: "WAREHOUSE",
+    tag: t('warehouseTag'),
     caption: t('readyToShipInventory'),
   },
 ])

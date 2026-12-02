@@ -243,7 +243,7 @@ function HomeBuyerProof() {
       </div>
       <dl className={`${manufacturing.metrics} ${motionStyles.gaugeMetrics}`} data-motion-reveal="true">
         {[
-          { value: "20+", unit: "yr", label: t('yearsExperience'), gauge: 0.82 },
+          { value: "20+", unit: t('yearsUnit'), label: t('yearsExperience'), gauge: 0.82 },
           { value: "50+", label: t('exportCountries'), gauge: 0.74 },
           { value: t('1m'), label: t('unitsYear'), gauge: 0.96 },
           { value: "100+", label: t('skilledWorkers'), gauge: 0.68 },
@@ -251,7 +251,7 @@ function HomeBuyerProof() {
         ].map(({ value, unit, label, gauge }) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value}{unit ? <span>{unit}</span> : null}</dd>
+            <dd>{value}{unit ? <span>&nbsp;{unit}</span> : null}</dd>
             <span className={motionStyles.gaugeTrack} aria-hidden="true">
               <span
                 className={motionStyles.gaugeFill}
@@ -270,7 +270,7 @@ function TrustStrip() {
 
   const items = [
     { icon: Shield, label: t('ceCertifiedEnStandards') },
-    { icon: CheckCircle2, label: "ISO 9001 · Quality Management" },
+    { icon: CheckCircle2, label: t('isoQualityManagement') },
     { icon: Monitor, label: t('oemOdmCustomSolutions') },
     { icon: Clock3, label: t('quoteIn24Hours') },
     { icon: MoveRight, label: t('globalShippingOnTime') },
@@ -836,7 +836,7 @@ function PriorityHubSpotlights({ publishedPaths }: { publishedPaths: ReadonlySet
                 </li>
               ))}
             </ul>
-            <span className={editorial.solutionAction}>{t('openHub')}{' '}<MoveRight aria-hidden="true" size={18} />
+            <span className={editorial.solutionAction}>{t('openHub', { name: hub.title })}{' '}<MoveRight aria-hidden="true" size={18} />
             </span>
           </div>
         </Link>
@@ -908,7 +908,7 @@ function CertificationsSection() {
         </ul>
         <dl className={`${quality.metrics} ${motionStyles.gaugeMetrics}`} data-motion-reveal="true">
           {[
-            { value: "20+", unit: "yr", label: t('experience'), gauge: 0.84 },
+            { value: "20+", unit: t('yearsUnit'), label: t('experience'), gauge: 0.84 },
             { value: "50+", unit: "", label: t('countries'), gauge: 0.76 },
             { value: t('1m'), unit: "", label: t('unitsYear'), gauge: 0.96 },
             { value: "100+", unit: "", label: t('technicians'), gauge: 0.72 },
@@ -917,7 +917,7 @@ function CertificationsSection() {
               <dt>{label}</dt>
               <dd>
                 {value}
-                {unit ? <em>{unit}</em> : null}
+                {unit ? <em>&nbsp;{unit}</em> : null}
               </dd>
               <span className={`${motionStyles.gaugeTrack} ${motionStyles.gaugeTrackDark} ${motionStyles.gaugeTrackReverse}`} aria-hidden="true">
                 <span
@@ -1251,7 +1251,7 @@ export function NewHomeFooter() {
           </div>
         </div>
         <div className={footer.bottom}>
-          <span>&copy; 2026 <span lang="zh-CN">{FOOTER_BRAND_NAME}</span>. All Rights Reserved.</span>
+          <span>&copy; 2026 <span lang="zh-CN">{FOOTER_BRAND_NAME}</span>. {t('allRightsReserved')}</span>
           <nav aria-label={t('footerLegal')}>
             <Link href="/privacy">{t('privacyPolicy')}</Link>
             <Link href="/terms">{t('termsOfUse')}</Link>
