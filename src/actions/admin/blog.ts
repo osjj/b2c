@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { z } from 'zod'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
@@ -140,6 +141,7 @@ export async function updateBlogPost(
     publishedAt = null
   }
 
+  const refreshFrench = await watchFrenchPublication('blog', [id])
   await prisma.blogPost.update({
     where: { id },
     data: {
@@ -156,6 +158,7 @@ export async function updateBlogPost(
     },
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectBlogIndexNowUrls(
       { slug: existing.slug, isPublic: existing.isPublished },
@@ -176,7 +179,9 @@ export async function deleteBlogPost(id: string) {
   await requireAdmin()
   const existing = await prisma.blogPost.findUnique({ where: { id } })
   if (!existing) return
+  const refreshFrench = await watchFrenchPublication('blog', [id])
   await prisma.blogPost.delete({ where: { id } })
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectBlogIndexNowUrls(
       { slug: existing.slug, isPublic: existing.isPublished },
@@ -193,6 +198,7 @@ export async function toggleBlogPostPublish(id: string) {
   const existing = await prisma.blogPost.findUnique({ where: { id } })
   if (!existing) return
   const nowPublishing = !existing.isPublished
+  const refreshFrench = await watchFrenchPublication('blog', [id])
   await prisma.blogPost.update({
     where: { id },
     data: {
@@ -200,6 +206,7 @@ export async function toggleBlogPostPublish(id: string) {
       publishedAt: nowPublishing ? existing.publishedAt ?? new Date() : null,
     },
   })
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectBlogIndexNowUrls(
       { slug: existing.slug, isPublic: existing.isPublished },

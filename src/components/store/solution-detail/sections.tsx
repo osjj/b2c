@@ -7,7 +7,7 @@ import type { ProductImage, Category } from '@prisma/client'
 import { ProductCard } from '@/components/store/product-card'
 import { BodyLinkMapSection } from './body-link-map-section'
 import { isBodyLinkedList } from '@/lib/body-link-map'
-import { normalizeInternalAttributionLink } from '@/lib/seo-links'
+import { localizeRichTextLink } from '@/lib/seo-links'
 import { getTaskScenePreset, normalizeTaskCards } from '@/lib/task-cards'
 import { normalizePublicCtaHref } from '@/lib/store-solution-categories'
 import type {
@@ -65,17 +65,19 @@ function renderSectionText(text: string, keyPrefix: string, publishedFrPaths?: R
       const [, label, href] = linkMatch
       const isInternal = href.startsWith('/') && !href.startsWith('//')
       if (isInternal) {
-        const normalizedLink = normalizeInternalAttributionLink(href)
-        if (publishedFrPaths && !canShowStorefrontLink(normalizedLink.href, publishedFrPaths)) return <Fragment key={key}>{label}</Fragment>
+        const normalizedLink = localizeRichTextLink(href, { locale: publishedFrPaths ? 'fr' : 'en', publishedFrPaths })
+        const fallback = 'fallbackLocale' in normalizedLink && normalizedLink.fallbackLocale === 'en'
         return (
-          <Link
+          <a
             key={key}
             href={normalizedLink.href}
+            hrefLang={fallback ? 'en' : undefined}
+            data-fallback-locale={fallback ? 'en' : undefined}
             data-source={normalizedLink.source}
             className={INLINE_CONTENT_LINK_CLASS}
           >
             {label}
-          </Link>
+          </a>
         )
       }
 

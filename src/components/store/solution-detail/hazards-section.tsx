@@ -1,14 +1,15 @@
+import type { RichTextLinkContext } from '@/lib/seo-links'
 'use client'
 
 import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { ContentRenderer } from '@/components/store/content-renderer'
 
-interface HazardsSectionProps {
+interface HazardsSectionProps extends RichTextLinkContext {
   content: Parameters<typeof ContentRenderer>[0]['content']
 }
 
-export function HazardsSection({ content }: HazardsSectionProps) {
+export function HazardsSection({ content, locale, publishedFrPaths }: HazardsSectionProps) {
   const t = useTranslations('Content')
   if (!content?.blocks?.length) return null
 
@@ -20,7 +21,7 @@ export function HazardsSection({ content }: HazardsSectionProps) {
           <h2 className="text-sm font-semibold text-red-900">{t('commonHazards')}</h2>
         </div>
         <div className="p-4 text-sm [&_.prose]:prose-sm">
-          <ContentRenderer content={content} />
+          <ContentRenderer locale={locale} publishedFrPaths={publishedFrPaths} content={content} />
         </div>
       </div>
     </section>

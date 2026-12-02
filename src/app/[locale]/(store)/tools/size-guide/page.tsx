@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -208,6 +209,7 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage: locale,
     mainEntity: FAQ.map((f) => ({
       '@type': 'Question',
       name: f.q,
@@ -218,6 +220,7 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
   const howToJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
+    inLanguage: locale,
     name: 'How to measure your feet for safety boots',
     description:
       'Step-by-step guide to accurately measuring foot length and fitting safety boots with steel or composite toe caps.',
@@ -233,6 +236,7 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    inLanguage: locale,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -247,18 +251,9 @@ export default async function SizeGuidePage({ params }: LocalePageProps) {
 
   return (
     <div className={[theme.page, "min-h-screen pb-24"].join(" ")}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, faqJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, howToJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
-      />
+      <JsonLd data={localizeToolMetadata(locale, faqJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, howToJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
 
       <nav className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] pt-4 text-xs">
         <ol className="flex items-center gap-1.5 text-muted-foreground">

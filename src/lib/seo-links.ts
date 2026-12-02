@@ -1,3 +1,6 @@
+import type { Locale } from '@/i18n/routing'
+import { storefrontStaticPaths } from './storefront-static-paths'
+
 const INTERNAL_URL_BASE = 'https://internal.laifappe'
 const MAX_ATTRIBUTION_SOURCE_LENGTH = 80
 const ATTRIBUTION_MAX_AGE_MS = 30 * 60 * 1000
@@ -26,63 +29,110 @@ export function normalizeAttributionSource(source?: string | null): string | und
   return normalized || undefined
 }
 
+function parseInternalHref(href: string): URL | undefined {
+  const path = href.trim()
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return
+  try {
+    const url = new URL(path.replace(/&amp;/gi, '&'), INTERNAL_URL_BASE)
+    return url.origin === INTERNAL_URL_BASE ? url : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function normalizeInternalAttributionLink(
   href: string,
   fallbackSource?: string,
 ): InternalAttributionLink {
-  const trimmedHref = href.trim()
-  if (!trimmedHref.startsWith('/') || trimmedHref.startsWith('//')) {
-    return { href }
-  }
+  const parsed = parseInternalHref(href)
+  if (!parsed) return { href }
 
-  try {
-    const parsed = new URL(trimmedHref.replace(/&amp;/gi, '&'), INTERNAL_URL_BASE)
-    if (parsed.origin !== INTERNAL_URL_BASE) {
-      return { href }
-    }
-
-    const querySource = normalizeAttributionSource(parsed.searchParams.get('source'))
-    const source = querySource ?? normalizeAttributionSource(fallbackSource)
-
-    parsed.searchParams.delete('source')
-
-    const search = parsed.searchParams.toString()
-    return {
-      href: `${parsed.pathname}${search ? `?${search}` : ''}${parsed.hash}`,
-      ...(source ? { source } : {}),
-    }
-  } catch {
-    return { href }
-  }
+  const source = normalizeAttributionSource(parsed.searchParams.get('source')) ?? normalizeAttributionSource(fallbackSource)
+  if (parsed.searchParams.has('source')) parsed.searchParams.delete('source')
+  return { href: parsed.pathname + parsed.search + parsed.hash, ...(source ? { source } : {}) }
 }
 
-export function rewriteInternalAttributionLinksInHtml(html: string): string {
-  return html.replace(/<a\b[^>]*>/gi, (anchorTag) => {
-    const hrefMatch = /\bhref\s*=\s*(["'])(.*?)\1/i.exec(anchorTag)
-    if (!hrefMatch) return anchorTag
+export interface RichTextLinkContext {
+  locale?: Locale
+  publishedFrPaths?: ReadonlySet<string>
+}
 
-    const quote = hrefMatch[1]
-    const href = hrefMatch[2]
-    if (!quote || href === undefined) return anchorTag
+export function localizeRichTextLink(href: string, { locale = 'en', publishedFrPaths }: RichTextLinkContext) {
+  const link = normalizeInternalAttributionLink(href)
+  const url = parseInternalHref(link.href)
+  if (locale !== 'fr' || !url) return link
+  const path = url.pathname.replace(/^\/(?:en|fr)(?=\/|$)/, '') || '/'
+  const logical = path.replace(/\/$/, '') || '/'
+  const suffix = (link.href.match(/[?#][\s\S]*$/) ?? [''])[0]
+  // Files and infrastructural namespaces always use their original root.
+  if (/^\/(?:api|admin|_next|downloads|fonts|homepage)(?:\/|$)/.test(path) || /\/[^/]+\.[a-z0-9]+$/i.test(path)) {
+    return { ...link, href: path + suffix }
+  }
+  // A published first page does not imply that the translated collection has a second page.
+  const page = url.searchParams.get('page')
+  const pagePath = (logical === '/blog' || logical.startsWith('/categories/')) && page && /^\d+$/.test(page) && Number(page) > 1
+    ? logical + '?page=' + Number(page)
+    : undefined
+  const available = pagePath
+    ? publishedFrPaths?.has(pagePath)
+    : storefrontStaticPaths.has(logical) || publishedFrPaths?.has(logical)
+  if (available) {
+    return { ...link, href: (path === '/' ? '/fr' : '/fr' + path) + suffix }
+  }
+  const fallbackLocale = pagePath || /^\/(?:products|categories|blog|solutions|cases)\/.+/.test(logical) ? 'en' as const : undefined
+  return { ...link, href: path + suffix, fallbackLocale }
+}
 
-    // Published articles can also be served by deployments that only have the CDN original.
+const htmlTokens = /<!--[\s\S]*?-->|<(script|style|textarea|title)\b(?:"[^"]*"|'[^']*'|[^'">])*>[\s\S]*?<\/\1\s*>|<[A-Za-z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*>/gi
+const anchorAttribute = /\s+([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
+
+function decodeAttribute(value: string) {
+  return value.replace(/&(amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi, (entity, name: string) => {
+    const named: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' }
+    if (!name.startsWith('#')) return named[name.toLowerCase()] ?? entity
+    const hex = name[1]?.toLowerCase() === 'x'
+    const point = parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10)
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity
+  })
+}
+
+export function rewriteInternalAttributionLinksInHtml(html: string, locale: Locale = 'en', publishedFrPaths?: ReadonlySet<string>): string {
+  return html.replace(htmlTokens, tag => {
+    if (!/^<a(?=[\s/>])/i.test(tag)) return tag
+    const attrs = Array.from(tag.matchAll(anchorAttribute))
+    const hrefAttr = attrs.find(attr => attr[1].toLowerCase() === 'href')
+    if (!hrefAttr) return tag
+    const href = decodeAttribute(hrefAttr[2] ?? hrefAttr[3] ?? hrefAttr[4] ?? '')
+    const quote = hrefAttr[3] !== undefined ? "'" : '"'
+    const updates = new Map<string, string | null>()
     if (href === 'https://shop.laifappe.com/products/20260816-9009v-module-b-certificate-annex-99fc105f.png') {
-      return anchorTag.replace(hrefMatch[0], 'href="/downloads/9009v-module-b-certificate-annex.png" download')
+      updates.set('href', '/downloads/9009v-module-b-certificate-annex.png')
+      updates.set('download', '')
+    } else {
+      if (!parseInternalHref(href)) return tag
+      const link = localizeRichTextLink(href, { locale, publishedFrPaths })
+      if (link.source) updates.set('data-source', link.source)
+      if (locale === 'fr' || link.source || /[?&]source=/.test(href)) updates.set('href', link.href)
+      const fallback = 'fallbackLocale' in link && link.fallbackLocale === 'en'
+      if (fallback) {
+        updates.set('hreflang', 'en')
+        updates.set('data-fallback-locale', 'en')
+      } else if (locale === 'fr' && attrs.some(attr => attr[1].toLowerCase() === 'data-fallback-locale')) {
+        updates.set('hreflang', null)
+        updates.set('data-fallback-locale', null)
+      }
     }
-
-    const normalized = normalizeInternalAttributionLink(href)
-    if (!normalized.source) return anchorTag
-
-    const cleanHrefAttribute = `href=${quote}${escapeHtmlAttribute(normalized.href)}${quote}`
-    let rewritten = anchorTag.replace(hrefMatch[0], cleanHrefAttribute)
-    const dataSourcePattern = /\sdata-source\s*=\s*(["']).*?\1/i
-    const dataSourceAttribute = ` data-source=${quote}${escapeHtmlAttribute(normalized.source)}${quote}`
-
-    rewritten = dataSourcePattern.test(rewritten)
-      ? rewritten.replace(dataSourcePattern, dataSourceAttribute)
-      : rewritten.replace(/>$/, `${dataSourceAttribute}>`)
-
-    return rewritten
+    if (!updates.size) return tag
+    const written = new Set<string>()
+    function attribute(name: string) {
+      const value = updates.get(name)
+      if (value == null || written.has(name)) return ''
+      written.add(name)
+      return value === '' && name === 'download' ? ' download' : ' ' + name + '=' + quote + escapeHtmlAttribute(value) + quote
+    }
+    const rewritten = tag.replace(anchorAttribute, (original, name: string) => updates.has(name.toLowerCase()) ? attribute(name.toLowerCase()) : original)
+    const extra = [...updates.keys()].map(attribute).join('')
+    return extra ? rewritten.replace(/\/?>(?=$)/, ending => extra + ending) : rewritten
   })
 }
 

@@ -4,8 +4,10 @@ import test from 'node:test'
 import {
   collectBlogIndexNowUrls,
   collectCategoryIndexNowUrls,
+  collectFrenchPublicationPaths,
   collectProductIndexNowUrls,
   collectSolutionIndexNowUrls,
+  frenchIndexNowUrls,
   isIndexNowAutoEnabled,
   scheduleIndexNowUrls,
 } from './indexnow-auto'
@@ -15,6 +17,20 @@ const productionEnvironment = {
   NEXT_PUBLIC_SITE_URL: 'https://www.laifappe.com/',
   VERCEL_ENV: 'production',
 }
+
+test('French content changes notify the old and new published paths and categories crossing visibility', () => {
+  const before = { details: ['/products/old'], categories: ['/categories/same', '/categories/old'] }
+  const current = { details: ['/products/new'], categories: ['/categories/same', '/categories/new'] }
+  assert.deepEqual(frenchIndexNowUrls(collectFrenchPublicationPaths(before, current)), [
+    'https://www.laifappe.com/fr/products/old', 'https://www.laifappe.com/fr/products/new',
+    'https://www.laifappe.com/fr/categories/old', 'https://www.laifappe.com/fr/categories/new',
+  ])
+  assert.deepEqual(collectFrenchPublicationPaths(current, current), ['/products/new'])
+  const draft = { details: [], categories: current.categories }
+  assert.deepEqual(collectFrenchPublicationPaths(draft, draft), [])
+  assert.deepEqual(collectFrenchPublicationPaths(current, draft), ['/products/new'])
+  assert.deepEqual(collectFrenchPublicationPaths(draft, current), ['/products/new'])
+})
 
 test('product and blog transitions include active updates, slug changes, and removals', () => {
   assert.deepEqual(

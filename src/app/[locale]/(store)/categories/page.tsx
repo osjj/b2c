@@ -34,7 +34,7 @@ export const generateMetadata = createPageMetadata('/categories', async locale =
   const t = await getTranslations({ locale, namespace: 'Catalog' })
   const title = t('productCategoriesMore')
   return {
-    title: { absolute: buildPageTitle(title) },
+    title: { absolute: buildPageTitle(title, { locale }) },
     description: t('catalogMetaDescription'),
     openGraph: { title, description: t('catalogMetaShort'), type: 'website' },
   }

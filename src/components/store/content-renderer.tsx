@@ -1,3 +1,4 @@
+import { rewriteInternalAttributionLinksInHtml, type RichTextLinkContext } from '@/lib/seo-links'
 import type { JSX } from 'react'
 import Image from 'next/image'
 
@@ -13,29 +14,33 @@ interface EditorJSContent {
   blocks: ContentBlock[]
 }
 
-interface ContentRendererProps {
+interface ContentRendererProps extends RichTextLinkContext {
   content: EditorJSContent | null | undefined
   seamlessDetailImages?: boolean
 }
 
 export function ContentRenderer({
   content,
+  locale,
+  publishedFrPaths,
   seamlessDetailImages = false,
 }: ContentRendererProps) {
   if (!content?.blocks?.length) {
     return null
   }
 
+  const rewrite = (html: string) => rewriteInternalAttributionLinksInHtml(html, locale, publishedFrPaths)
+
   return (
     <div className="prose prose-sm md:prose-base max-w-none">
       {content.blocks.map((block, index) => {
         switch (block.type) {
           case 'header':
-            return renderHeader(block)
+            return renderHeader(block, rewrite)
           case 'paragraph':
-            return renderParagraph(block)
+            return renderParagraph(block, rewrite)
           case 'list':
-            return renderList(block)
+            return renderList(block, rewrite)
           case 'image':
             return renderImage(
               block,
@@ -44,12 +49,13 @@ export function ContentRenderer({
                 content.blocks[index - 1],
                 content.blocks[index + 1],
                 seamlessDetailImages
-              )
+              ),
+              rewrite,
             )
           case 'delimiter':
             return renderDelimiter(block)
           case 'quote':
-            return renderQuote(block)
+            return renderQuote(block, rewrite)
           default:
             return null
         }
@@ -58,7 +64,7 @@ export function ContentRenderer({
   )
 }
 
-function renderHeader(block: ContentBlock) {
+function renderHeader(block: ContentBlock, rewrite: (html: string) => string) {
   const text = typeof block.data.text === 'string' ? block.data.text : ''
   const level =
     typeof block.data.level === 'number' && block.data.level >= 1 && block.data.level <= 6
@@ -70,24 +76,24 @@ function renderHeader(block: ContentBlock) {
     <Tag
       key={block.id}
       className="font-serif"
-      dangerouslySetInnerHTML={{ __html: text }}
+      dangerouslySetInnerHTML={{ __html: rewrite(text) }}
     />
   )
 }
 
-function renderParagraph(block: ContentBlock) {
+function renderParagraph(block: ContentBlock, rewrite: (html: string) => string) {
   const text = typeof block.data.text === 'string' ? block.data.text : ''
 
   return (
     <p
       key={block.id}
       className="text-muted-foreground leading-relaxed"
-      dangerouslySetInnerHTML={{ __html: text }}
+      dangerouslySetInnerHTML={{ __html: rewrite(text) }}
     />
   )
 }
 
-function renderList(block: ContentBlock) {
+function renderList(block: ContentBlock, rewrite: (html: string) => string) {
   const { style, items } = block.data
   const Tag = style === 'ordered' ? 'ol' : 'ul'
 
@@ -107,7 +113,7 @@ function renderList(block: ContentBlock) {
 
       return (
         <li key={index}>
-          <span dangerouslySetInnerHTML={{ __html: content }} />
+          <span dangerouslySetInnerHTML={{ __html: rewrite(content) }} />
           {nestedItems && (
             <Tag className="mt-1">
               {renderItems(nestedItems)}
@@ -181,7 +187,7 @@ export function getImageSpacingClass(
   return `${joinsPrevious ? 'mt-0' : 'mt-6'} ${joinsNext ? 'mb-0' : 'mb-6'}`
 }
 
-function renderImage(block: ContentBlock, spacingClass: string) {
+function renderImage(block: ContentBlock, spacingClass: string, rewrite: (html: string) => string) {
   const { caption, stretched, withBorder, withBackground } = block.data
   const trimmedUrl = getValidImageUrl(block)
   if (!trimmedUrl) return null
@@ -206,7 +212,7 @@ function renderImage(block: ContentBlock, spacingClass: string) {
       {captionText && (
         <figcaption
           className="text-center text-sm leading-normal text-muted-foreground mt-2"
-          dangerouslySetInnerHTML={{ __html: captionText }}
+          dangerouslySetInnerHTML={{ __html: rewrite(captionText) }}
         />
       )}
     </figure>
@@ -225,7 +231,7 @@ function renderDelimiter(block: ContentBlock) {
   )
 }
 
-function renderQuote(block: ContentBlock) {
+function renderQuote(block: ContentBlock, rewrite: (html: string) => string) {
   const text = typeof block.data.text === 'string' ? block.data.text : ''
   const caption = typeof block.data.caption === 'string' ? block.data.caption : null
   const alignment = block.data.alignment
@@ -237,7 +243,7 @@ function renderQuote(block: ContentBlock) {
     >
       <p
         className="text-lg italic text-muted-foreground"
-        dangerouslySetInnerHTML={{ __html: text }}
+        dangerouslySetInnerHTML={{ __html: rewrite(text) }}
       />
       {caption && (
         <cite className="text-sm text-muted-foreground/70 not-italic">

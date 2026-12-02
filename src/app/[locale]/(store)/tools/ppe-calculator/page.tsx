@@ -1,3 +1,5 @@
+import { getDefaultCurrency } from '@/lib/currency/config'
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -125,6 +127,7 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage: locale,
     mainEntity: FAQ.map((f) => ({
       '@type': 'Question',
       name: f.q,
@@ -135,17 +138,19 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
   const toolJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
+    inLanguage: locale,
     name: 'PPE Quantity Calculator',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Any',
     url: `${siteUrl}/tools/ppe-calculator`,
     description: DESCRIPTION,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: getDefaultCurrency(locale) },
   }
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    inLanguage: locale,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -160,18 +165,9 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
 
   return (
     <div className={[theme.page, "min-h-screen pb-24"].join(" ")}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, faqJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, toolJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
-      />
+      <JsonLd data={localizeToolMetadata(locale, faqJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, toolJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
 
       <nav className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] pt-4 text-xs">
         <ol className="flex items-center gap-1.5 text-muted-foreground">

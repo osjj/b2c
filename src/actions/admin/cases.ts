@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { Prisma } from '@prisma/client'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
@@ -53,6 +54,7 @@ export async function saveCaseStudy(input: unknown, id?: string, expectedVersion
     cooperationDate: value.cooperationDate ? new Date(`${value.cooperationDate}T00:00:00.000Z`) : null,
   }
   try {
+    const refreshFrench = await watchFrenchPublication('case', id ? [id] : [])
     const result = await prisma.$transaction(async (tx): Promise<CaseSaveResult | SavedCase> => {
       if (!id) {
         // The selected status applies on the first save as well as later edits.
@@ -92,6 +94,7 @@ export async function saveCaseStudy(input: unknown, id?: string, expectedVersion
     })
 
     if ('success' in result) return result
+    await refreshFrench()
     // A cache invalidation failure cannot undo a committed write. Keep the
     // successful version in the response so the editor does not retry blindly.
     try {

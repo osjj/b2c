@@ -1,3 +1,4 @@
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -32,11 +33,13 @@ export async function POST(
     }
 
     if (!product.isActive) {
+      const refreshFrench = await watchFrenchPublication('product', [id])
       await prisma.product.update({
         where: { id },
         data: { isActive: true },
       })
 
+      await refreshFrench()
       scheduleIndexNowUrls(
         collectProductIndexNowUrls(
           { slug: product.slug, isPublic: false },

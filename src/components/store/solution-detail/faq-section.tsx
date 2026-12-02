@@ -1,5 +1,6 @@
 'use client'
 
+import { rewriteInternalAttributionLinksInHtml, type RichTextLinkContext } from '@/lib/seo-links'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { HelpCircle, ChevronDown } from 'lucide-react'
@@ -12,7 +13,7 @@ interface EditorJSContent {
   blocks: ContentBlock[]
 }
 
-interface FaqSectionProps {
+interface FaqSectionProps extends RichTextLinkContext {
   content: EditorJSContent | null
 }
 
@@ -68,13 +69,15 @@ function FaqAccordionItem({ faq, isOpen, onToggle }: { faq: FaqItem; isOpen: boo
   )
 }
 
-export function FaqSection({ content }: FaqSectionProps) {
+export function FaqSection({ content, locale, publishedFrPaths }: FaqSectionProps) {
   const t = useTranslations('Content')
   const [openIndex, setOpenIndex] = useState<number>(0)
 
   if (!content?.blocks?.length) return null
 
-  const faqs = parseFaqFromBlocks(content.blocks)
+  const faqs = parseFaqFromBlocks(content.blocks).map(faq => ({
+    ...faq, answer: rewriteInternalAttributionLinksInHtml(faq.answer, locale, publishedFrPaths),
+  }))
   if (faqs.length === 0) return null
 
   return (

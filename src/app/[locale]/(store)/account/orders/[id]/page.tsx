@@ -1,6 +1,7 @@
 import { getLocaleParams } from '@/i18n/params'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
+import { getPageAlternates, localizedOpenGraph } from '@/i18n/metadata'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
@@ -18,9 +19,10 @@ interface OrderDetailPageProps {
 }
 
 export async function generateMetadata({params}: OrderDetailPageProps): Promise<Metadata> {
-  const {locale} = await getLocaleParams(params)
+  const {locale, id} = await getLocaleParams(params)
   const t = await getTranslations({locale, namespace: 'Commerce'})
-  return { title: t('detailsMetaTitle') }
+  const alternates = getPageAlternates(`/account/orders/${encodeURIComponent(id)}`, locale, [])
+  return { alternates, openGraph: { ...localizedOpenGraph(locale, alternates.languages), url: alternates.canonical }, title: t('detailsMetaTitle') }
 }
 
 const statusSteps = [

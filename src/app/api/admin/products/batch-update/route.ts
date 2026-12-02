@@ -1,3 +1,4 @@
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { invalidateHomeCache } from '@/lib/home-cache'
@@ -124,6 +125,7 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        const refreshFrench = await watchFrenchPublication('product', [existing.id])
         const product = await prisma.$transaction(async (tx) => {
           if (nextSlug !== existing.slug) {
             await saveLegacyProductSlug(tx, {
@@ -142,6 +144,7 @@ export async function POST(request: NextRequest) {
         })
 
         results.push({ success: true, slug: product.slug, id: product.id })
+        await refreshFrench()
         indexNowUrls.push(
           ...collectProductIndexNowUrls(
             { slug: existing.slug, isPublic: existing.isActive },

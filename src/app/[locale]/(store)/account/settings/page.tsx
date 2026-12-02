@@ -1,6 +1,7 @@
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
+import { getPageAlternates, localizedOpenGraph } from '@/i18n/metadata'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { formatDate } from '@/lib/utils'
@@ -10,7 +11,8 @@ import { AccountSettingsForm } from '@/components/store/account/account-settings
 export async function generateMetadata({params}: LocalePageProps): Promise<Metadata> {
   const {locale} = await getLocaleParams(params)
   const t = await getTranslations({locale, namespace: 'Commerce'})
-  return { title: t('settings') }
+  const alternates = getPageAlternates('/account/settings', locale)
+  return { alternates, openGraph: { ...localizedOpenGraph(locale, alternates.languages), url: alternates.canonical }, title: t('settings') }
 }
 
 export default async function AccountSettingsPage({ params }: LocalePageProps) {
@@ -72,7 +74,7 @@ export default async function AccountSettingsPage({ params }: LocalePageProps) {
           </div>
           <div>
             <p className="text-sm text-muted-foreground">{t('memberSince')}</p>
-            <p className="font-medium">{formatDate(user.createdAt)}</p>
+            <p className="font-medium">{formatDate(user.createdAt, locale)}</p>
           </div>
         </CardContent>
       </Card>

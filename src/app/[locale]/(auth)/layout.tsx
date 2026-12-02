@@ -7,16 +7,14 @@ import { Link } from '@/i18n/navigation'
 import { buildPageTitle } from '@/lib/seo-title'
 import styles from '../customer-pages.module.css'
 
-export const metadata: Metadata = {
-  title: {
-    default: buildPageTitle('Account Access'),
-    template: '%s | Laifappe',
-  },
-  description: 'Sign in or create a Laifappe account to manage quotes, orders, and account settings.',
-  robots: {
-    index: false,
-    follow: true,
-  },
+export async function generateMetadata({ params }: LocalePageProps): Promise<Metadata> {
+  const { locale } = await getLocaleParams(params)
+  const t = await getTranslations({ locale, namespace: 'Static' })
+  return {
+    title: { default: buildPageTitle(t('accountAccess'), { locale }), template: '%s | Laifappe' },
+    description: t('accountAccessDescription'),
+    robots: { index: false, follow: true },
+  }
 }
 
 export default async function AuthLayout({ children, params }: LocalePageProps & { children: React.ReactNode }) {

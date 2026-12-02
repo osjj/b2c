@@ -15,7 +15,7 @@ export default async function StoreLayout({ children, params }: LocalePageProps 
   return (
     <>
       {/* SEO: Organization Structured Data */}
-      <OrganizationJsonLd baseUrl={baseUrl} />
+      <OrganizationJsonLd locale={locale} baseUrl={baseUrl} />
       <AttributionLinkTracker />
 
       <NewHomeShell>

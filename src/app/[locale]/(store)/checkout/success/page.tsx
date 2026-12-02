@@ -1,3 +1,4 @@
+import { createPageMetadata } from '@/i18n/metadata'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
@@ -14,6 +15,10 @@ import { formatStoredMoney } from '@/lib/currency/commerce'
 import { SaveGuestOrder } from '@/components/store/save-guest-order'
 import { ClearCart } from '@/components/store/clear-cart'
 import styles from '../../../customer-pages.module.css'
+
+export const generateMetadata = createPageMetadata('/checkout/success', {
+  robots: { index: false, follow: false },
+})
 
 interface SuccessPageProps {
   params: LocalePageProps['params']

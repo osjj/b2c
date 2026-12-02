@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
@@ -384,6 +385,7 @@ export async function updateSolution(
   const sectionsWithMode = withRecommendationModeForSection(data.sections, data.recommendationMode)
   const normalizedSections = normalizeSections(sectionsWithMode)
 
+  const refreshFrench = await watchFrenchPublication('solution', [id])
   await prisma.$transaction(async (tx) => {
     await tx.solution.update({
       where: { id },
@@ -435,6 +437,7 @@ export async function updateSolution(
     }
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectSolutionIndexNowUrls(
       { slug: solution.slug, isPublic: solution.isActive },
@@ -462,8 +465,10 @@ export async function deleteSolution(id: string) {
     throw new Error('Solution not found')
   }
 
+  const refreshFrench = await watchFrenchPublication('solution', [id])
   await prisma.solution.delete({ where: { id } })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectSolutionIndexNowUrls(
       { slug: solution.slug, isPublic: solution.isActive },
@@ -489,11 +494,13 @@ export async function toggleSolutionActive(id: string) {
     throw new Error('Solution not found')
   }
 
+  const refreshFrench = await watchFrenchPublication('solution', [id])
   await prisma.solution.update({
     where: { id },
     data: { isActive: !solution.isActive },
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectSolutionIndexNowUrls(
       { slug: solution.slug, isPublic: solution.isActive },

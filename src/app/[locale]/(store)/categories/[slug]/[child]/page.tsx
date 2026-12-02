@@ -1,3 +1,4 @@
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getPublishedFrPaths } from '@/lib/published-fr-paths'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { AppLocale } from '@/i18n/routing'
@@ -72,7 +73,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const alternates = getPageAlternates(buildCategoryPagePath(category.slug, parent.slug, page), locale, translations.availableLocales)
   const seoContent = getCategorySeoContent(category, parent, locale)
 
-  const title = buildCategoryPageTitle(category.metaTitle || seoContent.metaTitle, page)
+  const title = buildCategoryPageTitle(category.metaTitle || seoContent.metaTitle, page, locale)
   const description = category.metaDescription || seoContent.metaDescription
 
   return {
@@ -96,7 +97,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
           ]
         : [],
       type: 'website',
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
     },
     twitter: {
       card: 'summary_large_image',
@@ -193,8 +194,8 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
         baseUrl={baseUrl}
         url={categoryUrl}
       />
-      <BreadcrumbJsonLd items={breadcrumbItems} />
-      <FaqJsonLd items={seoContent.faqs} />
+      <BreadcrumbJsonLd locale={locale} items={breadcrumbItems} />
+      <FaqJsonLd locale={locale} items={seoContent.faqs} />
 
       <CatalogListingLayout categories={navigationCategories} activeHref={activeNavigationHref}>
         <CatalogCategoryHeader

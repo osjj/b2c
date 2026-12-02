@@ -267,5 +267,7 @@
   "shortPassword": "Password must be at least 6 characters",
   "shortName": "Name must be at least 2 characters",
   "passwordMismatch": "Passwords do not match",
-  "emailExists": "Email already registered"
+  "emailExists": "Email already registered",
+  "accountAccess": "Account Access",
+  "accountAccessDescription": "Sign in or create a Laifappe account to manage quotes, orders, and account settings."
 }

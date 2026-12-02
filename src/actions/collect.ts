@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth-utils'
 import { generateUniqueProductSlug } from '@/lib/product-slug.server'
@@ -123,6 +124,7 @@ export async function updateCollectedProduct(
     })),
   }
 
+  const refreshFrench = await watchFrenchPublication('product', [productId])
   await prisma.$transaction([
     prisma.productImage.deleteMany({ where: { productId } }),
     prisma.priceTier.deleteMany({ where: { productId } }),
@@ -154,6 +156,7 @@ export async function updateCollectedProduct(
     }),
   ])
 
+  await refreshFrench()
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${productId}`)
   invalidateHomeCache('products')

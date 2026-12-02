@@ -1,3 +1,5 @@
+import { getDefaultCurrency } from '@/lib/currency/config'
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -37,6 +39,7 @@ export default async function GloveMarkingDecoderPage({ params }: LocalePageProp
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
+      inLanguage: locale,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
         { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -46,18 +49,19 @@ export default async function GloveMarkingDecoderPage({ params }: LocalePageProp
     {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
+      inLanguage: locale,
       name: 'Glove Marking Decoder',
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Any',
       url: `${siteUrl}${PATH}`,
       description: DESCRIPTION,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: getDefaultCurrency(locale) },
     },
   ]
 
   return (
     <div className={`${theme.page} ${styles.page}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, structuredData)) }} />
+      <JsonLd data={localizeToolMetadata(locale, structuredData)} />
       <nav className={styles.breadcrumb} aria-label={labels.breadcrumb}><ol>
         <li><Link href="/" aria-label={labels.home}><Home size={14} aria-hidden="true" /></Link></li>
         <li aria-hidden="true"><ChevronRight size={12} /></li>

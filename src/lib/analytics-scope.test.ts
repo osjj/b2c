@@ -33,3 +33,11 @@ test('keep public pages, ordinary login and unrelated callbacks measurable', () 
     assert.equal(isAnalyticsExcludedLocation(new URL(path, origin)), false, path)
   }
 })
+
+test('French login tracks shoppers but excludes the same-origin admin callback on both URL variants', () => {
+  for (const path of ['/fr/login', '/fr/login/']) {
+    assert.equal(isAnalyticsExcludedLocation(new URL(path, origin)), false)
+    assert.equal(isAnalyticsExcludedLocation(new URL(path + '?callbackUrl=%2Fadmin%2Forders', origin)), true)
+    assert.equal(isAnalyticsExcludedLocation(new URL(path + '?callbackUrl=https%3A%2F%2Fexample.net%2Fadmin', origin)), false)
+  }
+})

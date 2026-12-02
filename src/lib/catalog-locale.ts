@@ -1,3 +1,4 @@
+import { buildCategoryPagePath } from './category-pagination'
 import { cache } from 'react'
 import type { AppLocale } from '@/i18n/routing'
 import { prisma } from '@/lib/prisma'
@@ -102,7 +103,7 @@ export function categoryCoverage(nodes: HierarchyNode[], directCounts: Map<strin
   return { visibleIds, rollupCounts, children }
 }
 
-export const getFrenchCategoryVisibility = cache(async () => {
+export async function readFrenchCategoryVisibility() {
   const [categories, counts] = await Promise.all([
     prisma.category.findMany({
       where: { isActive: true },
@@ -112,8 +113,15 @@ export const getFrenchCategoryVisibility = cache(async () => {
       by: ['categoryId'], where: frVisibilityFilter('fr'), _count: { _all: true },
     }),
   ])
-  return categoryCoverage(
+  const coverage = categoryCoverage(
     categories.map(row => ({ ...row, translated: row.translations.length > 0 })),
     new Map(counts.map(row => [row.categoryId, row._count._all])),
   )
-})
+  const slugs = new Map(categories.map(row => [row.id, row.slug]))
+  const paths = new Map(categories.filter(row => coverage.visibleIds.has(row.id)).map(row => [
+    row.id, buildCategoryPagePath(row.slug, row.parentId ? slugs.get(row.parentId) : undefined),
+  ]))
+  return { ...coverage, paths }
+}
+
+export const getFrenchCategoryVisibility = cache(readFrenchCategoryVisibility)

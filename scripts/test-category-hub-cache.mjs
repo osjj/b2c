@@ -46,7 +46,11 @@ const catalog = [...expected, 'uncategorized', 'hidden'].map((slug) => ({
 })).reverse()
 const localeProps = { params: Promise.resolve({ locale: 'en' }) }
 const localeParams = { getLocaleParams: (params) => params }
+const seoAlternates = await load('../src/lib/seo-alternates.ts', {
+  './site-url': { getSiteUrl: () => 'https://www.laifappe.com' },
+})
 const metadata = await load('../src/i18n/metadata.ts', {
+  '@/lib/seo-alternates': seoAlternates,
   '@/lib/site-url': { getSiteUrl: () => 'https://www.laifappe.com' },
   './navigation': { getPathname: ({ locale, href }) => locale === 'en' ? href : `/${locale}${href}` },
   './params': localeParams,
@@ -133,6 +137,7 @@ async function mutationHarness({ denied = false, duplicate = false, products = 0
       zod: { z },
       '@/lib/auth-utils': { requireAdmin: async () => { if (denied) throw new Error('DENIED') } },
       '@/lib/indexnow-auto': { collectCategoryIndexNowUrls: () => [], scheduleIndexNowUrls: () => {} },
+      '@/lib/french-publication': { watchFrenchPublication: async () => async () => {} },
     },
   }
 }

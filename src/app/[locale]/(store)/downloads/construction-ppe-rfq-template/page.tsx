@@ -1,3 +1,5 @@
+import type { AppLocale } from '@/i18n/routing'
+import { JsonLd } from '@/components/seo/json-ld'
 import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import type { CopyTranslator } from '@/i18n/messages'
@@ -172,9 +174,9 @@ export default async function ConstructionPpeRfqTemplatePage({ params }: LocaleP
 
   return (
     <div className={styles.page}>
-      <BreadcrumbJsonLd items={breadcrumbItems} />
-      <FaqJsonLd items={getFaqItems(t)} />
-      <WebPageJsonLd url={pageUrl} />
+      <BreadcrumbJsonLd locale={locale} items={breadcrumbItems} />
+      <FaqJsonLd locale={locale} items={getFaqItems(t)} />
+      <WebPageJsonLd locale={locale} url={pageUrl} />
 
       <section className={styles.hero}>
         <div className="container mx-auto grid gap-10 px-4 py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,0.95fr)] lg:px-6 lg:py-16">
@@ -411,28 +413,25 @@ export default async function ConstructionPpeRfqTemplatePage({ params }: LocaleP
   )
 }
 
-function WebPageJsonLd({ url }: { url: string }) {
+function WebPageJsonLd({ url, locale }: { url: string; locale: AppLocale }) {
   const t = useTranslations('Static')
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
+    inLanguage: locale,
     name: t('constructionPpeRfqTemplateForBulkOrders'),
     description:
       t('downloadAConstructionPpeRfqTemplateForBulkOrdersCovering'),
     url,
-      mainEntity: {
+    mainEntity: {
       '@type': 'DigitalDocument',
+      inLanguage: 'en',
       name: t('constructionPpeRfqTemplate'),
       url: `${getSiteUrl()}${PDF_PATH}`,
-      fileFormat: t('applicationPdf'),
+      fileFormat: 'application/pdf',
     },
   }
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  )
+  return <JsonLd data={jsonLd} />
 }

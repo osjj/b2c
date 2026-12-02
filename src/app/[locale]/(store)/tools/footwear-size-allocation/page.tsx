@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -35,6 +36,7 @@ export default async function FootwearSizeAllocationPage({ params }: LocalePageP
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    inLanguage: locale,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -44,7 +46,7 @@ export default async function FootwearSizeAllocationPage({ params }: LocalePageP
 
   return (
     <div className={`${theme.page} ${styles.page}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumb)) }} />
+      <JsonLd data={localizeToolMetadata(locale, breadcrumb)} />
       <nav className={styles.breadcrumb} aria-label={labels.breadcrumb}>
         <ol>
           <li><Link href="/" aria-label={labels.home}><Home size={14} aria-hidden="true" /></Link></li>

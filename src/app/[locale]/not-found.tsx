@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { useTranslations } from 'next-intl'
 import type { Metadata } from 'next'
 import { Link } from '@/i18n/navigation'
@@ -11,21 +11,23 @@ import styles from './customer-pages.module.css'
 const baseUrl = getSiteUrl()
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('Static')
+  const locale = await getLocale()
+  const t = await getTranslations({ locale, namespace: 'Static' })
   return {
+    alternates: null,
     title: {
-      absolute: buildPageTitle(t('notFoundMetaTitle')),
+      absolute: buildPageTitle(t('notFoundMetaTitle'), { locale }),
     },
     description: t('notFoundMetaDescription'),
     openGraph: {
-      title: buildPageTitle(t('notFoundMetaTitle')),
+      title: buildPageTitle(t('notFoundMetaTitle'), { locale }),
       description: t('notFoundMetaDescription'),
       url: baseUrl,
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
-      title: buildPageTitle(t('notFoundMetaTitle')),
+      title: buildPageTitle(t('notFoundMetaTitle'), { locale }),
       description: t('notFoundMetaDescription'),
     },
     robots: {

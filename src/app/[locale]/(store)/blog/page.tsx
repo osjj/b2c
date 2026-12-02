@@ -1,5 +1,8 @@
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
+import { getBlogPageLocales } from '@/lib/published-blog-count'
+import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { getPageAlternates } from '@/i18n/metadata'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
@@ -36,14 +39,14 @@ export async function generateMetadata({ params: routeParams, searchParams }: Bl
   const params = await searchParams
   const page = normalizeBlogPage(params.page)
   const title = page > 1 ? t('arg1PageArg2', { arg1: t('blogMetaTitle'), arg2: page }) : t('blogMetaTitle')
-  const alternates = getPageAlternates(`/blog${page > 1 ? `?page=${page}` : ''}`, locale)
+  const alternates = getPageAlternates(`/blog${page > 1 ? `?page=${page}` : ''}`, locale, await getBlogPageLocales(page))
 
   return {
     title,
     description: t('blogMetaDescription'),
     alternates,
     openGraph: {
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
       title,
       description: t('blogMetaDescription'),
       url: alternates.canonical,
@@ -59,12 +62,13 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
   const params = await searchParams
   const page = normalizeBlogPage(params.page)
   const pageConfig = getStoreBlogPageConfig(page)
-  const [{ posts, total }, solutions] = await Promise.all([
+  const [{ posts, total }, solutions, availableLocales] = await Promise.all([
     getPublishedBlogPosts({
       skip: pageConfig.skip,
       take: pageConfig.take,
     }, locale),
     getPublishedSolutionCards(locale),
+    getBlogPageLocales(page),
   ])
   const totalPages = getStoreBlogTotalPages(total)
 
@@ -77,6 +81,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
 
   return (
     <div className={styles.page}>
+      <PageAlternatePaths alternatePaths={{ en: '/blog', fr: availableLocales.includes('fr') ? '/blog' : null }} />
       <div className={styles.frame}>
         <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <ol>

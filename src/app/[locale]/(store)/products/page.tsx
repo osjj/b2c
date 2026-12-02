@@ -1,3 +1,4 @@
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getPageAlternates } from '@/i18n/metadata'
@@ -56,11 +57,11 @@ export async function generateMetadata({ params: routeParams, searchParams }: Pr
 
   return {
     title: {
-      absolute: buildPageTitle(title),
+      absolute: buildPageTitle(title, { locale }),
     },
     description,
     openGraph: {
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
       title,
       description,
       url: alternates.canonical,

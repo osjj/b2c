@@ -135,6 +135,26 @@ export function collectCategoryIndexNowUrls(
   return Array.from(new Set([beforeUrl, afterUrl].filter((url): url is string => Boolean(url))))
 }
 
+export type FrenchPublicationPaths = {
+  details: string[]
+  categories: string[]
+}
+
+/** Stable edited pages and both sides of a rename/withdrawal. Only changed category visibility is broadcast. */
+export function collectFrenchPublicationPaths(before: FrenchPublicationPaths, current: FrenchPublicationPaths) {
+  const oldCategories = new Set(before.categories)
+  const newCategories = new Set(current.categories)
+  return [...new Set([
+    ...before.details, ...current.details,
+    ...before.categories.filter(path => !newCategories.has(path)),
+    ...current.categories.filter(path => !oldCategories.has(path)),
+  ])]
+}
+
+export function frenchIndexNowUrls(paths: string[]) {
+  return paths.map(path => canonicalUrl('/fr' + path))
+}
+
 export function isIndexNowAutoEnabled(
   environment: IndexNowAutoEnvironment = process.env
 ): boolean {

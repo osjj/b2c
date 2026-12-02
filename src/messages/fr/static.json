@@ -267,5 +267,7 @@
   "shortPassword": "Le mot de passe doit comporter au moins 6 caractères.",
   "shortName": "Le nom doit comporter au moins 2 caractères.",
   "passwordMismatch": "Les mots de passe ne correspondent pas.",
-  "emailExists": "Cette adresse e-mail est déjà enregistrée."
+  "emailExists": "Cette adresse e-mail est déjà enregistrée.",
+  "accountAccess": "Accès au compte",
+  "accountAccessDescription": "Connectez-vous ou créez un compte Laifappe pour gérer vos devis, vos commandes et vos paramètres."
 }

@@ -1,3 +1,4 @@
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPublishedFrPaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title, description,
     alternates,
     openGraph: {
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
       title, description, type: 'article', url: alternates.canonical,
       publishedTime: caseStudy.publishedAt || undefined,
       modifiedTime: caseStudy.updatedAt,
@@ -72,11 +73,11 @@ export default async function CasePage({ params }: Props) {
         ...(caseStudy.publishedAt ? { datePublished: caseStudy.publishedAt } : {}),
         dateModified: caseStudy.updatedAt,
         author: { '@type': 'Organization', name: COMPANY_NAME },
-        publisher: { '@type': 'Organization', name: COMPANY_NAME, url: baseUrl },
+        publisher: { '@type': 'Organization', name: COMPANY_NAME, url: getPageUrl('/', locale) },
         inLanguage: locale,
       },
       {
-        '@type': 'BreadcrumbList',
+        '@type': 'BreadcrumbList', inLanguage: locale,
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: t('home'), item: getPageUrl('/', locale) },
           { '@type': 'ListItem', position: 2, name: t('procurementCases'), item: getPageUrl('/cases', locale) },

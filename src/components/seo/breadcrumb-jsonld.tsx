@@ -1,16 +1,20 @@
+import { JsonLd } from './json-ld'
+import type { AppLocale } from '@/i18n/routing'
 interface BreadcrumbItem {
   name: string;
   url: string;
 }
 
 interface BreadcrumbJsonLdProps {
+  locale?: AppLocale
   items: BreadcrumbItem[];
 }
 
-export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
+export function BreadcrumbJsonLd({ items, locale = 'en' }: BreadcrumbJsonLdProps) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    inLanguage: locale,
     itemListElement: items.map((item, index) => ({
       "@type": "ListItem",
       position: index + 1,
@@ -19,10 +23,5 @@ export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
     })),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  );
+  return <JsonLd data={jsonLd} />
 }

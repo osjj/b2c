@@ -12,7 +12,7 @@ export const generateMetadata = createPageMetadata('/about', async locale => {
   const t = await getTranslations({ locale, namespace: 'Static' })
   return {
     title: {
-      absolute: buildPageTitle(t('aboutMetaTitle')),
+      absolute: buildPageTitle(t('aboutMetaTitle'), { locale }),
     },
     description:
       t('aboutMetaDescription'),

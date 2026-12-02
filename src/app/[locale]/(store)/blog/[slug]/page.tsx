@@ -1,3 +1,4 @@
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { useTranslations } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPublishedFrPaths } from '@/lib/published-fr-paths'
@@ -65,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     keywords,
     openGraph: {
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
       title,
       description,
       url: alternates.canonical,
@@ -143,6 +144,7 @@ export default async function BlogDetailPage({ params }: Props) {
     <div className={`${styles.page} ${styles.detailPage}`}>
       <PageAlternatePaths alternatePaths={{ en: postPath, fr: post.availableLocales.includes('fr') ? postPath : null }} />
       <ArticleJsonLd
+        locale={locale}
         type="BlogPosting"
         headline={post.title}
         description={description}
@@ -152,8 +154,8 @@ export default async function BlogDetailPage({ params }: Props) {
         dateModified={post.updatedAt}
         publisherLogoUrl={`${getSiteUrl()}/logo.png`}
       />
-      <BreadcrumbJsonLd items={breadcrumbItems} />
-      <FaqJsonLd items={faqItems} />
+      <BreadcrumbJsonLd locale={locale} items={breadcrumbItems} />
+      <FaqJsonLd locale={locale} items={faqItems} />
       <div className={styles.frame}>
         <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <ol>
@@ -215,7 +217,7 @@ export default async function BlogDetailPage({ params }: Props) {
             <div className={styles.articleBody}>
               {content?.blocks?.length ? (
                 <div className={styles.readingSheet}>
-                  <BlogContentRenderer imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={inlineProducts} />
+                  <BlogContentRenderer locale={locale} publishedFrPaths={publishedFrPaths} imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={inlineProducts} />
                 </div>
               ) : null}
               {commercialLinks || relatedTools.length > 0 ? (

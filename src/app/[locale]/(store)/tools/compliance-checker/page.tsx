@@ -1,3 +1,5 @@
+import { getDefaultCurrency } from '@/lib/currency/config'
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -114,6 +116,7 @@ export default async function CompliancePage({ params }: LocalePageProps) {
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage: locale,
     mainEntity: FAQ.map((f) => ({
       '@type': 'Question',
       name: f.q,
@@ -124,17 +127,19 @@ export default async function CompliancePage({ params }: LocalePageProps) {
   const appJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
+    inLanguage: locale,
     name: 'Safety Footwear Compliance Label Decoder',
     applicationCategory: 'BusinessApplication',
     description:
       'Free online decoder for ASTM F2413 and EN ISO 20345 safety-footwear certification codes.',
     operatingSystem: 'Web',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: getDefaultCurrency(locale) },
   }
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    inLanguage: locale,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -149,18 +154,9 @@ export default async function CompliancePage({ params }: LocalePageProps) {
 
   return (
     <div className={[theme.page, "min-h-screen pb-24"].join(" ")}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, faqJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, appJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
-      />
+      <JsonLd data={localizeToolMetadata(locale, faqJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, appJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
 
       <nav aria-label={labels.breadcrumb} className="container mx-auto max-w-5xl px-4 py-2.5 text-xs lg:px-6">
         <ol className="flex flex-wrap items-center gap-1.5 text-muted-foreground">

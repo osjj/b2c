@@ -6,7 +6,7 @@ import styles from '../../customer-pages.module.css'
 
 export const generateMetadata = createPageMetadata('/orders', async locale => {
   const t = await getTranslations({ locale, namespace: 'Commerce' })
-  const title = buildPageTitle(t('ordersMetaTitle'))
+  const title = buildPageTitle(t('ordersMetaTitle'), { locale })
   const description = t('ordersMetaDescription')
   return {
     title: {absolute: title}, description,

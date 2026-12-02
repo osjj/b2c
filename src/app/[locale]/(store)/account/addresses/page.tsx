@@ -1,6 +1,7 @@
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
+import { getPageAlternates, localizedOpenGraph } from '@/i18n/metadata'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,7 +16,8 @@ import { formatDate } from '@/lib/utils'
 export async function generateMetadata({params}: LocalePageProps): Promise<Metadata> {
   const {locale} = await getLocaleParams(params)
   const t = await getTranslations({locale, namespace: 'Commerce'})
-  return { title: t('addresses') }
+  const alternates = getPageAlternates('/account/addresses', locale)
+  return { alternates, openGraph: { ...localizedOpenGraph(locale, alternates.languages), url: alternates.canonical }, title: t('addresses') }
 }
 
 export default async function AccountAddressesPage({ params }: LocalePageProps) {

@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: LocalePageProps): Promise<Met
     description:
       t('layoutMetaDescription'),
     alternates: {
-      canonical: "./",
+      canonical: null,
     },
     keywords: [
       t('layoutMetaManufacturerKeyword'),
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: LocalePageProps): Promise<Met
     publisher: COMPANY_NAME,
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: locale === "fr" ? "fr_FR" : "en_US",
       url: baseUrl,
       siteName: "Laifappe",
       title: t('layoutMetaSocialTitle'),

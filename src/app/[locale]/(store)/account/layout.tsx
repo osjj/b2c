@@ -18,7 +18,7 @@ export async function generateMetadata({params}: LocalePageProps): Promise<Metad
   const {locale} = await getLocaleParams(params)
   const t = await getTranslations({locale, namespace: 'Commerce'})
   return {
-    title: {default: buildPageTitle(t('accountMetaTitle')), template: t('accountMetaTemplate')},
+    title: {default: buildPageTitle(t('accountMetaTitle'), { locale }), template: t('accountMetaTemplate')},
     description: t('accountMetaDescription'),
     robots: {index: false, follow: true},
   }

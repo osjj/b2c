@@ -82,3 +82,10 @@ test('ContentRenderer applies seamless classes only when explicitly enabled', ()
   assert.match(seamlessMarkup, /<figure class="mt-0 mb-6 leading-none w-full "/)
   assert.equal((defaultMarkup.match(/<figure class="my-6 leading-none w-full "/g) ?? []).length, 2)
 })
+
+test('product rich text uses the French route for a published link and labels an English fallback', () => {
+  const content = { blocks: [{ id: 'paragraph', type: 'paragraph', data: { text: '<a href="/blog/untranslated">Guide</a> <a href="/products/helmet">Casque</a>' } }] }
+  const markup = renderToStaticMarkup(<ContentRenderer content={content} locale="fr" publishedFrPaths={new Set(['/products/helmet'])} />)
+  assert.match(markup, /href="\/blog\/untranslated" hreflang="en" data-fallback-locale="en"/)
+  assert.match(markup, /href="\/fr\/products\/helmet"/)
+})

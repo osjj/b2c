@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -349,11 +350,13 @@ export async function updateCategory(
       })
     : null
 
+  const refreshFrench = await watchFrenchPublication('category', [id])
   await prisma.category.update({
     where: { id },
     data: result.data,
   })
 
+  await refreshFrench()
   const indexNowUrls = collectCategoryIndexNowUrls(
     {
       slug: existingCategory.slug,
@@ -429,8 +432,10 @@ export async function deleteCategory(id: string) {
     throw new Error('Cannot delete category with subcategories')
   }
 
+  const refreshFrench = await watchFrenchPublication('category', [id])
   await prisma.category.delete({ where: { id } })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectCategoryIndexNowUrls(
       {

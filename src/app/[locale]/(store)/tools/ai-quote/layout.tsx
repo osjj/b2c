@@ -1,3 +1,5 @@
+import { getDefaultCurrency } from '@/lib/currency/config'
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -6,7 +8,7 @@ import { buildPageTitle } from '@/lib/seo-title'
 
 export const generateMetadata = createPageMetadata('/tools/ai-quote', locale => localizeToolMetadata(locale, {
   title: {
-    absolute: buildPageTitle(getToolCopy(locale).text('AI Quote Generator | PPE & Safety Equipment Procurement Tool')),
+    absolute: buildPageTitle(getToolCopy(locale).text('AI Quote Generator | PPE & Safety Equipment Procurement Tool'), { locale }),
   },
   description:
     'Describe your workforce, job site, and hazards — our AI instantly generates a customized PPE procurement quote matched to your real product catalog. Export to PDF or Excel in seconds.',
@@ -56,6 +58,7 @@ export default async function AiQuoteLayout({ children, params }: LocalePageProp
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    inLanguage: locale,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -71,25 +74,20 @@ export default async function AiQuoteLayout({ children, params }: LocalePageProp
   const appJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
+    inLanguage: locale,
     name: 'AI Quote Generator',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Any',
     url: `${siteUrl}/tools/ai-quote`,
     description:
       'Describe your workforce and hazards to instantly generate a customized PPE procurement quote matched to the live product catalog.',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: getDefaultCurrency(locale) },
   }
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, appJsonLd)) }}
-      />
+      <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, appJsonLd)} />
       {children}
     </>
   )

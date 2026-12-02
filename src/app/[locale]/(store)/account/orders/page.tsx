@@ -1,6 +1,7 @@
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
+import { getPageAlternates, localizedOpenGraph } from '@/i18n/metadata'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { Package, ChevronRight } from 'lucide-react'
@@ -24,7 +25,8 @@ const statusColors: Record<string, 'default' | 'secondary' | 'destructive' | 'ou
 export async function generateMetadata({params}: LocalePageProps): Promise<Metadata> {
   const {locale} = await getLocaleParams(params)
   const t = await getTranslations({locale, namespace: 'Commerce'})
-  return { title: t('orders') }
+  const alternates = getPageAlternates('/account/orders', locale)
+  return { alternates, openGraph: { ...localizedOpenGraph(locale, alternates.languages), url: alternates.canonical }, title: t('orders') }
 }
 
 interface OrdersPageProps {

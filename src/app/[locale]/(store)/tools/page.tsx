@@ -1,3 +1,5 @@
+import { getDefaultCurrency } from '@/lib/currency/config'
+import { JsonLd } from '@/components/seo/json-ld'
 import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -118,6 +120,7 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    inLanguage: locale,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools` },
@@ -127,6 +130,7 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
   const collectionJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
+    inLanguage: locale,
     name: 'PPE Procurement Tools',
     description: 'Free toolkit for PPE procurement, sizing, compliance decoding and consumption planning.',
     url: `${siteUrl}/tools`,
@@ -138,11 +142,12 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
         position: i + 1,
         item: {
           '@type': 'WebApplication',
+          inLanguage: locale,
           name: tool.title,
           description: tool.description,
           url: `${siteUrl}${tool.href}`,
           applicationCategory: 'BusinessApplication',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          offers: { '@type': 'Offer', price: '0', priceCurrency: getDefaultCurrency(locale) },
         },
       })),
     },
@@ -156,8 +161,8 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, breadcrumbJsonLd)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localizeToolMetadata(locale, collectionJsonLd)) }} />
+      <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
+      <JsonLd data={localizeToolMetadata(locale, collectionJsonLd)} />
       <div className={styles.workbench}>
         <div className={styles.shell}>
           <nav aria-label={labels.breadcrumb} className={styles.breadcrumb}>

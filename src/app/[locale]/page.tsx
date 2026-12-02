@@ -16,12 +16,12 @@ export const generateMetadata = createPageMetadata('/', async locale => {
   const t = await getTranslations({ locale, namespace: 'Static' })
   return {
     title: {
-      absolute: buildPageTitle(t('homepageMetaTitle')),
+      absolute: buildPageTitle(t('homepageMetaTitle'), { locale }),
     },
     description: t('homepageMetaDescription'),
     openGraph: {
       type: "website",
-      title: buildPageTitle(t('homepageMetaTitle')),
+      title: buildPageTitle(t('homepageMetaTitle'), { locale }),
       description: t('homepageMetaDescription'),
       images: [
         {
@@ -34,7 +34,7 @@ export const generateMetadata = createPageMetadata('/', async locale => {
     },
     twitter: {
       card: "summary_large_image",
-      title: buildPageTitle(t('homepageMetaTitle')),
+      title: buildPageTitle(t('homepageMetaTitle'), { locale }),
       description: t('homepageMetaDescription'),
       images: ["/og-image-main.webp"],
     },
@@ -49,7 +49,7 @@ export default async function HomePage({ params }: LocalePageProps) {
 
   return (
     <>
-      <OrganizationJsonLd baseUrl={baseUrl} />
+      <OrganizationJsonLd locale={locale} baseUrl={baseUrl} />
       <NewHomePage locale={locale} />
     </>
   )

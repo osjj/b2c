@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
@@ -683,6 +684,7 @@ export async function updateProduct(
     excludeProductId: id,
   })
 
+  const refreshFrench = await watchFrenchPublication('product', [id])
   await prisma.$transaction(
     async (tx) => {
       // Delete existing images
@@ -802,6 +804,7 @@ export async function updateProduct(
   )
 
   after(() => updateProductEmbedding(id))
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectProductIndexNowUrls(
       { slug: currentProduct.slug, isPublic: currentProduct.isActive },
@@ -830,11 +833,13 @@ export async function archiveProduct(id: string) {
     throw new Error('Product not found')
   }
 
+  const refreshFrench = await watchFrenchPublication('product', [id])
   await prisma.product.update({
     where: { id },
     data: { isActive: false },
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectProductIndexNowUrls(
       { slug: product.slug, isPublic: product.isActive },
@@ -873,6 +878,7 @@ export async function deleteProduct(id: string) {
   }
 
   // Delete related records first (in order of dependencies)
+  const refreshFrench = await watchFrenchPublication('product', [id])
   await prisma.$transaction(async (tx) => {
     // Delete price tiers
     await tx.priceTier.deleteMany({ where: { productId: id } })
@@ -888,6 +894,7 @@ export async function deleteProduct(id: string) {
     await tx.product.delete({ where: { id } })
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectProductIndexNowUrls(
       { slug: product.slug, isPublic: product.isActive },

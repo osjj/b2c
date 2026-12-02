@@ -1,3 +1,4 @@
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { useLocale, useTranslations } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams } from '@/i18n/params'
@@ -123,7 +124,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     keywords,
     openGraph: {
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
       title,
       description,
       url: alternates.canonical,
@@ -263,6 +264,7 @@ export default async function SolutionDetailPage({ params }: Props) {
     <div className={styles.page}>
       <PageAlternatePaths alternatePaths={{ en: solutionPath, fr: solution.availableLocales.includes('fr') ? solutionPath : null }} />
       <ArticleJsonLd
+        locale={locale}
         type="TechArticle"
         headline={solution.title}
         description={description}
@@ -272,8 +274,8 @@ export default async function SolutionDetailPage({ params }: Props) {
         dateModified={solution.updatedAt}
         publisherLogoUrl={`${getSiteUrl()}/logo.png`}
       />
-      <BreadcrumbJsonLd items={breadcrumbItems} />
-      <FaqJsonLd items={faqItems} />
+      <BreadcrumbJsonLd locale={locale} items={breadcrumbItems} />
+      <FaqJsonLd locale={locale} items={faqItems} />
       <div className={styles.frame}>
         <nav className={styles.breadcrumb} aria-label={t('breadcrumb')}>
           <ol>

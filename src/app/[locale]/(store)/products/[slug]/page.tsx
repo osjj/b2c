@@ -1,3 +1,7 @@
+import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { getCurrencySettings } from '@/lib/currency/settings'
+import { getSchemaMoney } from '@/lib/currency/schema-money'
+import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { useTranslations } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams } from '@/i18n/params'
@@ -117,11 +121,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const alternates = getPageAlternates(`/products/${product.slug}`, locale, product.availableLocales)
+  const offer = getSchemaMoney(product.price, locale, await getCurrencySettings())
   const productImage = product.ogImage || product.images[0]?.url
   const productImageAlt = product.images[0]?.alt || product.name
 
   // Curated SEO fields win; generated fallbacks stop at clean phrase/sentence boundaries.
-  const title = buildProductMetaTitle(product)
+  const title = buildProductMetaTitle(product, locale)
   const description = buildProductMetaDescription({ ...product, description: product.description || t('productMetaFallback', { name: product.name }) })
 
   // Parse keywords from database or generate defaults
@@ -156,7 +161,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           ]
         : [],
       type: 'website',
-      locale: locale === 'en' ? 'en_US' : 'fr',
+      ...localizedOpenGraph(locale, alternates.languages),
     },
     twitter: {
       card: 'summary_large_image',
@@ -166,8 +171,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     alternates,
     other: {
-      'product:price:amount': String(product.price),
-      'product:price:currency': 'USD',
+      'product:price:amount': String(offer.price),
+      'product:price:currency': offer.priceCurrency,
     },
   }
 }
@@ -230,6 +235,7 @@ export default async function ProductDetailPage({
   const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
   const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
   const productContent = product.content as unknown as ProductContent
+  const publishedFrPaths = locale === 'fr' && productContent ? await getPublishedFrPaths() : undefined
   const minimumQuantity = normalizedPriceTiers.length > 0
     ? Math.min(...normalizedPriceTiers.map((tier) => tier.minQuantity)) : null
   const minimumOrderFromTier = minimumQuantity === null ? null : t('arg1Units', { arg1: minimumQuantity })
@@ -283,10 +289,12 @@ export default async function ProductDetailPage({
       <PageAlternatePaths alternatePaths={{ en: productPath, fr: product.availableLocales.includes('fr') ? productPath : null }} />
       <ProductJsonLd
         product={product}
+        locale={locale}
+        settings={await getCurrencySettings()}
         baseUrl={baseUrl}
         orderTiers={isWhiteFrpHelmet && isB2B ? normalizedPriceTiers : undefined}
       />
-      <BreadcrumbJsonLd items={breadcrumbItems} />
+      <BreadcrumbJsonLd locale={locale} items={breadcrumbItems} />
 
       <div className={styles.page}>
         <div className={styles.shell}>
@@ -408,7 +416,7 @@ export default async function ProductDetailPage({
           {productContent && (
             <section id="product-details" className={styles.contentSection}>
               <h2>{t('productDetails')}</h2>
-              <ContentRenderer content={productContent} seamlessDetailImages />
+              <ContentRenderer locale={locale} publishedFrPaths={publishedFrPaths} content={productContent} seamlessDetailImages />
             </section>
           )}
 

@@ -68,11 +68,13 @@ const built = await build({
     plugin.onResolve({ filter: /^@\/lib\/auth-utils$/ }, () => ({ path: 'auth', namespace: 'mock' }))
     plugin.onResolve({ filter: /^next\/cache$/ }, () => ({ path: 'cache', namespace: 'mock' }))
     plugin.onResolve({ filter: /^server-only$/ }, () => ({ path: 'server-only', namespace: 'mock' }))
+    plugin.onResolve({ filter: /^@\/lib\/french-publication$/ }, () => ({ path: 'publication', namespace: 'mock' }))
     plugin.onResolve({ filter: /indexnow|r2|email|pusher/i }, () => { throw new Error('Cases must not invoke external mutation hooks') })
     plugin.onResolve({ filter: /^case-test-state$/ }, () => ({ path: 'case-test-state', external: true }))
     plugin.onLoad({ filter: /.*/, namespace: 'mock' }, ({ path }) => ({
       loader: 'js', resolveDir: process.cwd(),
-      contents: path === 'server-only' ? '' : path === 'db'
+      contents: path === 'publication' ? 'export async function watchFrenchPublication(){return async () => {}}'
+        : path === 'server-only' ? '' : path === 'db'
         ? 'export const prisma = require("case-test-state").db;'
         : path === 'auth'
           ? 'export async function requireAdmin() { if (!require("case-test-state").state.authorized) throw new Error("Denied"); return { id: "test-admin" }; }'
