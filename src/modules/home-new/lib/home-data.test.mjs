@@ -5,6 +5,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { getAppPageStaticInfo } from 'next/dist/build/analysis/get-page-static-info.js';
+import { loadBindings } from 'next/dist/build/swc/index.js';
 // Exercise the installed Next cache implementation without connecting to a database.
 globalThis.AsyncLocalStorage = AsyncLocalStorage;
 const nextCache = (await import('next/cache.js')).default;
@@ -62,6 +64,18 @@ function fixture() {
     }
     return { entries, data, render, incrementalCache, counts: () => ({ productCalls, solutionCalls }), setStale: value => { stale = value; }, setFail: value => { fail = value; }, setPrice: value => { price = value; } };
 }
+test('prebuilt locale homepages allow ISR to render again after publication expires their cache', async () => {
+    await loadBindings();
+    const routeInfo = file => getAppPageStaticInfo({
+        pageFilePath: path.resolve('src/app/[locale]', file + '.tsx'),
+        page: '/[locale]/' + file, pageType: 'app', nextConfig: {}, isDev: false,
+    });
+    const [layout, page] = await Promise.all([routeInfo('layout'), routeInfo('page')]);
+    assert.ok(layout.generateStaticParams);
+    assert.equal(page.config.revalidate, 300);
+    // With fallback disabled, Next 16 returns 404 on an explicit ISR cache miss.
+    for (const segment of [layout, page]) assert.notEqual(segment.config?.dynamicParams, false);
+});
 test('public getters reuse successful Next cache entries, with independent 300 second tags', async () => {
     const f = fixture();
     for (let i = 0; i < 2; i++)
