@@ -1,5 +1,6 @@
 "use client"
 
+import { formatStoredMoney } from '@/lib/currency/commerce'
 import { useEffect, useState } from "react"
 import { User, Package, ShoppingCart } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -17,6 +18,7 @@ interface CustomerContext {
   orders: Array<{
     id: string
     orderNumber: string
+    currency: string
     total: string
     status: string
     createdAt: string
@@ -120,7 +122,7 @@ export function CustomerContext({ sessionId }: CustomerContextProps) {
                 </div>
                 <div className="flex justify-between mt-1 text-muted-foreground">
                   <span>{formatDate(order.createdAt)}</span>
-                  <span>{formatPrice(order.total)}</span>
+                  <span>{formatStoredMoney(order.total, 'en', order.currency)}</span>
                 </div>
               </div>
             ))}

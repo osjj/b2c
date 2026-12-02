@@ -40,3 +40,9 @@ test('buildPageTitle removes a dangling ampersand after truncation', () => {
     'Flame-Retardant Reflective Worker Coveralls for Mining'
   )
 })
+
+test('French titles remove dangling French stopwords only when truncating', () => {
+  assert.equal(buildPageTitle('Bottes de sécurité pour les équipes', { locale: 'fr', includeBrand: false, maxLength: 27 }), 'Bottes de sécurité')
+  assert.equal(buildPageTitle('Bottes de sécurité avec', { locale: 'fr', includeBrand: false }), 'Bottes de sécurité avec')
+  assert.equal(buildPageTitle('Guide technique', { locale: 'fr' }), 'Guide technique | Laifappe')
+})

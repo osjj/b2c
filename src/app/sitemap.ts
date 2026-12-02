@@ -3,7 +3,9 @@ import { prisma } from '@/lib/prisma'
 import { getSiteUrl } from '@/lib/site-url'
 import { normalizeSitemapImageUrls } from '@/lib/sitemap-images'
 import { listPublishedCases } from '@/lib/cases/data'
-import type { CaseView } from '@/lib/cases/types'
+import { sitemapLanguageEntries } from '@/lib/sitemap-locales'
+import { readFrenchCategoryVisibility } from '@/lib/catalog-locale'
+import { publishedFrench } from '@/lib/localized-content'
 
 export const revalidate = 3600
 export const dynamic = 'force-dynamic'
@@ -27,7 +29,10 @@ const SOLUTIONS_HUB_LASTMOD = new Date('2026-05-09')
 const BLOG_HUB_LASTMOD = new Date('2026-05-09')
 const EXCLUDED_SOLUTION_SLUGS = new Set(['ppe-safety-equipment-for-construction-sites'])
 
-type SitemapProduct = {
+const translationDate = { where: publishedFrench, select: { updatedAt: true } }
+type TranslationDates = { translations: { updatedAt: Date }[] }
+
+type SitemapProduct = TranslationDates & {
   slug: string
   updatedAt: Date
   images: Array<{
@@ -35,7 +40,8 @@ type SitemapProduct = {
   }>
 }
 
-type SitemapCategory = {
+type SitemapCategory = TranslationDates & {
+  id: string
   slug: string
   updatedAt: Date
   image: string | null
@@ -45,13 +51,13 @@ type SitemapCategory = {
   } | null
 }
 
-type SitemapSolution = {
+type SitemapSolution = TranslationDates & {
   slug: string
   updatedAt: Date
   coverImage: string | null
 }
 
-type SitemapBlogPost = {
+type SitemapBlogPost = TranslationDates & {
   slug: string
   publishedAt: Date | null
   createdAt: Date
@@ -184,15 +190,19 @@ async function safeQuery<T>(query: Promise<T>, fallback: T): Promise<T> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl()
-  const staticPages = buildStaticPages(baseUrl)
+  const staticPages = [
+    ...buildStaticPages(baseUrl),
+    ...['/contact', '/faq', '/quote'].map(path => ({ url: baseUrl + path })),
+  ]
 
-  const [products, categories, solutions, blogPosts, cases] = await Promise.all([
+  const [products, categories, solutions, blogPosts, cases, frenchCategories] = await Promise.all([
     safeQuery<SitemapProduct[]>(
       prisma.product.findMany({
         where: { isActive: true },
         select: {
           slug: true,
           updatedAt: true,
+          translations: translationDate,
           images: {
             orderBy: [
               { sortOrder: 'asc' },
@@ -209,8 +219,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       prisma.category.findMany({
         where: { isActive: true },
         select: {
-          slug: true,
+          id: true, slug: true,
           updatedAt: true,
+          translations: translationDate,
           image: true,
           parent: { select: { slug: true, isActive: true } },
         },
@@ -220,7 +231,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     safeQuery<SitemapSolution[]>(
       prisma.solution.findMany({
         where: { isActive: true },
-        select: { slug: true, updatedAt: true, coverImage: true },
+        select: { slug: true, updatedAt: true, coverImage: true, translations: translationDate },
       }),
       [],
     ),
@@ -232,12 +243,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           publishedAt: true,
           createdAt: true,
           updatedAt: true,
+          translations: translationDate,
           coverImage: true,
         },
       }),
       [],
     ),
-    safeQuery<CaseView[]>(listPublishedCases(), []),
+    safeQuery(listPublishedCases(), []),
+    safeQuery(readFrenchCategoryVisibility().then(data => data.visibleIds), new Set<string>()),
   ])
 
   const productPages: MetadataRoute.Sitemap = products.map((product) => ({
@@ -292,12 +305,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...buildImageSitemapField(baseUrl, [caseStudy.coverImage]),
   }))
 
+  const translations = new Map<string, Date | undefined>()
+  for (const [section, rows] of [
+    ['products', products], ['blog', blogPosts], ['solutions', solutions],
+  ] as const) {
+    for (const row of rows) {
+      if (row.translations[0]) translations.set('/' + section + '/' + row.slug, row.translations[0].updatedAt)
+    }
+  }
+  for (const category of categories) {
+    if (frenchCategories.has(category.id)) {
+      const segments = [category.parent?.slug, category.slug].filter(Boolean)
+      translations.set('/categories/' + segments.join('/'), category.translations[0]?.updatedAt)
+    }
+  }
+  for (const record of cases) {
+    if (record.availableLocales.includes('fr')) translations.set('/cases/' + record.slug, undefined)
+  }
+
+  const dynamicPages = [...productPages, ...categoryPages, ...solutionPages, ...blogPostPages, ...casePages]
   return [
-    ...staticPages,
-    ...productPages,
-    ...categoryPages,
-    ...solutionPages,
-    ...blogPostPages,
-    ...casePages,
+    ...staticPages.flatMap(entry => sitemapLanguageEntries(entry, baseUrl, true)),
+    ...dynamicPages.flatMap(entry => {
+      const path = new URL(entry.url).pathname
+      return sitemapLanguageEntries(entry, baseUrl, translations.has(path), translations.get(path))
+    }),
   ]
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './product-detail.module.css'
 
@@ -19,14 +20,15 @@ export function ProductSectionTabs({
   hasSpecifications,
   hasDetails,
 }: ProductSectionTabsProps) {
+  const t = useTranslations('Catalog')
   const tabs = useMemo<Tab[]>(
     () =>
       [
-        hasDescription && { id: 'description', label: 'Description' },
-        hasSpecifications && { id: 'specifications', label: 'Specifications' },
-        hasDetails && { id: 'product-details', label: 'Product Details' },
+        hasDescription && { id: 'description', label: t('description') },
+        hasSpecifications && { id: 'specifications', label: t('specifications') },
+        hasDetails && { id: 'product-details', label: t('productDetails') },
       ].filter(Boolean) as Tab[],
-    [hasDescription, hasSpecifications, hasDetails]
+    [hasDescription, hasSpecifications, hasDetails, t]
   )
 
   const [activeId, setActiveId] = useState<string>(tabs[0]?.id ?? '')
@@ -82,7 +84,7 @@ export function ProductSectionTabs({
   if (tabs.length === 0) return null
 
   return (
-    <nav ref={navRef} aria-label="Product information" className={styles.sectionNav}>
+    <nav ref={navRef} aria-label={t('productInformation')} className={styles.sectionNav}>
       <div className={styles.shell}>
         {tabs.map(({ id, label }) => (
           <a

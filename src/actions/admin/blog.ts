@@ -1,6 +1,9 @@
 'use server'
 
+import { frenchListWhere, frenchStatusSelection, type FrenchListFilter } from '@/lib/admin/french-list-filter'
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { z } from 'zod'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { Prisma } from '@prisma/client'
@@ -99,7 +102,7 @@ export async function createBlogPost(
   )
 
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/blog')
   redirect('/admin/blog')
 }
 
@@ -139,6 +142,7 @@ export async function updateBlogPost(
     publishedAt = null
   }
 
+  const refreshFrench = await watchFrenchPublication('blog', [id])
   await prisma.blogPost.update({
     where: { id },
     data: {
@@ -155,6 +159,7 @@ export async function updateBlogPost(
     },
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectBlogIndexNowUrls(
       { slug: existing.slug, isPublic: existing.isPublished },
@@ -163,10 +168,10 @@ export async function updateBlogPost(
   )
 
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
-  revalidatePath(`/blog/${parsed.data.slug}`)
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/blog/${parsed.data.slug}`)
   if (parsed.data.slug !== existing.slug) {
-    revalidatePath(`/blog/${existing.slug}`)
+    revalidateStorefrontPath(`/blog/${existing.slug}`)
   }
   redirect('/admin/blog')
 }
@@ -175,7 +180,9 @@ export async function deleteBlogPost(id: string) {
   await requireAdmin()
   const existing = await prisma.blogPost.findUnique({ where: { id } })
   if (!existing) return
+  const refreshFrench = await watchFrenchPublication('blog', [id])
   await prisma.blogPost.delete({ where: { id } })
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectBlogIndexNowUrls(
       { slug: existing.slug, isPublic: existing.isPublished },
@@ -183,8 +190,8 @@ export async function deleteBlogPost(id: string) {
     )
   )
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
-  revalidatePath(`/blog/${existing.slug}`)
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/blog/${existing.slug}`)
 }
 
 export async function toggleBlogPostPublish(id: string) {
@@ -192,6 +199,7 @@ export async function toggleBlogPostPublish(id: string) {
   const existing = await prisma.blogPost.findUnique({ where: { id } })
   if (!existing) return
   const nowPublishing = !existing.isPublished
+  const refreshFrench = await watchFrenchPublication('blog', [id])
   await prisma.blogPost.update({
     where: { id },
     data: {
@@ -199,6 +207,7 @@ export async function toggleBlogPostPublish(id: string) {
       publishedAt: nowPublishing ? existing.publishedAt ?? new Date() : null,
     },
   })
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectBlogIndexNowUrls(
       { slug: existing.slug, isPublic: existing.isPublished },
@@ -206,8 +215,8 @@ export async function toggleBlogPostPublish(id: string) {
     )
   )
   revalidatePath('/admin/blog')
-  revalidatePath('/blog')
-  revalidatePath(`/blog/${existing.slug}`)
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/blog/${existing.slug}`)
 }
 
 export async function getAdminBlogPosts(params: {
@@ -215,6 +224,7 @@ export async function getAdminBlogPosts(params: {
   pageSize?: number
   search?: string
   status?: 'all' | 'published' | 'draft'
+  frStatus?: FrenchListFilter
 }) {
   await requireAdmin()
 
@@ -223,7 +233,7 @@ export async function getAdminBlogPosts(params: {
   const search = params.search?.trim() ?? ''
   const status = params.status ?? 'all'
 
-  const where: Prisma.BlogPostWhereInput = {}
+  const where: Prisma.BlogPostWhereInput = frenchListWhere(params.frStatus ?? 'all')
   if (search) {
     where.OR = [
       { title: { contains: search, mode: 'insensitive' } },
@@ -247,6 +257,7 @@ export async function getAdminBlogPosts(params: {
         excerpt: true,
         coverImage: true,
         isPublished: true,
+        translations: frenchStatusSelection,
         publishedAt: true,
         createdAt: true,
         updatedAt: true,
@@ -255,7 +266,7 @@ export async function getAdminBlogPosts(params: {
   ])
 
   return {
-    posts,
+    posts: posts.map(({ translations, ...post }) => ({ ...post, frStatus: translations[0]?.status ?? null })),
     pagination: {
       page,
       pageSize,

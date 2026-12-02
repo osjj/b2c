@@ -1,10 +1,11 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth-utils";
 
-export interface SeoSettings {
+export type SeoSettings = {
   defaultTitle: string;
   titleTemplate: string;
   defaultDescription: string;
@@ -32,12 +33,12 @@ export async function updateSeoSettings(data: SeoSettings) {
 
   await prisma.setting.upsert({
     where: { key: SEO_SETTINGS_KEY },
-    update: { value: data as any },
-    create: { key: SEO_SETTINGS_KEY, value: data as any },
+    update: { value: data },
+    create: { key: SEO_SETTINGS_KEY, value: data },
   });
 
   revalidatePath("/admin/settings");
-  revalidatePath("/");
+  revalidateStorefrontPath("/");
 
   return { success: true };
 }

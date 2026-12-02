@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { TocItem } from '@/lib/blog-toc'
 import styles from './blog-layout.module.css'
 
 export function BlogTocNavigation({ items }: { items: TocItem[] }) {
+  const t = useTranslations('Content')
   const listId = useId()
   const [expanded, setExpanded] = useState(false)
   const [activeId, setActiveId] = useState(items[0]?.id)
@@ -49,9 +51,8 @@ export function BlogTocNavigation({ items }: { items: TocItem[] }) {
   }, [items])
 
   return (
-    <nav aria-label="On this page" className={styles.toc}>
-      <p className={styles.tocHeading}>
-        On this page <span>{items.length} sections</span>
+    <nav aria-label={t('onThisPage')} className={styles.toc}>
+      <p className={styles.tocHeading}>{t('onThisPage')} <span>{items.length} sections</span>
       </p>
       <button
         type="button"
@@ -59,9 +60,7 @@ export function BlogTocNavigation({ items }: { items: TocItem[] }) {
         aria-expanded={expanded}
         className={styles.tocToggle}
         onClick={() => setExpanded(!expanded)}
-      >
-        On this page
-        <span>{items.length} sections</span>
+      >{t('onThisPage')}<span>{items.length} sections</span>
         <ChevronDown size={17} aria-hidden="true" />
       </button>
       <ol id={listId} className={styles.tocList} data-expanded={expanded}>

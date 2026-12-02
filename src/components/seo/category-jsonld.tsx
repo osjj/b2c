@@ -1,3 +1,5 @@
+import { JsonLd } from './json-ld'
+import type { AppLocale } from "@/i18n/routing";
 import { Category } from "@prisma/client";
 import { getCategorySeoContent } from "@/lib/category-seo-content";
 
@@ -7,6 +9,7 @@ interface ProductForJsonLd {
 }
 
 interface CategoryJsonLdProps {
+  locale?: AppLocale;
   category: Category;
   products: ProductForJsonLd[];
   baseUrl: string;
@@ -16,12 +19,13 @@ interface CategoryJsonLdProps {
   url?: string;
 }
 
-export function CategoryJsonLd({ category, products, baseUrl, url }: CategoryJsonLdProps) {
+export function CategoryJsonLd({ category, products, baseUrl, url, locale = "en" }: CategoryJsonLdProps) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
+    inLanguage: locale,
     name: category.name,
-    description: getCategorySeoContent(category).heroDescription ?? category.description,
+    description: getCategorySeoContent(category, undefined, locale).heroDescription ?? category.description,
     url: url ?? `${baseUrl}/categories/${category.slug}`,
     mainEntity: {
       "@type": "ItemList",
@@ -35,10 +39,5 @@ export function CategoryJsonLd({ category, products, baseUrl, url }: CategoryJso
     },
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  );
+  return <JsonLd data={jsonLd} />
 }

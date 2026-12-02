@@ -163,6 +163,7 @@
 
 .orderPanel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -318,6 +319,8 @@
   width: 100%;
   height: auto;
   min-height: 3rem;
+  white-space: normal;
+  text-align: center;
   border: 1px solid transparent;
   border-radius: 2px;
   background: var(--catalog-accent, #c83a06);
@@ -486,6 +489,11 @@
 }
 
 @media (max-width: 25rem) {
+  .galleryCounter:lang(fr) {
+    left: 0.75rem;
+    translate: none;
+  }
+
   .summary {
     grid-template-columns: 1fr;
   }

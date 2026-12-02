@@ -1,4 +1,6 @@
-import Link from 'next/link'
+import { canShowStorefrontLink } from '@/i18n/published-links'
+import { useLocale, useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import {
   ArrowRight,
   CheckCircle2,
@@ -42,6 +44,7 @@ type CategorySeoContentProps = {
   childCount: number
   relatedLinks: CategoryLink[]
   popularProductLinks: ProductLink[]
+  publishedFrPaths?: ReadonlySet<string>
   productNames: string[]
 }
 
@@ -53,28 +56,32 @@ export function CategorySeoContent({
   relatedLinks,
   popularProductLinks,
   productNames,
+  publishedFrPaths,
 }: CategorySeoContentProps) {
-  const content = getCategorySeoContent(category, parent)
-  const catalogSignals = extractCatalogSignals(productNames)
+  const t = useTranslations('Catalog')
+  const locale = useLocale()
+  const visible = (href: string) => !publishedFrPaths || canShowStorefrontLink(href, publishedFrPaths)
+  const content = getCategorySeoContent(category, parent, locale)
+  const catalogSignals = extractCatalogSignals(productNames, locale)
   const subcategoryClusterItems: TopicClusterItem[] = relatedLinks.slice(0, 4).map((item) => ({
     title: parent
-      ? `Explore ${item.name} in ${parent.name}`
-      : `Explore ${item.name} under ${category.name}`,
+      ? t('exploreArg1InArg2', { arg1: item.name, arg2: parent.name })
+      : t('exploreArg1UnderArg2', { arg1: item.name, arg2: category.name }),
     description: parent
-      ? `Compare ${item.name.toLowerCase()} with other options in the ${parent.name.toLowerCase()} range.`
-      : `Compare ${item.name.toLowerCase()} for your team's tasks and equipment requirements.`,
+      ? t('compareArg1WithOtherOptionsInTheArg2', { arg1: item.name.toLowerCase(), arg2: parent.name.toLowerCase() })
+      : t('compareArg1ForYourTeamSTasksAnd', { arg1: item.name.toLowerCase() }),
     href: item.href,
   }))
   const productClusterItems: TopicClusterItem[] = popularProductLinks.slice(0, 4).map((item) => ({
-    title: `View ${item.name}`,
-    description: `Open the product page to review specifications, images, and use details for this item.`,
+    title: t('viewArg1', { arg1: item.name }),
+    description: t('openTheProductPageToReviewSpecificationsImages'),
     href: item.href,
   }))
-  const architectureClusterItems: TopicClusterItem[] = parent
+  const architectureClusterItems: TopicClusterItem[] = parent && visible(`/categories/${parent.slug}`)
     ? [
         {
-          title: `Return to ${parent.name}`,
-          description: `Compare more ${parent.name.toLowerCase()} options for the same workplace or PPE kit.`,
+          title: t('returnToArg1', { arg1: parent.name }),
+          description: t('compareMoreArg1OptionsForTheSameWorkplace', { arg1: parent.name.toLowerCase() }),
           href: `/categories/${parent.slug}`,
         },
       ]
@@ -82,19 +89,19 @@ export function CategorySeoContent({
   const topicClusterGroups = [
     {
       key: 'subcategories',
-      title: parent ? 'Related categories' : 'Subcategories',
+      title: parent ? t('relatedCategories') : t('subcategories'),
       icon: FolderTree,
       items: subcategoryClusterItems,
     },
     {
       key: 'products',
-      title: 'Product examples',
+      title: t('productExamples'),
       icon: Sparkles,
       items: productClusterItems,
     },
     {
       key: 'architecture',
-      title: 'Parent category',
+      title: t('parentCategory'),
       icon: Layers3,
       items: architectureClusterItems,
     },
@@ -117,34 +124,30 @@ export function CategorySeoContent({
           <div className={styles.fact}>
             <ShieldCheck aria-hidden="true" />
             <div>
-              <p className={styles.factLabel}>Products in this range</p>
+              <p className={styles.factLabel}>{t('productsInThisRange')}</p>
               <p>
-                {productCount} product{productCount === 1 ? '' : 's'} currently listed in this category
-              </p>
+                {t('listedCount', { count: productCount })}</p>
             </div>
           </div>
 
           <div className={styles.fact}>
             <Layers3 aria-hidden="true" />
             <div>
-              <p className={styles.factLabel}>Compare product types</p>
+              <p className={styles.factLabel}>{t('compareProductTypes')}</p>
               <p>
                 {childCount > 0
-                  ? `${childCount} product families to explore`
-                  : 'Review product details or send us your requirements'}
+                  ? t('arg1ProductFamiliesToExplore', { arg1: childCount })
+                  : t('reviewProductDetailsOrSendUsYourRequirements')}
               </p>
             </div>
           </div>
 
           <p className={styles.factNote}>
-            {parent ? (
-              <>
-                Compare more options in{' '}
-                <Link href={`/categories/${parent.slug}`}>{parent.name}</Link>{' '}
-                when selecting equipment for the same team or task.
-              </>
+            {parent && visible(`/categories/${parent.slug}`) ? (
+              <>{t('compareMoreOptionsIn')}{' '}
+                <Link href={`/categories/${parent.slug}`}>{parent.name}</Link>{' '}{t('whenSelectingEquipmentForTheSameTeamOr')}</>
             ) : (
-              'Compare the relevant product family, then review individual models for the fit, materials, and details your task requires.'
+              t('compareProductFamilies')
             )}
           </p>
         </aside>
@@ -226,13 +229,13 @@ export function CategorySeoContent({
           </div>
           {(content.comparisonTable.guideHref || content.comparisonTable.ctaHref) && (
             <div className={styles.tableActions}>
-              {content.comparisonTable.ctaHref && content.comparisonTable.ctaLabel && (
+              {content.comparisonTable.ctaHref && visible(content.comparisonTable.ctaHref) && content.comparisonTable.ctaLabel && (
                 <Link href={content.comparisonTable.ctaHref} className={styles.tablePrimaryCta}>
                   {content.comparisonTable.ctaLabel}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               )}
-              {content.comparisonTable.guideHref && content.comparisonTable.guideLabel && (
+              {content.comparisonTable.guideHref && visible(content.comparisonTable.guideHref) && content.comparisonTable.guideLabel && (
                 <Link href={content.comparisonTable.guideHref} className={styles.tableSecondaryLink}>
                   {content.comparisonTable.guideLabel}
                   <ArrowRight aria-hidden="true" />
@@ -245,10 +248,8 @@ export function CategorySeoContent({
 
       {catalogSignals.length > 0 && (
         <section className={styles.panel}>
-          <h2>{category.name} product highlights</h2>
-          <p>
-            Explore the product types and named features shown here. Review each model&apos;s details when comparing options for your workplace.
-          </p>
+          <h2>{category.name} {t('productHighlights')}</h2>
+          <p>{t('exploreTheProductTypesAndNamedFeaturesShown')}</p>
           <ul className={styles.tags}>
             {catalogSignals.map((signal) => (
               <li key={signal}>{signal}</li>
@@ -259,8 +260,8 @@ export function CategorySeoContent({
 
       {topicClusterGroups.length > 0 && (
         <section className={styles.panel}>
-          <h2>Related products and categories</h2>
-          <p>Compare related product families and individual models before preparing your enquiry.</p>
+          <h2>{t('relatedProductsAndCategories')}</h2>
+          <p>{t('compareRelatedProductFamiliesAndIndividualModelsBefore')}</p>
 
           <div className={styles.related}>
             {topicClusterGroups.map((group) => {

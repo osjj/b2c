@@ -1,9 +1,13 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import type { AppLocale } from '@/i18n/routing'
+import { projectPublishedContent, publishedFrench } from '@/lib/localized-content'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth-utils'
 import {
@@ -54,7 +58,7 @@ const solutionSchema = z.object({
   seoKeywords: z.string().optional().nullable(),
   recommendationMode: z.enum(RECOMMENDATION_MODES).default('rule'),
   manualProductIds: z.array(z.string()).default([]),
-  sections: z.array(sectionSchema).default([]),
+  sections: z.array(sectionSchema).refine(rows => new Set(rows.map(row => row.key.trim())).size === rows.length, 'Duplicate section key').default([]),
 })
 
 export type SolutionState = {
@@ -85,14 +89,13 @@ const parseUsageScenes = (formData: FormData) => {
   return values
 }
 
-const parseSectionsField = (formData: FormData): SolutionSectionInput[] => {
+const parseSectionsField = (formData: FormData): unknown => {
   const value = formData.get('sections')
   if (!value || typeof value !== 'string' || value === 'null') return []
   try {
-    const parsed = JSON.parse(value)
-    return Array.isArray(parsed) ? parsed : []
+    return JSON.parse(value)
   } catch {
-    return []
+    return null
   }
 }
 
@@ -136,12 +139,15 @@ export async function getSolutions({
   isActive?: boolean
   activeOnly?: boolean
   excludeSlugs?: string[]
-} = {}) {
+} = {}, locale: AppLocale = 'en') {
   const where: Prisma.SolutionWhereInput = {}
+  if (locale === 'fr') where.translations = { some: publishedFrench }
 
   if (search) {
     where.OR = [
-      { title: { contains: search, mode: 'insensitive' } },
+      locale === 'fr'
+        ? { translations: { some: { ...publishedFrench, title: { contains: search, mode: 'insensitive' } } } }
+        : { title: { contains: search, mode: 'insensitive' } },
       { slug: { contains: search, mode: 'insensitive' } },
     ]
   }
@@ -150,7 +156,9 @@ export async function getSolutions({
     where.usageScenes = { has: usageScene }
   }
 
-  if (typeof isActive === 'boolean') {
+  if (locale === 'fr') {
+    where.isActive = true
+  } else if (typeof isActive === 'boolean') {
     where.isActive = isActive
   } else if (activeOnly) {
     where.isActive = true
@@ -163,6 +171,7 @@ export async function getSolutions({
   const [solutions, total] = await Promise.all([
     prisma.solution.findMany({
       where,
+      include: { translations: { where: publishedFrench, select: solutionTranslationFields } },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
       skip: typeof skip === 'number' ? skip : (page - 1) * limit,
       take: limit,
@@ -171,7 +180,7 @@ export async function getSolutions({
   ])
 
   return {
-    solutions,
+    solutions: solutions.flatMap((record) => projectPublishedContent(record, locale) ?? []),
     pagination: {
       page,
       limit,
@@ -195,16 +204,41 @@ export async function getSolution(id: string) {
 }
 
 // Get solution by slug (for store)
-export async function getSolutionBySlug(slug: string) {
+const solutionTranslationFields = { title: true, excerpt: true, seoTitle: true, seoDescription: true, seoKeywords: true } as const
+
+export async function getPublishedSolutionCards(locale: AppLocale = 'en') {
+  const records = await prisma.solution.findMany({
+    where: {
+      isActive: true, slug: { not: 'ppe-safety-equipment-for-construction-sites' },
+      ...(locale === 'fr' && { translations: { some: publishedFrench } }),
+    },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    select: {
+      id: true, slug: true, title: true, excerpt: true, coverImage: true,
+      translations: { where: publishedFrench, select: { title: true, excerpt: true } },
+    },
+  })
+  return records.flatMap((record) => projectPublishedContent(record, locale) ?? [])
+}
+
+export async function getSolutionBySlug(slug: string, locale: AppLocale = 'en') {
   const solution = await prisma.solution.findFirst({
-    where: { slug, isActive: true },
+    where: { slug, isActive: true, ...(locale === 'fr' && { translations: { some: publishedFrench } }) },
     include: {
-      sections: { orderBy: { sort: 'asc' } },
+      translations: { where: publishedFrench, select: solutionTranslationFields },
+      sections: {
+        where: locale === 'fr' ? { translations: { some: publishedFrench } } : undefined,
+        orderBy: { sort: 'asc' },
+        include: { translations: { where: publishedFrench, select: { title: true, data: true } } },
+      },
       productLinks: { orderBy: { sort: 'asc' } },
     },
   })
 
-  return solution
+  if (!solution) return null
+  const localized = projectPublishedContent(solution, locale)
+  if (!localized) return null
+  return { ...localized, sections: solution.sections.flatMap((section) => projectPublishedContent(section, locale) ?? []) }
 }
 
 // Create solution
@@ -296,8 +330,8 @@ export async function createSolution(
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
   redirect('/admin/solutions')
 }
 
@@ -350,6 +384,7 @@ export async function updateSolution(
   const sectionsWithMode = withRecommendationModeForSection(data.sections, data.recommendationMode)
   const normalizedSections = normalizeSections(sectionsWithMode)
 
+  const refreshFrench = await watchFrenchPublication('solution', [id])
   await prisma.$transaction(async (tx) => {
     await tx.solution.update({
       where: { id },
@@ -367,21 +402,16 @@ export async function updateSolution(
       },
     })
 
-    await tx.solutionSection.deleteMany({ where: { solutionId: id } })
-
-    if (normalizedSections.length) {
-      await tx.solutionSection.createMany({
-        data: normalizedSections.map((section) => ({
-          id: createId(),
-          solutionId: id,
-          sort: section.sort,
-          type: section.type,
-          key: section.key,
-          title: section.title,
-          enabled: section.enabled,
-          data: section.data,
-        })),
-      })
+    if (formData.has('sections')) {
+      await tx.solutionSection.deleteMany({ where: { solutionId: id, key: { notIn: normalizedSections.map(section => section.key) } } })
+      for (const section of normalizedSections) {
+        const where = { solutionId_key: { solutionId: id, key: section.key } }
+        const previous = await tx.solutionSection.findUnique({ where, select: { id: true, type: true } })
+        if (previous && previous.type !== section.type) {
+          await tx.solutionSectionTranslation.updateMany({ where: { solutionSectionId: previous.id }, data: { status: 'DRAFT' } })
+        }
+        await tx.solutionSection.upsert({ where, create: { id: createId(), solutionId: id, ...section }, update: section })
+      }
     }
 
     await tx.solutionProductLink.deleteMany({
@@ -401,6 +431,7 @@ export async function updateSolution(
     }
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectSolutionIndexNowUrls(
       { slug: solution.slug, isPublic: solution.isActive },
@@ -410,9 +441,9 @@ export async function updateSolution(
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
-  revalidatePath(`/solutions/${data.slug}`)
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
+  revalidateStorefrontPath(`/solutions/${data.slug}`)
   redirect('/admin/solutions')
 }
 
@@ -428,8 +459,10 @@ export async function deleteSolution(id: string) {
     throw new Error('Solution not found')
   }
 
+  const refreshFrench = await watchFrenchPublication('solution', [id])
   await prisma.solution.delete({ where: { id } })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectSolutionIndexNowUrls(
       { slug: solution.slug, isPublic: solution.isActive },
@@ -439,8 +472,8 @@ export async function deleteSolution(id: string) {
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
 }
 
 // Toggle solution active status
@@ -455,11 +488,13 @@ export async function toggleSolutionActive(id: string) {
     throw new Error('Solution not found')
   }
 
+  const refreshFrench = await watchFrenchPublication('solution', [id])
   await prisma.solution.update({
     where: { id },
     data: { isActive: !solution.isActive },
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectSolutionIndexNowUrls(
       { slug: solution.slug, isPublic: solution.isActive },
@@ -469,8 +504,8 @@ export async function toggleSolutionActive(id: string) {
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
 }
 
 // Update solutions sort order
@@ -488,6 +523,6 @@ export async function updateSolutionsOrder(solutionIds: string[]) {
 
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
-  revalidatePath('/solutions')
-  revalidatePath('/blog')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
 }

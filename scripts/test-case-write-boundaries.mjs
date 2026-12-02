@@ -6,9 +6,14 @@ import { build } from 'esbuild'
 const nodeRequire = createRequire(import.meta.url)
 const { Prisma } = nodeRequire('@prisma/client')
 const state = { authorized: true, writes: 0, transactions: 0, race: false, rows: [], invalidations: [], reads: [] }
-const selected = (row, select) => row && Object.fromEntries(Object.keys(select).map((key) => [key, row[key]]))
+const translationsMatching = (row, where) => (row.translations ?? []).filter((item) =>
+  Object.entries(where).every(([key, value]) => item[key] === value))
+const selected = (row, select) => row && Object.fromEntries(Object.entries(select).map(([key, fields]) => [
+  key, key === 'translations' ? translationsMatching(row, fields.where).map((item) => selected(item, fields.select)) : row[key],
+]))
 const matches = (row, where) => (!where.id || row.id === where.id) && (!where.slug || row.slug === where.slug)
   && (!where.status || row.status === where.status)
+  && (!where.translations || translationsMatching(row, where.translations.some).length > 0)
   && (where.publicationApproved === undefined || row.publicationApproved === where.publicationApproved)
   && (!where.publishedAt || (row.publishedAt && row.publishedAt <= where.publishedAt.lte))
 const db = {
@@ -63,15 +68,17 @@ const built = await build({
     plugin.onResolve({ filter: /^@\/lib\/auth-utils$/ }, () => ({ path: 'auth', namespace: 'mock' }))
     plugin.onResolve({ filter: /^next\/cache$/ }, () => ({ path: 'cache', namespace: 'mock' }))
     plugin.onResolve({ filter: /^server-only$/ }, () => ({ path: 'server-only', namespace: 'mock' }))
+    plugin.onResolve({ filter: /^@\/lib\/french-publication$/ }, () => ({ path: 'publication', namespace: 'mock' }))
     plugin.onResolve({ filter: /indexnow|r2|email|pusher/i }, () => { throw new Error('Cases must not invoke external mutation hooks') })
     plugin.onResolve({ filter: /^case-test-state$/ }, () => ({ path: 'case-test-state', external: true }))
     plugin.onLoad({ filter: /.*/, namespace: 'mock' }, ({ path }) => ({
       loader: 'js', resolveDir: process.cwd(),
-      contents: path === 'server-only' ? '' : path === 'db'
+      contents: path === 'publication' ? 'export async function watchFrenchPublication(){return async () => {}}'
+        : path === 'server-only' ? '' : path === 'db'
         ? 'export const prisma = require("case-test-state").db;'
         : path === 'auth'
           ? 'export async function requireAdmin() { if (!require("case-test-state").state.authorized) throw new Error("Denied"); return { id: "test-admin" }; }'
-          : 'export function revalidatePath(path) { require("case-test-state").state.invalidations.push(path); }',
+          : 'export function revalidatePath(path) { require("case-test-state").state.invalidations.push(path); } export const revalidateTag = revalidatePath;',
     }))
   } }],
 })
@@ -139,8 +146,9 @@ assert.equal(withdrawn.success, true)
 assert.equal(state.rows[0].status, 'DRAFT')
 assert.equal(state.rows[0].publishedAt, null)
 assert.equal(state.rows[0].publicationApproved, false)
-assert.ok(state.invalidations.includes('/cases'))
+assert.ok(['/en/cases', '/fr/cases'].every(path => state.invalidations.includes(path)))
 assert.ok(state.invalidations.includes('/sitemap.xml'))
+assert.ok(state.invalidations.includes('published-fr-paths'))
 
 // A first submission can go live before optional content is completed.
 const minimalCreated = await saveCaseStudy({ ...emptyCaseInput(), title: 'Finish content later', slug: 'finish-content-later', status: 'PUBLISHED' })
@@ -280,6 +288,22 @@ assert.equal('status' in publicCases[0], false)
 assert.equal(state.reads.at(-1).select.privateNotes, undefined)
 for (const slug of ['draft', 'unapproved', 'future', 'archived', 'private-published']) assert.equal(await getPublishedCase(slug), null)
 assert.equal((await getPublishedCase('published')).id, 'published')
+const publicRecord = state.rows.find((row) => row.slug === 'published')
+const translated = { ...baseRecord, locale: 'fr', status: 'DRAFT', title: 'Étude de cas', summary: '' }
+publicRecord.translations = [translated]
+assert.equal(await getPublishedCase('published', 'fr'), null)
+assert.deepEqual(await listPublishedCases('fr'), [])
+assert.deepEqual((await getPublishedCase('published')).availableLocales, ['en'])
+translated.status = 'PUBLISHED'
+assert.equal((await getPublishedCase('published')).title, baseRecord.title)
+assert.deepEqual((await getPublishedCase('published')).availableLocales, ['en', 'fr'])
+const frCase = await getPublishedCase('published', 'fr')
+assert.equal(frCase.title, 'Étude de cas')
+assert.equal(frCase.summary, '', 'An empty French field never falls back to the English source')
+assert.deepEqual((await listPublishedCases('fr')).map((row) => row.slug), ['published'])
+translated.gallery = [{ url: privateImage, alt: 'Document non publié', caption: '' }]
+assert.equal(await getPublishedCase('published', 'fr'), null)
+assert.deepEqual((await getPublishedCase('published')).availableLocales, ['en'], 'A translation with private media is never advertised')
 const readCount = state.reads.length
 await assert.rejects(getAdminCase('draft'), /Denied/)
 assert.equal(state.reads.length, readCount, 'Unauthorized private reads do not reach the database')

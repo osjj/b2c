@@ -1,7 +1,7 @@
 import { Fragment, type JSX, type ReactNode } from 'react'
 import Image from 'next/image'
 import { slugifyHeading } from '@/lib/blog-toc'
-import { rewriteInternalAttributionLinksInHtml } from '@/lib/seo-links'
+import { rewriteInternalAttributionLinksInHtml, type RichTextLinkContext } from '@/lib/seo-links'
 import styles from './blog-content-renderer.module.css'
 
 interface Block {
@@ -23,37 +23,40 @@ interface EditorJSContent {
   blocks: Block[]
 }
 
-interface BlogContentRendererProps {
+interface BlogContentRendererProps extends RichTextLinkContext {
   content: EditorJSContent | null | undefined
   unoptimizedImages?: boolean
+  imageLabel?: string
+  tableLabel?: string
   afterBlocks?: ReadonlyMap<number, ReactNode>
 }
 
 const BLOG_LINK_SCOPE_CLASS = 'blog-prose content-link-scope'
 
-export function BlogContentRenderer({ content, unoptimizedImages = false, afterBlocks }: BlogContentRendererProps) {
+export function BlogContentRenderer({ locale, publishedFrPaths, content, unoptimizedImages = false, afterBlocks, imageLabel = 'Article illustration', tableLabel = 'Article table' }: BlogContentRendererProps) {
   if (!content?.blocks?.length) {
     return null
   }
 
   const usedHeadingIds = new Set<string>()
+  const rewrite = (html: string) => rewriteInternalAttributionLinksInHtml(html, locale, publishedFrPaths)
 
   function renderBlock(block: Block, index: number) {
     switch (block.type) {
       case 'header':
-        return renderHeader(block, index, usedHeadingIds)
+        return renderHeader(block, index, usedHeadingIds, rewrite)
       case 'paragraph':
-        return renderParagraph(block, index)
+        return renderParagraph(block, index, rewrite)
       case 'list':
-        return renderList(block, index)
+        return renderList(block, index, rewrite)
       case 'image':
-        return renderImage(block, index, unoptimizedImages)
+        return renderImage(block, index, unoptimizedImages, imageLabel, rewrite)
       case 'delimiter':
         return renderDelimiter(block, index)
       case 'quote':
-        return renderQuote(block, index)
+        return renderQuote(block, index, rewrite)
       case 'table':
-        return renderTable(block, index)
+        return renderTable(block, index, tableLabel, rewrite)
       default:
         return null
     }
@@ -70,7 +73,7 @@ export function BlogContentRenderer({ content, unoptimizedImages = false, afterB
   )
 }
 
-function renderHeader(block: Block, index: number, usedIds: Set<string>) {
+function renderHeader(block: Block, index: number, usedIds: Set<string>, rewrite: (html: string) => string) {
   const text = String(block.data.text ?? '')
   const level = block.data.level
   const headingLevel = Math.max(2, Math.min(4, Number(level) || 2))
@@ -95,7 +98,7 @@ function renderHeader(block: Block, index: number, usedIds: Set<string>) {
       <h2
         key={key}
         id={id}
-        dangerouslySetInnerHTML={{ __html: rewriteInternalAttributionLinksInHtml(text) }}
+        dangerouslySetInnerHTML={{ __html: rewrite(text) }}
       />
     )
   }
@@ -104,7 +107,7 @@ function renderHeader(block: Block, index: number, usedIds: Set<string>) {
     return (
       <h3
         key={key}
-        dangerouslySetInnerHTML={{ __html: rewriteInternalAttributionLinksInHtml(text) }}
+        dangerouslySetInnerHTML={{ __html: rewrite(text) }}
       />
     )
   }
@@ -112,23 +115,23 @@ function renderHeader(block: Block, index: number, usedIds: Set<string>) {
   return (
     <h4
       key={key}
-      dangerouslySetInnerHTML={{ __html: rewriteInternalAttributionLinksInHtml(text) }}
+      dangerouslySetInnerHTML={{ __html: rewrite(text) }}
     />
   )
 }
 
-function renderParagraph(block: Block, index: number) {
+function renderParagraph(block: Block, index: number, rewrite: (html: string) => string) {
   return (
     <p
       key={block.id || `p-${index}`}
       dangerouslySetInnerHTML={{
-        __html: rewriteInternalAttributionLinksInHtml(String(block.data.text ?? '')),
+        __html: rewrite(String(block.data.text ?? '')),
       }}
     />
   )
 }
 
-function renderList(block: Block, index: number) {
+function renderList(block: Block, index: number, rewrite: (html: string) => string) {
   const style = block.data.style
   const items = (block.data.items as ListItem[]) || []
   const Tag = style === 'ordered' ? 'ol' : 'ul'
@@ -145,7 +148,7 @@ function renderList(block: Block, index: number) {
         <li key={idx}>
           <span
             dangerouslySetInnerHTML={{
-              __html: rewriteInternalAttributionLinksInHtml(content),
+              __html: rewrite(content),
             }}
           />
           {nestedItems && <Tag>{renderItems(nestedItems)}</Tag>}
@@ -161,7 +164,7 @@ function renderList(block: Block, index: number) {
   )
 }
 
-function renderImage(block: Block, index: number, unoptimized: boolean) {
+function renderImage(block: Block, index: number, unoptimized: boolean, imageLabel: string, rewrite: (html: string) => string) {
   const file = block.data.file as { url?: string } | undefined
   const caption = (block.data.caption as string | undefined) || ''
   const stretched = Boolean(block.data.stretched)
@@ -194,7 +197,7 @@ function renderImage(block: Block, index: number, unoptimized: boolean) {
       >
         <Image
           src={trimmedUrl}
-          alt={hasCaption ? caption : 'Article illustration'}
+          alt={hasCaption ? caption : imageLabel}
           width={1200}
           height={800}
           sizes="(max-width: 768px) 94vw, 800px"
@@ -204,7 +207,7 @@ function renderImage(block: Block, index: number, unoptimized: boolean) {
       {hasCaption && (
         <figcaption
           dangerouslySetInnerHTML={{
-            __html: rewriteInternalAttributionLinksInHtml(caption),
+            __html: rewrite(caption),
           }}
         />
       )}
@@ -218,7 +221,7 @@ function renderDelimiter(block: Block, index: number) {
   )
 }
 
-function renderTable(block: Block, index: number) {
+function renderTable(block: Block, index: number, tableLabel: string, rewrite: (html: string) => string) {
   const rawRows = block.data.content
   if (!Array.isArray(rawRows) || rawRows.length === 0) return null
 
@@ -233,7 +236,7 @@ function renderTable(block: Block, index: number) {
       key={block.id || `t-${index}`}
       className={styles.tableFrame}
       role="group"
-      aria-label="Article table"
+      aria-label={tableLabel}
       tabIndex={0}
     >
       <table>
@@ -245,7 +248,7 @@ function renderTable(block: Block, index: number) {
                   key={idx}
                   scope="col"
                   dangerouslySetInnerHTML={{
-                    __html: rewriteInternalAttributionLinksInHtml(cell),
+                    __html: rewrite(cell),
                   }}
                 />
               ))}
@@ -259,7 +262,7 @@ function renderTable(block: Block, index: number) {
                 <td
                   key={cIdx}
                   dangerouslySetInnerHTML={{
-                    __html: rewriteInternalAttributionLinksInHtml(cell),
+                    __html: rewrite(cell),
                   }}
                 />
               ))}
@@ -271,7 +274,7 @@ function renderTable(block: Block, index: number) {
   )
 }
 
-function renderQuote(block: Block, index: number) {
+function renderQuote(block: Block, index: number, rewrite: (html: string) => string) {
   const text = String(block.data.text ?? '')
   const caption = (block.data.caption as string | undefined) || ''
   const alignment = block.data.alignment as string | undefined
@@ -283,7 +286,7 @@ function renderQuote(block: Block, index: number) {
       data-alignment={alignment === 'center' ? 'center' : undefined}
     >
       <p
-        dangerouslySetInnerHTML={{ __html: rewriteInternalAttributionLinksInHtml(text) }}
+        dangerouslySetInnerHTML={{ __html: rewrite(text) }}
       />
       {caption && (
         <cite>

@@ -1,11 +1,13 @@
+import { useTranslations } from 'next-intl'
+import { canShowStorefrontLink } from '@/i18n/published-links'
 import { Fragment, type ReactNode } from 'react'
-import Link from 'next/link'
+import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import Image from 'next/image'
 import type { ProductImage, Category } from '@prisma/client'
 import { ProductCard } from '@/components/store/product-card'
 import { BodyLinkMapSection } from './body-link-map-section'
 import { isBodyLinkedList } from '@/lib/body-link-map'
-import { normalizeInternalAttributionLink } from '@/lib/seo-links'
+import { localizeRichTextLink } from '@/lib/seo-links'
 import { getTaskScenePreset, normalizeTaskCards } from '@/lib/task-cards'
 import { normalizePublicCtaHref } from '@/lib/store-solution-categories'
 import type {
@@ -23,6 +25,7 @@ import type {
 import styles from './solution-detail.module.css'
 
 interface SolutionSectionsProps {
+  publishedFrPaths?: ReadonlySet<string>
   sections: SolutionSectionItem[]
   productsBySectionKey?: Record<string, RecommendedProduct[]>
 }
@@ -51,7 +54,7 @@ type RecommendedProduct = {
 const INLINE_CONTENT_LINK_CLASS =
   'content-inline-link'
 
-function renderRichText(text: string, keyPrefix: string) {
+function renderSectionText(text: string, keyPrefix: string, publishedFrPaths?: ReadonlySet<string>) {
   const pattern = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g
   const parts = text.split(pattern).filter(Boolean)
 
@@ -62,16 +65,19 @@ function renderRichText(text: string, keyPrefix: string) {
       const [, label, href] = linkMatch
       const isInternal = href.startsWith('/') && !href.startsWith('//')
       if (isInternal) {
-        const normalizedLink = normalizeInternalAttributionLink(href)
+        const normalizedLink = localizeRichTextLink(href, { locale: publishedFrPaths ? 'fr' : 'en', publishedFrPaths })
+        const fallback = 'fallbackLocale' in normalizedLink && normalizedLink.fallbackLocale === 'en'
         return (
-          <Link
+          <a
             key={key}
             href={normalizedLink.href}
+            hrefLang={fallback ? 'en' : undefined}
+            data-fallback-locale={fallback ? 'en' : undefined}
             data-source={normalizedLink.source}
             className={INLINE_CONTENT_LINK_CLASS}
           >
             {label}
-          </Link>
+          </a>
         )
       }
 
@@ -101,7 +107,7 @@ function renderRichText(text: string, keyPrefix: string) {
   })
 }
 
-export function SolutionSections({ sections, productsBySectionKey = {} }: SolutionSectionsProps) {
+export function SolutionSections({ sections, productsBySectionKey = {}, publishedFrPaths }: SolutionSectionsProps) {
   if (!sections || sections.length === 0) return null
 
   return (
@@ -110,7 +116,7 @@ export function SolutionSections({ sections, productsBySectionKey = {} }: Soluti
         const products = productsBySectionKey[section.key] || []
         return (
           <div key={section.key} className={styles.sectionUnit}>
-            <SectionRenderer section={section} />
+            <SectionRenderer section={section} publishedFrPaths={publishedFrPaths} />
             {products.length > 0 && <SectionProducts products={products} />}
           </div>
         )
@@ -170,7 +176,10 @@ function TaskCardsGrid({ data }: { data: SectionTaskCardsData }) {
   )
 }
 
-function SectionRenderer({ section }: { section: SolutionSectionItem }) {
+function SectionRenderer({ section, publishedFrPaths }: { section: SolutionSectionItem; publishedFrPaths?: ReadonlySet<string> }) {
+  const t = useTranslations('Content')
+  const renderRichText = (text: string, key: string) => renderSectionText(text, key, publishedFrPaths)
+  const showCta = (href: string) => !publishedFrPaths || canShowStorefrontLink(normalizePublicCtaHref(href), publishedFrPaths)
   const common = (children: ReactNode) => (
     <section id={section.key} className={styles.section}>
       {section.title && (
@@ -252,7 +261,7 @@ function SectionRenderer({ section }: { section: SolutionSectionItem }) {
       const headers = Array.isArray(data?.headers) ? data.headers : []
       const rows = Array.isArray(data?.rows) ? data.rows : []
       return common(
-        <div className={styles.tableFrame} tabIndex={0} role="region" aria-label={section.title || 'Solution comparison table'}>
+        <div className={styles.tableFrame} tabIndex={0} role="region" aria-label={section.title || t('solutionComparisonTable')}>
           <table>
             {headers.length > 0 && (
               <thead>
@@ -339,10 +348,10 @@ function SectionRenderer({ section }: { section: SolutionSectionItem }) {
             </p>
           )}
           <div className={styles.actions}>
-            {data?.primaryLabel && data?.primaryHref && (
+            {data?.primaryLabel && data?.primaryHref && showCta(data.primaryHref) && (
               <Link className={styles.button} href={normalizePublicCtaHref(data.primaryHref)}>{data.primaryLabel}</Link>
             )}
-            {data?.secondaryLabel && data?.secondaryHref && (
+            {data?.secondaryLabel && data?.secondaryHref && showCta(data.secondaryHref) && (
               <Link className={styles.button} data-variant="outline" href={normalizePublicCtaHref(data.secondaryHref)}>{data.secondaryLabel}</Link>
             )}
           </div>

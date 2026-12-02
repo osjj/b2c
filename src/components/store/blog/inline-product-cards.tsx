@@ -1,9 +1,11 @@
+import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { AddToQuoteButton } from '@/components/store/add-to-quote-button'
 import { calculateTierPrice } from '@/lib/pricing'
-import { prisma } from '@/lib/prisma'
+import type { AppLocale } from '@/i18n/routing'
+import { getProductBySlug } from '@/actions/products'
 import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
 import { getSiteUrl } from '@/lib/site-url'
 import styles from './inline-product-cards.module.css'
@@ -12,68 +14,62 @@ type ProductPlacement = {
   slug: string
   variantSku?: string
   fields: string[]
-  unit: string
+  unit: 'pieces' | 'pairs' | 'packages'
   note: string
 }
 
-const guides = new Map<string, ProductPlacement[]>([
-  ['construction-respiratory-protection', [
-    {
-      slug: 'reusable-half-face-respirator-dual-filters-dust',
-      fields: ['Model Number', 'Size', 'Material', 'Type', 'Packing', 'MOQ'],
-      unit: 'pieces',
-      note: 'For a NIOSH-specified order, request the TC approval number and verify the exact facepiece and filter combination on the Certified Equipment List.',
-    },
-    {
-      slug: 'half-face-chemical-respirator-with-safety-goggles',
-      fields: ['Model Number', 'Material', 'Dimensions', 'Weight', 'Packaging', 'Minimum Order Quantity'],
-      unit: 'pieces',
-      note: 'Confirm the kit contents and cartridge part number against the airborne hazard. Ask for the approval label for the proposed configuration.',
-    },
-  ]],
-  ['construction-gloves-selection-guide', [
-    {
-      slug: 'hppe-cut-resistant-nitrile-palm-coated-anti-slip-work',
-      fields: ['EN 388 Performance Level', 'Coating', 'Available Sizes', 'Liner Material', 'Nominal Total Length', 'Standards'],
-      unit: 'pairs',
-      note: 'Match the listed EN 388 marking to the glove label and the model-specific report before specifying it for a crew.',
-    },
-    {
-      slug: 'blue-nitrile-coated-safety-work-gloves-n518',
-      variantSku: 'SG-GE-518-BLU-12P-THK',
-      fields: ['SKU Option', 'Size / Length', 'Minimum Order', 'Material', 'Color', 'Package'],
-      unit: 'packages',
-      note: 'Order quantities for this thick-coated option are in packages of 12 pairs. For a specified cut rating, request the model-specific test report.',
-    },
-  ]],
-])
-
-export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<{ type: string }>) {
+export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<{ type: string }>, locale: AppLocale = 'en') {
+  const t = await getTranslations({ locale, namespace: 'Content' })
+  const guides = new Map<string, ProductPlacement[]>([
+    ['construction-respiratory-protection', [
+      {
+        slug: 'reusable-half-face-respirator-dual-filters-dust',
+        fields: ['Model Number', 'Size', 'Material', 'Type', 'Packing', 'MOQ'],
+        unit: 'pieces',
+        note: t('forANIOSHSpecifiedOrderRequestTheTC'),
+      },
+      {
+        slug: 'half-face-chemical-respirator-with-safety-goggles',
+        fields: ['Model Number', 'Material', 'Dimensions', 'Weight', 'Packaging', 'Minimum Order Quantity'],
+        unit: 'pieces',
+        note: t('confirmTheKitContentsAndCartridgePartNumber'),
+      },
+    ]],
+    ['construction-gloves-selection-guide', [
+      {
+        slug: 'hppe-cut-resistant-nitrile-palm-coated-anti-slip-work',
+        fields: ['EN 388 Performance Level', 'Coating', 'Available Sizes', 'Liner Material', 'Nominal Total Length', 'Standards'],
+        unit: 'pairs',
+        note: t('matchTheListedEN388MarkingToThe'),
+      },
+      {
+        slug: 'blue-nitrile-coated-safety-work-gloves-n518',
+        variantSku: 'SG-GE-518-BLU-12P-THK',
+        fields: ['SKU Option', 'Size / Length', 'Minimum Order', 'Material', 'Color', 'Package'],
+        unit: 'packages',
+        note: t('orderQuantitiesForThisThickCoatedOptionAre'),
+      },
+    ]],
+  ])
   const placements = guides.get(slug)
   if (!placements || blocks.length < 2) return
 
-  const products = await prisma.product.findMany({
-    where: { isActive: true, slug: { in: placements.map((entry) => entry.slug) } },
-    select: {
-      id: true, slug: true, name: true, sku: true, price: true, specifications: true,
-      images: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 1, select: { url: true } },
-      variants: { select: { id: true, name: true, sku: true, price: true } },
-      priceTiers: { orderBy: { minQuantity: 'asc' }, select: { id: true, minQuantity: true, maxQuantity: true, price: true, sortOrder: true } },
-    },
-  })
+  const products = await Promise.all(placements.map((entry) => getProductBySlug(entry.slug, locale)))
 
   const cards = new Map<number, ReactNode>()
   for (const [slot, entry] of placements.entries()) {
-    const product = products.find((item) => item.slug === entry.slug)
-    if (!product) continue
+    const product = products.find((item) => item?.slug === entry.slug)
+    if (!product?.isActive) continue
     const variant = product.variants.find((item) => item.sku === entry.variantSku)
-    if ((entry.variantSku || product.variants.length > 0) && !variant) continue
+    if ((entry.variantSku || product.requiresVariantSelection || product.variants.length > 0) && !variant) continue
 
     const visible = getStorefrontVisibleProductSpecifications(product.specifications)
-    const specs = entry.fields.flatMap((field) => visible.filter((spec) => spec.name === field && spec.value.trim()))
+    const specs = entry.fields.flatMap((field) => visible.filter((spec) =>
+      (spec.name === field || spec.key?.toLowerCase() === field.toLowerCase().replace(/\s+/g, '_')) && spec.value.trim(),
+    ))
     if (!specs.length) continue
-    const moq = specs.find((spec) => /^(MOQ|Minimum Order|Minimum Order Quantity)$/i.test(spec.name))
-    const minimum = Number(moq?.value.match(/^(\d+)\s+(?:pcs|pieces|packages|pairs)$/i)?.[1] ?? 1)
+    const moq = specs.find(spec => /^(moq|minimumorder(?:quantity)?)$/i.test((spec.key || spec.name).replace(/[\s_-]/g, '')))
+    const minimum = Number(moq?.value.match(/^(\d+)\s+(?:pcs|pièces|pieces|packages|paquets|pairs|paires)$/i)?.[1] ?? 1)
     const quantity = Math.max(minimum, product.priceTiers[0]?.minQuantity ?? 1)
     const basePrice = Number(product.price)
     const optionPrice = variant ? Number(variant.price) : basePrice
@@ -84,8 +80,8 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
     const name = variant ? `${product.name} - ${variant.name}` : product.name
     const image = product.images[0]?.url
     const sheet = [
-      'LAIFAPPE | Product specification sheet', name, ...(sku ? [`SKU: ${sku}`] : []),
-      `${getSiteUrl()}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
+      t('lAIFAPPEProductSpecificationSheet'), name, ...(sku ? [`SKU: ${sku}`] : []),
+      `${getSiteUrl()}${locale === 'fr' ? '/fr' : ''}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
     ].join('\r\n')
     const start = Math.round(blocks.length * [0.3, 0.8][slot]) - 1
     const index = blocks.findIndex((block, i) => i >= start && ['paragraph', 'list', 'table'].includes(block.type))
@@ -97,10 +93,10 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
           <Link className={styles.name} href={href}>{product.name}</Link>
           <dl>{specs.slice(0, 3).map((spec) => <div key={spec.name}><dt>{spec.name}</dt><dd>{spec.value}</dd></div>)}</dl>
           <p>{entry.note}</p>
-          <p>Quote quantity ({entry.unit}): {quantity.toLocaleString('en-US')}</p>
+          <p>{t('quantityWithUnit', { unit: t(`orderUnits.${entry.unit}`), quantity: quantity.toLocaleString(locale) })}</p>
           <div className={styles.actions}>
             <AddToQuoteButton type="button" size="sm" productId={product.id} productName={name} productPrice={price} productImage={image} sku={sku} variantId={variant?.id} quantity={quantity} />
-            <a download={`${sku ?? product.slug}-specifications.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(sheet)}`}>Download spec sheet (.txt)</a>
+            <a download={`${sku ?? product.slug}-specifications.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(sheet)}`}>{t('downloadSpecSheetTxt')}</a>
           </div>
         </div>
       </aside>

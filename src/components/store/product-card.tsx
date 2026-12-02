@@ -1,7 +1,8 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { ProductImage, Category } from '@prisma/client'
-import { formatPrice } from '@/lib/utils'
+import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { getLowestTierPrice } from '@/lib/pricing'
 import { AddToCartButton } from './add-to-cart-button'
 import { AddToQuoteButton } from './add-to-quote-button'
@@ -19,6 +20,7 @@ type ProductWithRelations = {
   stock: number
   isActive: boolean
   isFeatured: boolean
+  requiresVariantSelection?: boolean
   images: ProductImage[]
   category: Category | null
   priceTiers?: Array<{
@@ -45,8 +47,9 @@ export function ProductCard({
   variant = 'default',
   featuredLabel,
 }: ProductCardProps) {
+  const t = useTranslations('Catalog')
   const CardImage = deferImage ? ViewportImage : Image
-  const imageUrl = product.images[0]?.url || '/placeholder.jpg'
+  const imageUrl = product.images[0]?.url
   const hasDiscount = product.comparePrice && Number(product.comparePrice) > Number(product.price)
   const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
   const displayPrice = isB2B && product.priceTiers && product.priceTiers.length > 0
@@ -72,11 +75,13 @@ export function ProductCard({
   const actionClass = isCatalog ? styles.cardAction : 'flex-1 text-xs h-8'
   const actionLabel = isCatalog ? (
     <>
-      {isB2B ? 'Add to Quote' : 'Add to Cart'}
+      {isB2B ? t('addToQuote') : t('addToCart')}
       <ArrowRight size={15} aria-hidden="true" />
     </>
   ) : undefined
-  const action = isB2B ? (
+  const action = product.requiresVariantSelection ? (
+    <Link href={href} className={actionClass}>{t('productDetails')} <ArrowRight size={15} aria-hidden="true" /></Link>
+  ) : isB2B ? (
     <AddToQuoteButton
       productId={product.id}
       productName={product.name}
@@ -101,12 +106,12 @@ export function ProductCard({
   const price = (
     <>
       <span className={isCatalog ? styles.cardPriceAmount : 'text-lg font-bold text-accent'}>
-        {showFromPrice && <span className="text-sm font-normal">From </span>}
-        {formatPrice(displayPrice)}
+        {showFromPrice && <span className="text-sm font-normal">{t('from')} </span>}
+        <PriceDisplay amountUsd={displayPrice} />
       </span>
       {!showFromPrice && hasDiscount && (
         <span className="text-xs text-muted-foreground line-through">
-          {formatPrice(Number(product.comparePrice))}
+          <PriceDisplay amountUsd={Number(product.comparePrice)} />
         </span>
       )}
     </>
@@ -117,14 +122,16 @@ export function ProductCard({
       <article className={isFeaturedCard ? styles.featuredCard : styles.productCard}>
         <Link href={href} className={styles.cardLink}>
           <div className={styles.cardImage}>
-            <CardImage
-              src={imageUrl}
-              alt={isCategoryCard ? product.name : ''}
-              fill
-              loading={isCategoryCard ? 'lazy' : undefined}
-              className="object-contain"
-              sizes={isFeaturedCard ? '(min-width: 1280px) 120px, 88px' : '(min-width: 1024px) 26vw, (min-width: 640px) 33vw, 50vw'}
-            />
+            {imageUrl ? (
+              <CardImage
+                src={imageUrl}
+                alt={isCategoryCard ? product.name : ''}
+                fill
+                loading={isCategoryCard ? 'lazy' : undefined}
+                className="object-contain"
+                sizes={isFeaturedCard ? '(min-width: 1280px) 120px, 88px' : '(min-width: 1024px) 26vw, (min-width: 640px) 33vw, 50vw'}
+              />
+            ) : <span className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t('noImage')}</span>}
             {!isFeaturedCard && hasDiscount && (
               <span className={styles.cardDiscount}>-{discountPercent}%</span>
             )}
@@ -150,13 +157,15 @@ export function ProductCard({
         <Link href={href}>
           <div className="relative aspect-square overflow-hidden bg-gradient-to-b from-secondary/30 to-secondary/60">
             <div className="absolute inset-3 sm:inset-4">
-              <CardImage
-                src={imageUrl}
-                alt={product.name}
-                fill
-                className="object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-sm"
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              />
+              {imageUrl ? (
+                <CardImage
+                  src={imageUrl}
+                  alt={product.name}
+                  fill
+                  className="object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-sm"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                />
+              ) : <span className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t('noImage')}</span>}
             </div>
 
             {/* Hover Overlay */}
@@ -166,9 +175,7 @@ export function ProductCard({
             <div className="absolute top-3 left-3 flex flex-col gap-2">
               {product.isFeatured && (
                 <span className="inline-flex items-center gap-1 bg-primary text-primary-foreground text-[10px] font-semibold px-2 py-1 rounded">
-                  <Zap className="w-3 h-3" />
-                  HOT
-                </span>
+                  <Zap className="w-3 h-3" />{t('hOT')}</span>
               )}
               {hasDiscount && (
                 <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded">
@@ -186,7 +193,7 @@ export function ProductCard({
           <div className="flex items-center gap-1.5 mb-2">
             <ShieldCheck className="w-3 h-3 text-primary" />
             <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">
-              {product.category?.name || 'Other Supplies'}
+              {product.category?.name || t('otherSupplies')}
             </span>
           </div>
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import type { BodyAnchorPoint, SectionListData } from '@/types/solution'
@@ -23,13 +24,13 @@ type Connector = {
 }
 
 const DEFAULT_IMAGE_SRC = '/body.png'
-const DEFAULT_IMAGE_ALT = 'PPE body protection map'
 
 export function BodyLinkMapSection({
   imageSrc = DEFAULT_IMAGE_SRC,
-  imageAlt = DEFAULT_IMAGE_ALT,
+  imageAlt,
   items,
 }: BodyLinkMapSectionProps) {
+  const t = useTranslations('Content')
   const containerRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -173,7 +174,7 @@ export function BodyLinkMapSection({
             <div className="relative aspect-[2/3] w-full">
               <Image
                 src={imageSrc}
-                alt={imageAlt}
+                alt={imageAlt || t('bodyProtectionMap')}
                 fill
                 sizes="(max-width: 768px) min(90vw, 360px), 420px"
                 className="object-contain"
@@ -186,7 +187,7 @@ export function BodyLinkMapSection({
                 <button
                   key={`anchor-${item.itemKey}`}
                   type="button"
-                  aria-label={item.title || 'PPE anchor'}
+                  aria-label={item.title || t('pPEAnchor')}
                   onMouseEnter={() => setActiveItemKey(item.itemKey)}
                   onMouseLeave={() => setActiveItemKey(null)}
                   onFocus={() => setActiveItemKey(item.itemKey)}

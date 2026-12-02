@@ -1,5 +1,6 @@
+import { useLocale, useTranslations } from 'next-intl'
 import Image from 'next/image'
-import Link from 'next/link'
+import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import { ArrowDown, ArrowUpRight, FileText, FolderOpen } from 'lucide-react'
 import type { CaseView } from '@/lib/cases/types'
 import { isCasePrivateImage } from '@/lib/cases/private-image-path'
@@ -11,31 +12,33 @@ import sharedStyles from './cases.module.css'
 const CENTRAL_ASIA_WORKWEAR_CASE_SLUG = 'central-asia-oil-company-workwear-ppe-procurement-case-study'
 
 export function CaseListing({ cases, preview = false }: { cases: CaseView[]; preview?: boolean }) {
+  const locale = useLocale()
+  const t = useTranslations('Content')
   const [lead, ...archive] = cases
   const caseHref = (caseStudy: CaseView) => preview ? `/admin/cases/${caseStudy.id}/preview` : `/cases/${caseStudy.slug}`
   return (
     <div className={`${sharedStyles.theme} ${styles.page}`} data-case-preview={preview}>
-      {preview && <div className={sharedStyles.previewBanner}><FileText size={16} aria-hidden="true" /><span>Internal listing preview · Unpublished content is not visible in the public archive.</span></div>}
+      {preview && <div className={sharedStyles.previewBanner}><FileText size={16} aria-hidden="true" /><span>{t('internalListingPreviewUnpublishedContentIsNotVisible')}</span></div>}
       <section className={styles.indexHero} aria-labelledby="case-index-title">
         <div className={sharedStyles.wrap}>
-          <nav className={sharedStyles.breadcrumb} aria-label="Breadcrumb">
-            <Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Procurement Cases</span>
+          <nav className={sharedStyles.breadcrumb} aria-label={t('breadcrumb')}>
+            <Link href="/">{t('home')}</Link><span aria-hidden="true">/</span><span aria-current="page">{t('procurementCasesMore')}</span>
           </nav>
           <div className={styles.heroCopy}>
-            <div className={sharedStyles.eyebrow}>LAIFAPPE / PROCUREMENT ARCHIVE</div>
-            <h1 id="case-index-title" className={styles.indexTitle}>Real orders. The full story.</h1>
-            <p className={styles.heroDescription}>A closer look at PPE procurement: what buyers needed, what they ordered, and how each project moved from samples to shipment.</p>
+            <div className={sharedStyles.eyebrow}>{t('lAIFAPPEPROCUREMENTARCHIVE')}</div>
+            <h1 id="case-index-title" className={styles.indexTitle}>{t('realOrdersTheFullStory')}</h1>
+            <p className={styles.heroDescription}>{t('aCloserLookAtPPEProcurementWhatBuyers')}</p>
           </div>
           <div className={styles.archiveNav}>
-            <a href="#case-archive" className={styles.textLink}>Explore procurement cases <ArrowDown size={17} aria-hidden="true" /></a>
+            <a href="#case-archive" className={styles.textLink}>{t('exploreProcurementCases')} <ArrowDown size={17} aria-hidden="true" /></a>
             <div className={styles.archivePrinciples}>
-              <span><b>01</b> Buyer context</span><span><b>02</b> Procurement details</span><span><b>03</b> Project process</span>
+              <span><b>01</b> {t('buyerContext')}</span><span><b>02</b> {t('procurementDetails')}</span><span><b>03</b> {t('projectProcess')}</span>
             </div>
           </div>
         </div>
       </section>
       <section className={`${sharedStyles.wrap} ${styles.archiveSection}`} id="case-archive" aria-labelledby="case-archive-title">
-        <div className={styles.sectionHeading}><div><span className={sharedStyles.eyebrow}>THE CASE FILES</span><h2 id="case-archive-title">Procurement cases</h2></div><p>Documented projects. Specific details, not blanket promises.</p></div>
+        <div className={styles.sectionHeading}><div><span className={sharedStyles.eyebrow}>{t('tHECASEFILES')}</span><h2 id="case-archive-title">{t('procurementCases')}</h2></div><p>{t('documentedProjectsSpecificDetailsNotBlanketPromises')}</p></div>
         {lead ? (
           <>
             <Link href={caseHref(lead)} className={styles.featuredCase}>
@@ -54,15 +57,15 @@ export function CaseListing({ cases, preview = false }: { cases: CaseView[]; pre
                 ) : <DossierCover caseStudy={lead} />}
               </div>
               <div className={styles.featuredContent}>
-                <span className={styles.featuredLabel}>{lead.featured ? 'Featured case' : 'Case file 01'}</span>
+                <span className={styles.featuredLabel}>{lead.featured ? t('featuredCase') : t('caseFile01')}</span>
                 <CaseMeta caseStudy={lead} /><h3>{lead.title}</h3><p>{lead.summary}</p>
                 {lead.procurement.length > 0 && <ul className={styles.scopeChips}>{lead.procurement.slice(0, 4).map((item, index) => <li key={`${item.name}-${index}`}>{item.name}</li>)}</ul>}
-                <div className={styles.caseCardFooter}><span className={styles.readCase}>Read the case <ArrowUpRight size={18} aria-hidden="true" /></span><span>{lead.cooperationDate ? formatCaseDate(lead.cooperationDate) : 'Procurement record'}</span></div>
+                <div className={styles.caseCardFooter}><span className={styles.readCase}>{t('readTheCase')} <ArrowUpRight size={18} aria-hidden="true" /></span><span>{lead.cooperationDate ? formatCaseDate(lead.cooperationDate, locale) : t('procurementRecord')}</span></div>
               </div>
             </Link>
             {archive.length > 0 && (
               <section className={styles.caseArchive} aria-labelledby="case-list-title">
-                <h3 id="case-list-title">Case archive</h3>
+                <h3 id="case-list-title">{t('caseArchive')}</h3>
                 <div className={styles.caseGrid}>{archive.map((caseStudy, index) => (
                   <Link href={caseHref(caseStudy)} key={caseStudy.id} className={styles.caseCard}>
                     <div className={styles.cardMedia}>
@@ -77,15 +80,15 @@ export function CaseListing({ cases, preview = false }: { cases: CaseView[]; pre
                           data-cover-backdrop={caseStudy.slug === CENTRAL_ASIA_WORKWEAR_CASE_SLUG ? 'white' : undefined}
                         />
                       ) : <DossierCover caseStudy={caseStudy} />}
-                      <span className={styles.mediaLabel}>CASE FILE {caseNumber(index + 1)}</span>
+                      <span className={styles.mediaLabel}>{t('cASEFILEMore')} {caseNumber(index + 1)}</span>
                     </div>
                     <div className={styles.cardContent}>
                       <CaseMeta caseStudy={caseStudy} />
                       <h4>{caseStudy.title}</h4>
                       <p>{caseStudy.summary}</p>
-                      <div className={styles.caseCardFooter}><span>{caseStudy.cooperationDate ? formatCaseDate(caseStudy.cooperationDate) : 'Procurement record'}</span></div>
+                      <div className={styles.caseCardFooter}><span>{caseStudy.cooperationDate ? formatCaseDate(caseStudy.cooperationDate, locale) : t('procurementRecord')}</span></div>
                     </div>
-                    <span className={`${styles.readCase} ${styles.archiveAction}`}>Read the case <ArrowUpRight size={18} aria-hidden="true" /></span>
+                    <span className={`${styles.readCase} ${styles.archiveAction}`}>{t('readTheCase')} <ArrowUpRight size={18} aria-hidden="true" /></span>
                   </Link>
                 ))}</div>
               </section>
@@ -93,8 +96,8 @@ export function CaseListing({ cases, preview = false }: { cases: CaseView[]; pre
           </>
         ) : (
           <div className={styles.emptyArchive}>
-            <div className={styles.emptyMark} aria-hidden="true"><FolderOpen size={48} strokeWidth={1} /><span>CASE ARCHIVE</span></div>
-            <div className={styles.emptyContent}><span className={sharedStyles.eyebrow}>A NOTE FROM OUR TEAM</span><h3>Good case stories<br />start with the facts.</h3><p>No procurement cases have been published yet. We publish project details only after reviewing the source information and publication permissions.</p><Link href="/quote" data-source="cases-empty" className={styles.textLink}>Discuss your procurement requirements <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+            <div className={styles.emptyMark} aria-hidden="true"><FolderOpen size={48} strokeWidth={1} /><span>{t('cASEARCHIVE')}</span></div>
+            <div className={styles.emptyContent}><span className={sharedStyles.eyebrow}>{t('aNOTEFROMOURTEAM')}</span><h3>{t('goodCaseStories')}<br />{t('startWithTheFacts')}</h3><p>{t('noProcurementCasesHaveBeenPublishedYetWe')}</p><Link href="/quote" data-source="cases-empty" className={styles.textLink}>{t('discussYourProcurementRequirements')} <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
           </div>
         )}
       </section>
@@ -110,9 +113,11 @@ function CaseMeta({ caseStudy }: { caseStudy: CaseView }) {
 }
 
 function DossierCover({ caseStudy }: { caseStudy: CaseView }) {
-  return <div className={styles.dossierCover}><span className={styles.dossierLabel}>LAIFAPPE / PROCUREMENT RECORD</span><div><span>{caseStudy.country}</span><strong>{caseStudy.industry}</strong></div><div className={styles.dossierBottom}><span>ORDER SCOPE<br />{caseStudy.procurement.length} product {caseStudy.procurement.length === 1 ? 'line' : 'lines'}</span><FileText size={32} strokeWidth={1} aria-hidden="true" /></div></div>
+  const t = useTranslations('Content')
+  return <div className={styles.dossierCover}><span className={styles.dossierLabel}>{t('lAIFAPPEPROCUREMENTRECORD')}</span><div><span>{caseStudy.country}</span><strong>{caseStudy.industry}</strong></div><div className={styles.dossierBottom}><span>{t('oRDERSCOPE')}<br />{caseStudy.procurement.length} product {caseStudy.procurement.length === 1 ? 'line' : 'lines'}</span><FileText size={32} strokeWidth={1} aria-hidden="true" /></div></div>
 }
 
 export function CaseInquiry({ caseSlug }: { caseSlug?: string }) {
-  return <section className={sharedStyles.inquiry}><div className={sharedStyles.wrap}><div><span className={sharedStyles.eyebrow}>YOUR PROCUREMENT BRIEF</span><h2>Let’s start with<br /><em>what you need.</em></h2></div><div className={sharedStyles.inquiryAside}><p>Share your product list, quantities, destination and customization requirements. We’ll help you work through the details.</p><Link href={caseSlug ? caseInquiryHref(caseSlug) : '/quote'} data-source={caseSlug ? caseInquirySource(caseSlug) : 'procurement-cases'} className={sharedStyles.primaryLink}>Discuss a PPE order <ArrowUpRight size={19} aria-hidden="true" /></Link></div></div></section>
+  const t = useTranslations('Content')
+  return <section className={sharedStyles.inquiry}><div className={sharedStyles.wrap}><div><span className={sharedStyles.eyebrow}>{t('yOURPROCUREMENTBRIEF')}</span><h2>{t('letSStartWith')}<br /><em>{t('whatYouNeed')}</em></h2></div><div className={sharedStyles.inquiryAside}><p>{t('shareYourProductListQuantitiesDestinationAndCustomization')}</p><Link href={caseSlug ? caseInquiryHref(caseSlug) : '/quote'} data-source={caseSlug ? caseInquirySource(caseSlug) : 'procurement-cases'} className={sharedStyles.primaryLink}>{t('discussAPPEOrder')} <ArrowUpRight size={19} aria-hidden="true" /></Link></div></div></section>
 }

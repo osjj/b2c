@@ -101,5 +101,14 @@ test('buildQuoteSheetRows appends a total row based on current items', () => {
   ]
 
   assert.equal(calculateQuoteTotal(items), 99.5)
-  assert.deepEqual(buildQuoteSheetRows(items, '2026/03/10').at(-1), ['', '', '', '合计', 99.5])
+  assert.deepEqual(buildQuoteSheetRows(items, '2026/03/10').at(-1), ['', '', '', 'Total', 99.5])
+})
+
+test('French quote exports use the displayed currency and round unit prices before multiplication', () => {
+  const item = { productId: 'published', name: 'Casque', sku: null, price: 1.99, quantity: 3, reason: 'Adapté au chantier.', image: null }
+  const rows = buildQuoteSheetRows([item], '02/12/2026', { locale: 'fr', currency: 'EUR', rate: 0.92, roundingDecimals: 2 })
+  assert.match(String(rows[3][2]), /EUR/)
+  assert.equal(rows[4][2], 1.83)
+  assert.equal(rows[4][4], 5.49)
+  assert.equal(rows.at(-1)?.at(-1), 5.49)
 })

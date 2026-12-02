@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import styles from './solution-detail.module.css'
@@ -14,6 +15,7 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ items }: TableOfContentsProps) {
+  const t = useTranslations('Content')
   const listId = useId()
   const [expanded, setExpanded] = useState(false)
   const [activeId, setActiveId] = useState(items[0]?.id)
@@ -57,10 +59,8 @@ export function TableOfContents({ items }: TableOfContentsProps) {
   if (items.length === 0) return null
 
   return (
-    <nav aria-label="On this page" className={styles.toc}>
-      <p className={styles.tocHeading}>
-        On this page
-        <span className={styles.tocCount}>{items.length} sections</span>
+    <nav aria-label={t('onThisPage')} className={styles.toc}>
+      <p className={styles.tocHeading}>{t('onThisPage')}<span className={styles.tocCount}>{items.length} sections</span>
       </p>
       <button
         type="button"
@@ -68,9 +68,7 @@ export function TableOfContents({ items }: TableOfContentsProps) {
         aria-controls={listId}
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-      >
-        On this page
-        <span className={styles.tocCount}>{items.length} sections</span>
+      >{t('onThisPage')}<span className={styles.tocCount}>{items.length} sections</span>
         <ChevronDown size={17} aria-hidden="true" />
       </button>
       <ol id={listId} className={styles.tocList} data-expanded={expanded}>

@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { Plus, Search } from 'lucide-react'
-import { getProducts } from '@/actions/products'
+import { listAdminProducts } from '@/lib/admin/content-lists'
+import { parseFrenchListFilter } from '@/lib/admin/french-list-filter'
+import { FrenchListActions, FrenchStatusFilter } from '@/components/admin/french-list-controls'
 import { getCategories } from '@/actions/categories'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,10 +13,12 @@ import { Pagination } from '@/components/admin/pagination'
 export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; search?: string; category?: string | string[] }>
+  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; category?: string | string[] }>
 }) {
   const params = await searchParams
-  const page = Number(params.page) || 1
+  const requestedPage = Number(params.page)
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const frStatus = parseFrenchListFilter(params.frStatus)
   const search = params.search || ''
 
   // Handle category filter (can be single or multiple)
@@ -25,7 +29,7 @@ export default async function AdminProductsPage({
     : []
 
   const [{ products, pagination }, categories] = await Promise.all([
-    getProducts({ page, search, categoryIds }),
+    listAdminProducts({ page, search, categoryIds, frStatus }),
     getCategories({ includeInactive: true }),
   ])
 
@@ -49,21 +53,27 @@ export default async function AdminProductsPage({
       </div>
 
       <div className="flex items-center gap-4 flex-wrap">
-        <form className="flex-1 max-w-sm">
+        <form className="flex flex-wrap items-center gap-3">
+          {categoryIds.map(id => <input key={id} type="hidden" name="category" value={id} />)}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               name="search"
+              aria-label="Search products"
               placeholder="Search products..."
               defaultValue={search}
               className="pl-10"
             />
           </div>
+          <FrenchStatusFilter value={frStatus} />
+          <Button type="submit" variant="outline">Search</Button>
         </form>
         <ProductFilters categories={categories} />
       </div>
 
-      <SortableProductTable products={products} />
+      <FrenchListActions kind="product" eligible={products.filter(row => row.frStatus).map(row => row.id)}>
+        <SortableProductTable products={products} />
+      </FrenchListActions>
 
       <Pagination {...pagination} />
     </div>

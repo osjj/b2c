@@ -1,9 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { storedRevenueUsd } from '@/lib/currency/revenue'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth-utils'
-import { OrderStatus, PaymentStatus } from '@prisma/client'
+import type { OrderStatus, PaymentStatus, Prisma } from '@prisma/client'
 
 // Get all orders with filters
 export async function getAdminOrders({
@@ -25,7 +26,7 @@ export async function getAdminOrders({
 } = {}) {
   await requireAdmin()
 
-  const where: any = {}
+  const where: Prisma.OrderWhereInput = {}
 
   if (search) {
     where.OR = [
@@ -100,7 +101,7 @@ export async function updateOrderStatus(
 ) {
   await requireAdmin()
 
-  const updateData: any = { status }
+  const updateData: Prisma.OrderUpdateInput = { status }
 
   // Set timestamp based on status
   switch (status) {
@@ -153,7 +154,7 @@ export async function updatePaymentStatus(
 ) {
   await requireAdmin()
 
-  const updateData: any = { paymentStatus }
+  const updateData: Prisma.OrderUpdateInput = { paymentStatus }
 
   if (paymentStatus === 'PAID') {
     updateData.paidAt = new Date()
@@ -209,14 +210,16 @@ export async function getOrderStats() {
     prisma.order.count({
       where: { status: { in: ['CONFIRMED', 'PROCESSING'] } },
     }),
-    prisma.order.aggregate({
+    prisma.order.groupBy({
+      by: ['currency', 'exchangeRate'],
       where: {
         createdAt: { gte: thisMonth },
         paymentStatus: 'PAID',
       },
       _sum: { total: true },
     }),
-    prisma.order.aggregate({
+    prisma.order.groupBy({
+      by: ['currency', 'exchangeRate'],
       where: {
         createdAt: { gte: lastMonth, lte: lastMonthEnd },
         paymentStatus: 'PAID',
@@ -232,8 +235,8 @@ export async function getOrderStats() {
     lastMonthOrders,
     pendingOrders,
     processingOrders,
-    thisMonthRevenue: Number(thisMonthRevenue._sum.total || 0),
-    lastMonthRevenue: Number(lastMonthRevenue._sum.total || 0),
+    thisMonthRevenue: thisMonthRevenue.reduce((sum, row) => sum + storedRevenueUsd(row._sum.total, row.currency, row.exchangeRate), 0),
+    lastMonthRevenue: lastMonthRevenue.reduce((sum, row) => sum + storedRevenueUsd(row._sum.total, row.currency, row.exchangeRate), 0),
   }
 }
 
@@ -274,7 +277,7 @@ export async function exportOrders(filters: {
 }) {
   await requireAdmin()
 
-  const where: any = {}
+  const where: Prisma.OrderWhereInput = {}
 
   if (filters.status) where.status = filters.status
   if (filters.startDate || filters.endDate) {
@@ -300,6 +303,8 @@ export async function exportOrders(filters: {
     status: order.status,
     paymentStatus: order.paymentStatus,
     items: order.items.length,
+    currency: order.currency,
+    exchangeRate: order.exchangeRate?.toString() ?? null,
     subtotal: Number(order.subtotal),
     shipping: Number(order.shippingFee),
     discount: Number(order.discount),

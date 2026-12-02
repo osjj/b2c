@@ -1,10 +1,22 @@
 import { buildPageTitle } from './seo-title'
+import type { AppLocale } from '@/i18n/routing'
 
-const CATEGORY_PAGE_SIZE = 12
+export const CATEGORY_PAGE_SIZE = 12
 const MAX_PRISMA_OFFSET = 2_147_483_647
 // Prisma's skip argument is a signed 32-bit integer. A valid category page
 // must keep (page - 1) * the fixed twelve-product page size within that range.
 export const MAX_CATEGORY_PAGE = Math.floor(MAX_PRISMA_OFFSET / CATEGORY_PAGE_SIZE) + 1
+
+export function getCategoryPageTranslations(
+  path: string, page: number, category: { availableLocales: AppLocale[]; frenchProductCount: number },
+) {
+  const published = category.availableLocales.includes('fr')
+  const hasSamePage = published && page <= Math.ceil(category.frenchProductCount / CATEGORY_PAGE_SIZE)
+  return {
+    availableLocales: hasSamePage ? category.availableLocales : ['en'] as AppLocale[],
+    alternatePaths: { en: path, fr: hasSamePage ? path : published ? path + '?page=1' : null },
+  }
+}
 
 function isCategoryPage(page: number): boolean {
   return Number.isSafeInteger(page) && page > 0 && page <= MAX_CATEGORY_PAGE
@@ -21,11 +33,11 @@ export function buildCategoryPagePath(slug: string, parentSlug?: string | null, 
   return isCategoryPage(page) && page > 1 ? `${path}?page=${page}` : path
 }
 
-export function buildCategoryPageTitle(title: string, page = 1): string {
-  if (!isCategoryPage(page) || page < 2) return buildPageTitle(title)
+export function buildCategoryPageTitle(title: string, page = 1, locale: AppLocale = 'en'): string {
+  if (!isCategoryPage(page) || page < 2) return buildPageTitle(title, { locale })
   const suffix = ` - Page ${page}`
   // Reserve the suffix before title truncation, so long curated titles still
   // identify the requested page in search results.
-  const pageTitle = `${buildPageTitle(title, { includeBrand: false, maxLength: 60 - suffix.length })}${suffix}`
-  return buildPageTitle(pageTitle)
+  const pageTitle = `${buildPageTitle(title, { locale, includeBrand: false, maxLength: 60 - suffix.length })}${suffix}`
+  return buildPageTitle(pageTitle, { locale })
 }

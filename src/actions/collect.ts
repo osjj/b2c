@@ -1,5 +1,6 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth-utils'
 import { generateUniqueProductSlug } from '@/lib/product-slug.server'
@@ -7,6 +8,7 @@ import { transferImages } from '@/lib/scraper/image-transfer'
 import type { ScrapedProduct } from '@/lib/scraper/types'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
+import { syncProductImages } from '@/lib/product-images-write'
 
 export async function saveCollectedProduct(scrapedData: ScrapedProduct) {
   await requireAdmin()
@@ -123,10 +125,10 @@ export async function updateCollectedProduct(
     })),
   }
 
-  await prisma.$transaction([
-    prisma.productImage.deleteMany({ where: { productId } }),
-    prisma.priceTier.deleteMany({ where: { productId } }),
-    prisma.product.update({
+  const refreshFrench = await watchFrenchPublication('product', [productId])
+  await prisma.$transaction(async tx => {
+    await tx.priceTier.deleteMany({ where: { productId } })
+    await tx.product.update({
       where: { id: productId },
       data: {
         name: scrapedData.name,
@@ -135,13 +137,6 @@ export async function updateCollectedProduct(
         comparePrice: scrapedData.comparePrice || null,
         specifications,
         content,
-        images: {
-          create: mainImages.map((url, i) => ({
-            url,
-            alt: scrapedData.name,
-            sortOrder: i,
-          })),
-        },
         priceTiers: {
           create: scrapedData.priceTiers.map((tier, i) => ({
             minQuantity: tier.minQuantity,
@@ -151,9 +146,11 @@ export async function updateCollectedProduct(
           })),
         },
       },
-    }),
-  ])
+    })
+    await syncProductImages(tx, productId, mainImages.map(url => ({ url, alt: scrapedData.name })))
+  })
 
+  await refreshFrench()
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${productId}`)
   invalidateHomeCache('products')

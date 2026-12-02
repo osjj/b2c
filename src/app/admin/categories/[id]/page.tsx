@@ -1,3 +1,4 @@
+import { FrenchTranslationTabs } from '@/components/admin/french-translation-tabs'
 import { notFound } from 'next/navigation'
 import { getCategory, getCategories } from '@/actions/categories'
 import { CategoryForm } from '@/components/admin/category-form'
@@ -23,7 +24,9 @@ export default async function EditCategoryPage({
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Edit Category</h1>
-      <CategoryForm category={category} categories={parentOptions} />
+      <FrenchTranslationTabs kind="category" id={id}>
+        <CategoryForm category={category} categories={parentOptions} />
+      </FrenchTranslationTabs>
     </div>
   )
 }

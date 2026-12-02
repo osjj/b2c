@@ -1,4 +1,6 @@
 'use client'
+import { commerceErrorKey } from '@/lib/currency/commerce-errors'
+import { useTranslations } from 'next-intl'
 
 import { useActionState, useState } from 'react'
 import { Address } from '@prisma/client'
@@ -14,7 +16,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
-import { formatPrice } from '@/lib/utils'
+import { useCurrency } from '@/components/currency/CurrencyProvider'
+import { chargeTotals, formatStoredMoney } from '@/lib/currency/commerce'
 import { Loader2 } from 'lucide-react'
 
 interface CheckoutFormProps {
@@ -25,19 +28,19 @@ interface CheckoutFormProps {
   }
   cartItems: CartItem[]
   addresses: Address[]
-  subtotal: number
-  shippingFee: number
-  total: number
 }
 
 export function CheckoutForm({
   user,
   cartItems,
   addresses,
-  subtotal,
-  shippingFee,
-  total,
 }: CheckoutFormProps) {
+  const t = useTranslations('Commerce')
+  const { locale, currency, settings } = useCurrency()
+  const rate = settings.rates[currency]
+  const formatPrice = (charged: number) => formatStoredMoney(charged, locale, currency)
+
+  const { subtotal, shippingFee, total } = chargeTotals(cartItems, rate)
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
     addresses.find((a) => a.isDefault)?.id || null
   )
@@ -52,17 +55,20 @@ export function CheckoutForm({
 
   return (
     <form action={formAction}>
+      <input type="hidden" name="cartItems" value={JSON.stringify(cartItems.map(({ productId, variantId, quantity }) => ({ productId, variantId: variantId ?? null, quantity })))} />
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="currency" value={currency} />
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           {/* Contact Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Contact Information</CardTitle>
+              <CardTitle>{t('contactInformation')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email *</Label>
+                  <Label htmlFor="email">{t('email604e')}</Label>
                   <Input
                     id="email"
                     name="email"
@@ -71,16 +77,16 @@ export function CheckoutForm({
                     required
                   />
                   {state.errors?.email && (
-                    <p className="text-sm text-red-500">{state.errors.email[0]}</p>
+                    <p className="text-sm text-red-500">{t(commerceErrorKey(state.errors.email[0]))}</p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
+                  <Label htmlFor="phone">{t('phone7706')}</Label>
                   <Input
                     id="phone"
                     name="phone"
                     type="tel"
-                    placeholder="Optional"
+                    placeholder={t('optional')}
                   />
                 </div>
               </div>
@@ -90,7 +96,7 @@ export function CheckoutForm({
           {/* Shipping Address */}
           <Card>
             <CardHeader>
-              <CardTitle>Shipping Address</CardTitle>
+              <CardTitle>{t('shippingAddress')}</CardTitle>
             </CardHeader>
             <CardContent>
               {addresses.length > 0 && (
@@ -112,7 +118,7 @@ export function CheckoutForm({
                       if (!useNewAddress) setSelectedAddressId(null)
                     }}
                   >
-                    {useNewAddress ? 'Use saved address' : 'Use new address'}
+                    {useNewAddress ? t('useSavedAddress') : t('useNewAddress')}
                   </Button>
                 </div>
               )}
@@ -142,9 +148,7 @@ export function CheckoutForm({
               {useNewAddress && user && (
                 <div className="flex items-center space-x-2 mt-4">
                   <Checkbox id="saveAddress" name="saveAddress" value="true" />
-                  <Label htmlFor="saveAddress" className="font-normal">
-                    Save this address for future orders
-                  </Label>
+                  <Label htmlFor="saveAddress" className="font-normal"> {t('saveThisAddressForFutureOrders')} </Label>
                 </div>
               )}
             </CardContent>
@@ -153,12 +157,12 @@ export function CheckoutForm({
           {/* Order Note */}
           <Card>
             <CardHeader>
-              <CardTitle>Order Note</CardTitle>
+              <CardTitle>{t('orderNote')}</CardTitle>
             </CardHeader>
             <CardContent>
               <Textarea
                 name="note"
-                placeholder="Any special instructions for your order..."
+                placeholder={t('anySpecialInstructionsForYourOrder')}
                 rows={3}
               />
             </CardContent>
@@ -169,7 +173,7 @@ export function CheckoutForm({
         <div className="lg:col-span-1">
           <Card className="sticky top-24">
             <CardHeader>
-              <CardTitle>Order Summary</CardTitle>
+              <CardTitle>{t('orderSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <OrderReview items={cartItems} />
@@ -178,14 +182,14 @@ export function CheckoutForm({
 
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-muted-foreground">{t('subtotal')}</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Shipping</span>
+                  <span className="text-muted-foreground">{t('shipping')}</span>
                   <span>
                     {shippingFee === 0 ? (
-                      <span className="text-green-600">Free</span>
+                      <span className="text-green-600">{t('free')}</span>
                     ) : (
                       formatPrice(shippingFee)
                     )}
@@ -193,14 +197,14 @@ export function CheckoutForm({
                 </div>
                 <Separator />
                 <div className="flex justify-between font-bold text-lg">
-                  <span>Total</span>
+                  <span>{t('total')}</span>
                   <span>{formatPrice(total)}</span>
                 </div>
               </div>
 
               {state.error && (
                 <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md">
-                  {state.error}
+                  {t(commerceErrorKey(state.error))}
                 </div>
               )}
 
@@ -212,17 +216,13 @@ export function CheckoutForm({
               >
                 {pending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
-                  </>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('processing')} </>
                 ) : (
-                  `Place Order - ${formatPrice(total)}`
+                  t('placeOrderAmount', { amount: formatPrice(total) })
                 )}
               </Button>
 
-              <p className="text-xs text-center text-muted-foreground">
-                By placing this order, you agree to our Terms of Service and Privacy Policy
-              </p>
+              <p className="text-xs text-center text-muted-foreground"> {t('byPlacingThisOrderYouAgreeToOur')} </p>
             </CardContent>
           </Card>
         </div>

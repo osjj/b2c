@@ -5,31 +5,20 @@ export default function robots(): MetadataRoute.Robots {
   const baseUrl = getSiteUrl();
   const host = new URL(baseUrl).host;
 
+  const privatePaths = ["/checkout/", "/account/", "/cart/", "/orders/"];
+  const disallow = ["/admin/", "/api/", ...privatePaths, ...privatePaths.map(path => "/fr" + path)];
+
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/admin/",
-          "/api/",
-          "/checkout/",
-          "/account/",
-          "/cart/",
-          "/orders/",
-        ],
+        disallow,
       },
       {
         userAgent: "Googlebot",
         allow: "/",
-        disallow: [
-          "/admin/",
-          "/api/",
-          "/checkout/",
-          "/account/",
-          "/cart/",
-          "/orders/",
-        ],
+        disallow,
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

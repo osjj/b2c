@@ -100,32 +100,6 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
     return true
   }
 
-  function insertHtml(snippetHtml: string, mode: 'cursor' | 'append' = 'cursor') {
-    const editor = host.current
-    if (!editor || readOnly) return
-    const template = document.createElement('template')
-    template.content.append(safeReplyFragment(snippetHtml))
-    if (!template.innerHTML) return
-    if (mode === 'append') {
-      const selection = window.getSelection()
-      editor.focus({ preventScroll: true })
-      if (selection) {
-        const range = document.createRange()
-        range.selectNodeContents(editor)
-        range.collapse(false)
-        selection.removeAllRanges()
-        selection.addRange(range)
-        savedRange.current = range.cloneRange()
-      }
-      document.execCommand('insertHTML', false, template.innerHTML)
-      publish()
-      return
-    }
-    command('insertHTML', template.innerHTML)
-  }
-
-  useImperativeHandle(ref, () => ({ focus: focusEditor, closeLink, insertHtml }))
-
   function publish() {
     const editor = host.current
     if (!editor || readOnly) return
@@ -153,6 +127,32 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
     document.execCommand(action, false, value)
     publish()
   }
+
+  function insertHtml(snippetHtml: string, mode: 'cursor' | 'append' = 'cursor') {
+    const editor = host.current
+    if (!editor || readOnly) return
+    const template = document.createElement('template')
+    template.content.append(safeReplyFragment(snippetHtml))
+    if (!template.innerHTML) return
+    if (mode === 'append') {
+      const selection = window.getSelection()
+      editor.focus({ preventScroll: true })
+      if (selection) {
+        const range = document.createRange()
+        range.selectNodeContents(editor)
+        range.collapse(false)
+        selection.removeAllRanges()
+        selection.addRange(range)
+        savedRange.current = range.cloneRange()
+      }
+      document.execCommand('insertHTML', false, template.innerHTML)
+      publish()
+      return
+    }
+    command('insertHTML', template.innerHTML)
+  }
+
+  useImperativeHandle(ref, () => ({ focus: focusEditor, closeLink, insertHtml }))
 
   function toggleLink() {
     if (readOnly || closeLink()) return

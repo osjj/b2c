@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { z } from 'zod'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -43,8 +43,8 @@ export async function updateAccountSettings(
     },
   })
 
-  revalidatePath('/account')
-  revalidatePath('/account/settings')
+  revalidateStorefrontPath('/account')
+  revalidateStorefrontPath('/account/settings')
 
   return { success: true }
 }

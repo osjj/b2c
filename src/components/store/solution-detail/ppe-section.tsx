@@ -1,7 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import type { ComponentType } from 'react'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import { HardHat, Hand, Footprints, Eye, Shield, Wind, Shirt, Tag, ArrowRight } from 'lucide-react'
 import type { PpeCategoryItem } from '@/types/solution'
 
@@ -34,6 +35,7 @@ interface PpeSectionProps {
 }
 
 export function PpeSection({ categories, categoryLabels = [] }: PpeSectionProps) {
+  const t = useTranslations('Content')
   if (!categories?.length) return null
   const labelMap = new Map(categoryLabels.map((category) => [category.slug, category]))
 
@@ -43,7 +45,7 @@ export function PpeSection({ categories, categoryLabels = [] }: PpeSectionProps)
         <div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/30">
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-amber-600" />
-            <h2 className="text-sm font-semibold">PPE Categories</h2>
+            <h2 className="text-sm font-semibold">{t('pPECategories')}</h2>
           </div>
           <span className="text-xs text-muted-foreground">{categories.length} types</span>
         </div>

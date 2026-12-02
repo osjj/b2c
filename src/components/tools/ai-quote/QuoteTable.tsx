@@ -1,4 +1,6 @@
 'use client'
+import { useQuoteCurrency } from '@/components/tools/ai-quote/use-quote-currency'
+import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import Image from 'next/image'
 import { Trash2 } from 'lucide-react'
@@ -13,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { calculateQuoteTotal } from '@/lib/ai-quote'
+import { priceQuote } from '@/lib/ai-quote'
 import { cn } from '@/lib/utils'
 import type { QuoteItem } from '@/types/ai-quote'
 
@@ -23,7 +25,9 @@ interface QuoteTableProps {
 }
 
 export function QuoteTable({ items, onChange }: QuoteTableProps) {
-  const total = calculateQuoteTotal(items)
+  const { labels, text } = useToolCopy()
+  const { options, display } = useQuoteCurrency()
+  const { total, lines } = priceQuote(items, options)
 
   const updateQuantity = (index: number, value: string) => {
     const quantity = Number.parseInt(value, 10)
@@ -44,10 +48,10 @@ export function QuoteTable({ items, onChange }: QuoteTableProps) {
       <Table>
         <TableHeader className="bg-foreground text-primary-foreground">
           <TableRow className="border-none hover:bg-transparent">
-            <TableHead className="h-12 px-5 text-primary-foreground">Product</TableHead>
-            <TableHead className="px-4 text-right text-primary-foreground">Unit Price</TableHead>
-            <TableHead className="px-4 text-center text-primary-foreground">Qty</TableHead>
-            <TableHead className="px-4 text-right text-primary-foreground">Subtotal</TableHead>
+            <TableHead className="h-12 px-5 text-primary-foreground">{labels.product}</TableHead>
+            <TableHead className="px-4 text-right text-primary-foreground">{labels.unitPrice}</TableHead>
+            <TableHead className="px-4 text-center text-primary-foreground">{labels.qty}</TableHead>
+            <TableHead className="px-4 text-right text-primary-foreground">{labels.subtotal}</TableHead>
             <TableHead className="w-14 px-4 text-primary-foreground" />
           </TableRow>
         </TableHeader>
@@ -60,19 +64,17 @@ export function QuoteTable({ items, onChange }: QuoteTableProps) {
                     {item.image ? (
                       <Image
                         src={item.image}
-                        alt={item.name}
+                        alt={text(item.name)}
                         fill
                         sizes="80px"
                         className="object-cover"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                        PPE
-                      </div>
+                      <div className="flex h-full items-center justify-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground"> {labels.properPpe} </div>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="font-medium text-foreground leading-snug">{item.name}</div>
+                    <div className="font-medium text-foreground leading-snug">{text(item.name)}</div>
                     <p
                       title={item.reason}
                       className="mt-1 text-sm leading-5 text-muted-foreground line-clamp-2 group-hover:line-clamp-none transition-all duration-200"
@@ -83,7 +85,7 @@ export function QuoteTable({ items, onChange }: QuoteTableProps) {
                 </div>
               </TableCell>
               <TableCell className="px-4 py-4 text-right font-medium whitespace-nowrap">
-                ¥{item.price.toFixed(2)}
+                {display(lines[index].unitPrice)}
               </TableCell>
               <TableCell className="px-4 py-4 text-center">
                 <Input
@@ -98,14 +100,14 @@ export function QuoteTable({ items, onChange }: QuoteTableProps) {
                 />
               </TableCell>
               <TableCell className="px-4 py-4 text-right font-semibold whitespace-nowrap">
-                ¥{(item.price * item.quantity).toFixed(2)}
+                {display(lines[index].subtotal)}
               </TableCell>
               <TableCell className="px-4 py-4 text-right">
                 <Button
                   type="button"
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Remove ${item.name}`}
+                  aria-label={text(`Remove ${item.name}`)}
                   onClick={() => removeItem(index)}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -119,11 +121,9 @@ export function QuoteTable({ items, onChange }: QuoteTableProps) {
             <TableCell
               colSpan={3}
               className="px-5 py-4 text-right text-sm uppercase tracking-[0.2em] text-muted-foreground"
-            >
-              Total
-            </TableCell>
+            >{labels.total}</TableCell>
             <TableCell className="px-4 py-4 text-right text-lg font-semibold text-primary">
-              ¥{total.toFixed(2)}
+              {display(total)}
             </TableCell>
             <TableCell />
           </TableRow>

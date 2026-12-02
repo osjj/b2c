@@ -1,7 +1,8 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { Link, usePathname } from '@/i18n/navigation'
+import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -41,6 +42,7 @@ function getPaginationItems(currentPage: number, totalPages: number, compact = f
 }
 
 export function StorePagination({ currentPage, totalPages, total }: StorePaginationProps) {
+  const t = useTranslations('Catalog')
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
@@ -74,7 +76,7 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
           <Link
             href={createPageUrl(page)}
             aria-current={page === currentPage ? 'page' : undefined}
-            aria-label={page === currentPage ? `Page ${page}, current page` : `Go to page ${page}`}
+            aria-label={page === currentPage ? t('pageArg1CurrentPage', { arg1: page }) : t('goToPageArg1', { arg1: page })}
           >
             {page}
           </Link>
@@ -92,14 +94,14 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
 
   return (
     <nav
-      aria-label={`Pagination, ${total} total items`}
+      aria-label={t('paginationArg1TotalItems', { arg1: total })}
       className="flex items-center justify-center gap-1 [-webkit-tap-highlight-color:transparent] sm:gap-2"
     >
       {currentPage > 1 ? (
         <Button variant="outline" size="icon" className="h-11 w-11" asChild>
           <Link
             href={createPageUrl(currentPage - 1)}
-            aria-label={`Go to previous page, page ${currentPage - 1}`}
+            aria-label={t('goToPreviousPagePageArg1', { arg1: currentPage - 1 })}
             rel="prev"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -111,7 +113,7 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
           size="icon"
           className="h-11 w-11"
           disabled
-          aria-label="Previous page unavailable"
+          aria-label={t('previousPageUnavailable')}
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
@@ -128,7 +130,7 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
         <Button variant="outline" size="icon" className="h-11 w-11" asChild>
           <Link
             href={createPageUrl(currentPage + 1)}
-            aria-label={`Go to next page, page ${currentPage + 1}`}
+            aria-label={t('goToNextPagePageArg1', { arg1: currentPage + 1 })}
             rel="next"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -140,7 +142,7 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
           size="icon"
           className="h-11 w-11"
           disabled
-          aria-label="Next page unavailable"
+          aria-label={t('nextPageUnavailable')}
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>

@@ -17,5 +17,8 @@ export interface AiQuoteSelection {
 export interface AiQuoteResponse {
   success: boolean
   items?: QuoteItem[]
+  currency?: 'USD' | 'EUR'
+  baseCurrency?: 'USD'
+  errorCode?: string
   error?: string
 }

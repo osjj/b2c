@@ -26,6 +26,8 @@ const react = {
   useMemo: (work) => work(),
 }
 const mocks = {
+  'next-intl': `const messages=require('rfq-test-state').messages; export const useLocale=()=> 'en', useTranslations=()=> (key,params={})=>messages[key]?.replace(/\\{(\\w+)\\}/g,(_,k)=>params[k]??'');`,
+  '@/components/currency/CurrencyProvider': `export const useCurrency=()=>({locale:'en',currency:'USD',settings:{rates:{USD:1,EUR:0.92}}});`,
   react: 'const r=require("rfq-test-state").react; export const useId=r.useId,useState=r.useState,useRef=r.useRef,useEffect=r.useEffect,useMemo=r.useMemo;',
   'react/jsx-runtime': 'export const jsx=require("rfq-test-state").jsx,jsxs=jsx,Fragment="fragment";',
   '@radix-ui/react-dialog': 'export const Root="dialog",Trigger="trigger",Portal="portal",Overlay="overlay",Content="content",Title="title",Description="description",Close="close";',
@@ -38,6 +40,7 @@ const mocks = {
   'next/cache': 'export function revalidatePath(){const state=require("rfq-test-state").state;state.revalidations++;if(state.cacheFailure)throw new Error("SECRET cache detail")}',
   'next/navigation': 'export function useRouter(){return {refresh(){}}}',
   'next/link': 'export default "a";',
+  '@/i18n/navigation': 'export const Link="a";',
   'next/image': 'export default "img";',
   '@/actions/quotes': 'export const createQuote=(data)=>require("rfq-test-state").state.createQuote(data);',
   '@/hooks/use-quote': 'export const useQuote=()=>require("rfq-test-state").state.quoteStore;',
@@ -55,7 +58,7 @@ const mocks = {
   '@/components/ui/tabs': 'export const Tabs="tabs",TabsContent="tabs-content",TabsList="tabs-list",TabsTrigger="tabs-trigger";',
 }
 const built = await build({
-  stdin: { contents: 'export { QuoteRequestForm } from "./src/modules/home-new/components/QuoteRequestForm";export { MiniQuote } from "./src/components/store/mini-quote";export * from "./src/actions/admin/quote-email-history";export { canRetryQuoteEmailNotification, quoteEmailNotificationLabel } from "./src/components/admin/quote-email-history-table";', resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: 'export { QuoteRequestForm, getQuoteCountryCodes } from "./src/modules/home-new/components/QuoteRequestForm";export { MiniQuote } from "./src/components/store/mini-quote";export * from "./src/actions/admin/quote-email-history";export { canRetryQuoteEmailNotification, quoteEmailNotificationLabel } from "./src/components/admin/quote-email-history-table";', resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', external: ['rfq-test-state'], jsx: 'automatic',
   plugins: [{ name: 'rfq-isolation', setup(plugin) {
     plugin.onResolve({ filter: /.*/ }, ({ path }) => path in mocks ? { path, namespace: 'mock' } : path.endsWith('.css') ? { path: 'css', namespace: 'mock' } : undefined)
@@ -63,7 +66,11 @@ const built = await build({
   } }],
 })
 const fixtureModule = { exports: {} }
-new Function('require', 'module', 'exports', built.outputFiles[0].text)((name) => name === 'rfq-test-state' ? { state, react, jsx } : nodeRequire(name), fixtureModule, fixtureModule.exports)
+new Function('require', 'module', 'exports', built.outputFiles[0].text)((name) => name === 'rfq-test-state' ? { state, react, jsx, messages: nodeRequire("../src/messages/en/commerce.json") } : nodeRequire(name), fixtureModule, fixtureModule.exports)
+const frenchCodes = fixtureModule.exports.getQuoteCountryCodes('fr')
+assert.deepEqual(frenchCodes.slice(0, 11).map(item => item.code), ['+33', '+32', '+41', '+1', '+212', '+213', '+216', '+221', '+225', '+237', '+243'])
+assert.equal(frenchCodes.find(item => item.code === '+32').country, 'Belgique')
+assert.equal(fixtureModule.exports.getQuoteCountryCodes('en').find(item => item.code === '+32').country, 'Belgium')
 const { QuoteRequestForm, MiniQuote, getQuoteEmailHistory, retryQuoteEmailNotification, canRetryQuoteEmailNotification, quoteEmailNotificationLabel } = fixtureModule.exports
 globalThis.window = {
   location: new URL('https://www.laifappe.com/quote?source=buyer@example.test'),

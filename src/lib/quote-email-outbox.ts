@@ -6,6 +6,10 @@ export const QUOTE_EMAIL_REQUEST_PREFIX = 'quote_email_request.'
 const LEASE_MS = 5 * 60_000
 
 const entrySchema = z.object({
+  // Optional on reads so existing JSON records still compare exactly in the lease CAS.
+  locale: z.enum(['en', 'fr']).optional(),
+  currency: z.enum(['USD', 'EUR']).optional(),
+  exchangeRate: z.string().optional(),
   sender: z.string().min(1).max(320),
   recipient: z.string().min(1).max(320),
   subject: z.string().min(1).max(600),
@@ -62,6 +66,7 @@ export function parseQuoteEmailRecord(value: unknown): QuoteEmailRecord {
 
 function fingerprint(entry: QuoteEmailEntry) {
   return entry.submissionFingerprint ?? createHash('sha256').update(JSON.stringify({
+    ...(entry.locale && (entry.locale !== 'en' || entry.currency !== 'USD') && { locale: entry.locale, currency: entry.currency }),
     customerEmail: entry.customerEmail, phone: entry.phone, name: entry.name,
     companyName: entry.companyName, source: entry.source, entryPage: entry.entryPage,
     referrer: entry.referrer, message: entry.message,

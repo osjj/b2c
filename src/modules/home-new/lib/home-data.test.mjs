@@ -20,7 +20,12 @@ function loadTs(relative, imports) {
     }, compiledModule, compiledModule.exports);
     return compiledModule.exports;
 }
-const homeCache = loadTs('src/lib/home-cache.ts', { 'next/cache': nextCache });
+const revalidation = loadTs('src/i18n/revalidate.ts', {
+    'next/cache': nextCache, './routing': { routing: { locales: ['en', 'fr'] } },
+});
+const homeCache = loadTs('src/lib/home-cache.ts', {
+    'next/cache': nextCache, '@/i18n/revalidate': revalidation,
+});
 function fixture() {
     const entries = new Map();
     let stale = false, productCalls = 0, solutionCalls = 0, fail = false, price = 12;
@@ -31,20 +36,20 @@ function fixture() {
     };
     const data = loadTs('src/modules/home-new/lib/home-data.ts', {
         'next/cache': nextCache, '@/lib/home-cache': homeCache,
-        '@/actions/collections': { getCollectionProducts: async (slug, limit) => {
+        '@/actions/collections': { getCollectionProducts: async (slug, limit, locale) => {
                 assert.equal(slug, 'best-sellers');
                 assert.equal(limit, 5);
                 productCalls++;
                 if (fail)
                     throw new Error('Simulated DB unavailable');
-                return { collection: { name: 'Best sellers' }, products: [{ id: 'p1', price }] };
+                return { collection: { name: 'Best sellers' }, products: [{ id: 'p1-' + locale, price }] };
             } },
-        '@/actions/solutions': { getSolutions: async (input) => {
+        '@/actions/solutions': { getSolutions: async (input, locale) => {
                 assert.deepEqual(input, { activeOnly: true, limit: 5 });
                 solutionCalls++;
                 if (fail)
                     throw new Error('Simulated DB unavailable');
-                return { solutions: [{ id: 's1', title: 'Mining' }], pagination: { total: 1 } };
+                return { solutions: [{ id: 's1-' + locale, title: 'Mining' }], pagination: { total: 1 } };
             } },
     });
     async function render(fn) {
@@ -64,6 +69,17 @@ test('public getters reuse successful Next cache entries, with independent 300 s
     assert.deepEqual(f.counts(), { productCalls: 1, solutionCalls: 1 });
     assert.deepEqual([...f.entries.values()].flatMap(e => e.options.tags).sort(), ['home-products', 'home-solutions']);
     assert.ok([...f.entries.values()].every(e => e.value.revalidate === 300));
+});
+test('home data caches each locale separately across renders', async () => {
+    const f = fixture();
+    for (const locale of ['en', 'fr', 'fr', 'en']) {
+        const [collection, solutions] = await f.render(() => Promise.all([
+            f.data.getHomeFeaturedProducts(locale), f.data.getHomeSolutions(locale),
+        ]));
+        assert.equal(collection.products[0].id, 'p1-' + locale);
+        assert.equal(solutions.solutions[0].id, 's1-' + locale);
+    }
+    assert.deepEqual(f.counts(), { productCalls: 2, solutionCalls: 2 });
 });
 test('a failed cold read rejects without storing null, and a later read recovers', async () => {
     const f = fixture();
@@ -94,7 +110,7 @@ for (const section of ['products', 'solutions'])
         const store = { route: '/api/admin/test', page: '/api/admin/test/route', incrementalCache: f.incrementalCache };
         workAsyncStorage.run(store, () => homeCache.invalidateHomeCache(section));
         assert.ok(store.pendingRevalidatedTags.some(e => e.tag === `home-${section}` && e.profile?.expire === 0));
-        assert.ok(store.pendingRevalidatedTags.some(e => e.tag === '_N_T_/'));
+        for (const locale of ['en', 'fr']) assert.ok(store.pendingRevalidatedTags.some(e => e.tag === '_N_T_/' + locale));
         // Apply the invalidation tokens to the fixture cache, as a cache handler would.
         for (const [key, entry] of f.entries)
             if (entry.options.tags.includes(`home-${section}`))

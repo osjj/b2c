@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl'
+import type { CopyTranslator } from '@/i18n/messages'
 import Image from "next/image"
-import Link from "next/link"
+import { Link } from '@/i18n/navigation'
 import {
   ArrowRight,
   Award,
@@ -17,72 +19,74 @@ import { FactoryTourDialog } from "@/modules/home-new/components/FactoryTourDial
 import { QuoteDrawer, QuoteRequestForm } from "@/modules/home-new/components/QuoteRequestForm"
 import { COMPANY_NAME } from "@/lib/company"
 import {
-  auditPills,
+  getAuditPills,
   aboutImageUrls,
-  buyerProof,
-  businessScope,
-  companyHighlights,
-  companyIntroImages,
-  companyIntroParagraphs,
-  certifications,
-  deliverySteps,
-  factorySteps,
-  heroStats,
-  oemCapabilities,
-  presencePhotos,
-  supplierFacts,
+  getBuyerProof,
+  getBusinessScope,
+  getCompanyHighlights,
+  getCompanyIntroImages,
+  getCompanyIntroParagraphs,
+  getCertifications,
+  getDeliverySteps,
+  getFactorySteps,
+  getHeroStats,
+  getOemCapabilities,
+  getPresencePhotos,
+  getSupplierFacts,
 } from "./data"
 import styles from "./about-new.module.css"
 
-const trustCards: Array<{
+const getTrustCards = (t: CopyTranslator<'About'>): Array<{
   icon: LucideIcon
   title: string
   description: string
-}> = [
+}> => ([
   {
     icon: Building2,
-    title: "Visible supplier identity",
-    description: "Real Foshan operation, public contact channels, and showroom-ready product categories.",
+    title: t('visibleSupplierIdentity'),
+    description: t('realFoshanOperationPublicContactChannelsAndShowroomReadyProduct'),
   },
   {
     icon: Factory,
-    title: "Inspectable production",
-    description: "Factory floor, packing area, warehouse, and QC process can be reviewed before bulk ordering.",
+    title: t('inspectableProduction'),
+    description: t('factoryFloorPackingAreaWarehouseAndQcProcessCanBe'),
   },
   {
     icon: ShieldCheck,
-    title: "Standards-led sourcing",
-    description: "CE, EN, ANSI, ISO, and product-specific certificate documents can be supplied for review.",
+    title: t('standardsLedSourcing'),
+    description: t('ceEnAnsiIsoAndProductSpecificCertificateDocumentsCan'),
   },
   {
     icon: Truck,
-    title: "Export execution",
-    description: "Packing photos, carton details, logistics routing, and shipment options are coordinated in one workflow.",
+    title: t('exportExecution'),
+    description: t('packingPhotosCartonDetailsLogisticsRoutingAndShipmentOptionsAre'),
   },
-]
+])
 
-const supplierSections = [
-  { id: "factory", label: "Factory & QC" },
-  { id: "certifications", label: "Certifications", detail: "Quality checks" },
-  { id: "oem-odm", label: "OEM / ODM", detail: "Sample approval" },
-  { id: "delivery", label: "Packing & Export" },
-] as const
+const getSupplierSections = (t: CopyTranslator<'About'>) => ([
+  { id: "factory", label: t('factoryQc') },
+  { id: "certifications", label: t('certifications'), detail: t('qualityChecks') },
+  { id: "oem-odm", label: t('oemOdm'), detail: t('sampleApproval') },
+  { id: "delivery", label: t('packingExport') },
+] as const)
 
 export function AboutNewPage() {
+  const t = useTranslations('About')
+
   return (
     <div className={styles.page}>
       <div className={styles.wrap}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
+        <nav className={styles.breadcrumb} aria-label={t('breadcrumb')}>
+          <Link href="/">{t('home')}</Link>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">About</span>
+          <span aria-current="page">{t('about')}</span>
         </nav>
         <HeroSection />
         <SupplierProfile />
-        <nav className={styles.sectionNav} aria-label="Supplier information">
-          <p className={styles.kicker} id="supplier-workflow-title">From sample to shipment</p>
+        <nav className={styles.sectionNav} aria-label={t('supplierInformation')}>
+          <p className={styles.kicker} id="supplier-workflow-title">{t('fromSampleToShipment')}</p>
           <ol>
-            {supplierSections.map((section, index) => (
+            {getSupplierSections(t).map((section, index) => (
               <li key={section.id}>
                 <a href={`#${section.id}`}>
                   <span aria-hidden="true">0{index + 1}</span>
@@ -109,31 +113,25 @@ export function AboutNewPage() {
 }
 
 function HeroSection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.hero} aria-labelledby="about-title">
       <div className={styles.heroCopy}>
         <p className={styles.eyebrow}>
-          <span>
-            Foshan, China / Est. 2003
-            <small>PPE supplier profile for global buyers</small>
+          <span>{t('foshanChinaEst2003')}<small>{t('ppeSupplierProfileForGlobalBuyers')}</small>
           </span>
         </p>
-        <h1 id="about-title">
-          About <span>Laifappe</span>
+        <h1 id="about-title">{t('about')}{' '}<span>Laifappe</span>
         </h1>
-        <p className={styles.heroSubtitle}>PPE manufacturing in Foshan</p>
+        <p className={styles.heroSubtitle}>{t('ppeManufacturingInFoshan')}</p>
         <p className={styles.description}>
-          <strong>Inspect the factory behind your PPE program.</strong>{" "}
-          Laifappe helps distributors, contractors, and procurement teams source certified PPE with visible factory
-          capacity, document support, OEM packaging, and export-ready order handling.
-        </p>
+          <strong>{t('inspectTheFactoryBehindYourPpeProgram')}</strong>{" "}{t('laifappeHelpsDistributorsContractorsAndProcurementTeamsSourceCertifiedPpe')}</p>
         <div className={styles.heroActions}>
           <QuoteDrawer
             source="About hero supplier inquiry"
             trigger={
-              <button className={styles.button} type="button">
-                Request Supplier Info
-                <ArrowRight aria-hidden="true" size={17} />
+              <button className={styles.button} type="button">{t('requestSupplierInfo')}<ArrowRight aria-hidden="true" size={17} />
               </button>
             }
           />
@@ -142,9 +140,7 @@ function HeroSection() {
             href="https://shop.laifappe.com/LAIFA_PPE_catalog.pdf"
             rel="noopener noreferrer"
             target="_blank"
-          >
-            Download Catalog
-          </a>
+          >{t('downloadCatalog')}</a>
         </div>
       </div>
 
@@ -153,28 +149,30 @@ function HeroSection() {
           <div>
             <Image
               src={aboutImageUrls.productionFloor}
-              alt="Laifappe PPE production floor in Foshan"
+              alt={t('laifappePpeProductionFloorInFoshan')}
               fill
               priority
               sizes="(min-width: 1440px) 945px, (min-width: 861px) 66vw, 100vw"
             />
           </div>
         </div>
-        <figcaption>Production floor at our Foshan facility, Guangdong, China.</figcaption>
+        <figcaption>{t('productionFloorAtOurFoshanFacilityGuangdongChina')}</figcaption>
       </figure>
     </section>
   )
 }
 
 function SupplierProfile() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.supplierProfile} aria-labelledby="supplier-profile-title">
       <div className={styles.supplierIdentity}>
-        <p className={styles.kicker}>Supplier Profile</p>
+        <p className={styles.kicker}>{t('supplierProfile')}</p>
         <h2 id="supplier-profile-title">{COMPANY_NAME}</h2>
       </div>
       <dl className={styles.supplierStats}>
-        {heroStats.map(({ label, value }) => (
+        {getHeroStats(t).map(({ label, value }) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}</dd>
@@ -182,7 +180,7 @@ function SupplierProfile() {
         ))}
       </dl>
       <dl className={styles.supplierFacts}>
-        {supplierFacts.filter(({ label }) => label !== "Business" && label !== "Founded").map(({ label, value }) => (
+        {getSupplierFacts(t).filter(({ label }) => label !== "Business" && label !== "Founded").map(({ label, value }) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}</dd>
@@ -194,9 +192,11 @@ function SupplierProfile() {
 }
 
 function AuditStrip() {
+  const t = useTranslations('About')
+
   return (
-    <section className={styles.auditStrip} aria-label="Supplier trust checks">
-      {auditPills.map((item) => (
+    <section className={styles.auditStrip} aria-label={t('supplierTrustChecks')}>
+      {getAuditPills(t).map((item) => (
         <span key={item}>
           <CheckCircle2 aria-hidden="true" size={16} strokeWidth={1.8} />
           {item}
@@ -207,22 +207,22 @@ function AuditStrip() {
 }
 
 function CompanyIntroductionSection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.section}>
-      <p className={styles.sectionLabel}>Company Introduction</p>
+      <p className={styles.sectionLabel}>{t('companyIntroduction')}</p>
       <div className={styles.companyIntroGrid}>
         <div>
-          <p className={styles.kicker}>About Yuelaifa / Laifappe</p>
-          <h2>
-            Founded in 2003, built from broad labor-protection supply into <em>factory-backed PPE.</em>
-          </h2>
+          <p className={styles.kicker}>{t('aboutYuelaifaLaifappe')}</p>
+          <h2>{t.rich('foundedIn2003BuiltFromBroadLaborProtectionSupplyInto', { em: chunks => <em>{chunks}</em> })}</h2>
           <div className={styles.companyIntroText}>
-            {companyIntroParagraphs.map((paragraph) => (
+            {getCompanyIntroParagraphs(t).map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
           <div className={styles.companyScope}>
-            {businessScope.map((item) => (
+            {getBusinessScope(t).map((item) => (
               <span key={item}>
                 <CheckCircle2 aria-hidden="true" size={18} strokeWidth={1.8} />
                 {item}
@@ -230,7 +230,7 @@ function CompanyIntroductionSection() {
             ))}
           </div>
           <div className={styles.companyHighlights}>
-            {companyHighlights.map((item) => (
+            {getCompanyHighlights(t).map((item) => (
               <div key={item.label}>
                 <strong>{item.value}</strong>
                 <small>{item.label}</small>
@@ -239,7 +239,7 @@ function CompanyIntroductionSection() {
           </div>
         </div>
         <div className={styles.companyIntroMedia}>
-          {companyIntroImages.map((image, index) => (
+          {getCompanyIntroImages(t).map((image, index) => (
             <figure
               className={`${styles.companyIntroImage} ${
                 index === 0 ? styles.companyIntroImageWide : ""
@@ -260,18 +260,13 @@ function CompanyIntroductionSection() {
       <div className={styles.presenceSection}>
         <div className={styles.presenceHeader}>
           <div className={styles.sectionIntro}>
-            <p className={styles.kicker}>Real local presence</p>
-            <h2>
-              A clear view of our factory, showroom, office, and <em>buyer support.</em>
-            </h2>
+            <p className={styles.kicker}>{t('realLocalPresence')}</p>
+            <h2>{t.rich('aClearViewOfOurFactoryShowroomOfficeAndBuyer', { em: chunks => <em>{chunks}</em> })}</h2>
           </div>
-          <p>
-            Review the spaces behind the sourcing process: production plant, showroom display, sales office, and
-            customer communication points used for product review and order coordination.
-          </p>
+          <p>{t('reviewTheSpacesBehindTheSourcingProcessProductionPlantShowroom')}</p>
         </div>
         <div className={styles.presenceGrid}>
-          {presencePhotos.map((photo) => (
+          {getPresencePhotos(t).map((photo) => (
             <article key={photo.title}>
               <div>
                 <Image src={photo.image} alt={photo.title} fill sizes="(max-width: 900px) 100vw, 25vw" />
@@ -284,7 +279,7 @@ function CompanyIntroductionSection() {
         </div>
       </div>
       <div className={styles.profileTrustGrid}>
-        {trustCards.map(({ icon: Icon, title, description }) => (
+        {getTrustCards(t).map(({ icon: Icon, title, description }) => (
           <article key={title}>
             <Icon aria-hidden="true" size={22} strokeWidth={1.7} />
             <h3>{title}</h3>
@@ -297,26 +292,25 @@ function CompanyIntroductionSection() {
 }
 
 function FactorySection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.factory} id="factory" aria-labelledby="factory-title">
       <figure className={styles.factoryPhoto}>
         <Image
           src={aboutImageUrls.hero02}
-          alt="Laifappe bright PPE production workshop"
+          alt={t('laifappeBrightPpeProductionWorkshop')}
           fill
           sizes="(min-width: 1440px) 800px, (min-width: 861px) 57vw, 100vw"
         />
       </figure>
       <div className={styles.factoryCopy}>
-        <p className={styles.kicker}>Inside the factory</p>
-        <h2 className={`${styles.heading} ${styles.markedHeading}`} id="factory-title">Factory &amp; Quality Control</h2>
+        <p className={styles.kicker}>{t('insideTheFactory')}</p>
+        <h2 className={`${styles.heading} ${styles.markedHeading}`} id="factory-title">{t('factoryQualityControl')}</h2>
         <p className={styles.description}>
-          <strong>A practical production process from specification to shipment.</strong>{" "}
-          From inquiry to shipping, materials are checked, samples are approved, production is monitored, and packing
-          details are documented before the order leaves the factory.
-        </p>
+          <strong>{t('aPracticalProductionProcessFromSpecificationToShipment')}</strong>{" "}{t('fromInquiryToShippingMaterialsAreCheckedSamplesAreApproved')}</p>
         <ol className={styles.process}>
-          {factorySteps.map(({ number, title, description }) => (
+          {getFactorySteps(t).map(({ number, title, description }) => (
             <li key={number}>
               <span className={styles.stepNumber} aria-hidden="true">{number}</span>
               <div>
@@ -335,22 +329,18 @@ function FactorySection() {
 }
 
 function QualitySection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.section} id="certifications">
       <div className={styles.qualityDossier}>
         <div className={styles.qualityNarrative}>
-          <p className={styles.kicker}>Quality and documents</p>
-          <h2>
-            Compliance documents prepared for <em>buyer review.</em>
-          </h2>
-          <p>
-            For PPE sourcing projects, our team can prepare business documents, product certificates, test reports,
-            sample photos, and packing records before sample approval or bulk production. Share the product model and
-            target standard so we can confirm the scope of the available documents.
-          </p>
+          <p className={styles.kicker}>{t('qualityAndDocuments')}</p>
+          <h2>{t.rich('complianceDocumentsPreparedForBuyerReview', { em: chunks => <em>{chunks}</em> })}</h2>
+          <p>{t('forPpeSourcingProjectsOurTeamCanPrepareBusinessDocuments')}</p>
 
           <div className={styles.documentPanel}>
-            {["Business license", "Certificate files", "Test reports", "Packing records", "Sample photos"].map(
+            {[t('businessLicense'), t('certificateFiles'), t('testReports'), t('packingRecords'), t('samplePhotos')].map(
               (item) => (
                 <span key={item}>
                   <CheckCircle2 aria-hidden="true" size={17} strokeWidth={1.8} />
@@ -361,7 +351,7 @@ function QualitySection() {
           </div>
 
           <div className={styles.certGrid}>
-            {certifications.map((cert) => (
+            {getCertifications(t).map((cert) => (
               <span key={cert.mark}>
                 <strong>{cert.mark}</strong>
                 <small>{cert.label}</small>
@@ -374,15 +364,13 @@ function QualitySection() {
           <div className={styles.qualityCertificateFrame}>
             <Image
               src={aboutImageUrls.zhengshu}
-              alt="Laifappe business license and PPE certificate documents"
+              alt={t('laifappeBusinessLicenseAndPpeCertificateDocuments')}
               fill
               sizes="(max-width: 900px) 100vw, 58vw"
             />
           </div>
           <figcaption>
-            <ClipboardCheck aria-hidden="true" size={18} strokeWidth={1.8} />
-            Certificate and report examples shown for buyer review
-          </figcaption>
+            <ClipboardCheck aria-hidden="true" size={18} strokeWidth={1.8} />{t('certificateAndReportExamplesShownForBuyerReview')}</figcaption>
         </figure>
       </div>
     </section>
@@ -390,31 +378,28 @@ function QualitySection() {
 }
 
 function OemSection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.section} id="oem-odm">
       <div className={styles.oemHeader}>
         <div className={styles.sectionIntro}>
-          <p className={styles.kicker}>OEM / ODM capability</p>
-          <h2>
-            Custom PPE programs built around your <em>market.</em>
-          </h2>
+          <p className={styles.kicker}>{t('oemOdmCapability')}</p>
+          <h2>{t.rich('customPpeProgramsBuiltAroundYourMarket', { em: chunks => <em>{chunks}</em> })}</h2>
         </div>
-        <p>
-          Customization starts with material choices, product specifications, proof samples, packaging requirements,
-          and approval points before mass production starts.
-        </p>
+        <p>{t('customizationStartsWithMaterialChoicesProductSpecificationsProofSamplesPackaging')}</p>
       </div>
       <div className={styles.oemMedia}>
         <Image
           src={aboutImageUrls.oemOdmCapabilities}
-          alt="Custom workwear program: material options, product specification, private label packaging, and sample approval"
+          alt={t('customWorkwearProgramMaterialOptionsProductSpecificationPrivateLabelPackaging')}
           fill
           quality={90}
           sizes="100vw"
         />
       </div>
       <div className={styles.oemCards}>
-        {oemCapabilities.map((item, index) => (
+        {getOemCapabilities(t).map((item, index) => (
           <article key={item.title}>
             <small>{String(index + 1).padStart(2, "0")}</small>
             <h3>{item.title}</h3>
@@ -427,22 +412,19 @@ function OemSection() {
 }
 
 function DeliverySection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.section} id="delivery">
       <div className={styles.deliveryGrid}>
         <div>
           <div className={styles.sectionIntro}>
-            <p className={styles.kicker}>Warehouse and delivery</p>
-            <h2>
-              Clear order stages from quote to <em>delivery.</em>
-            </h2>
-            <p>
-              For B2B PPE, trust is built through clear order stages: quote, sample confirmation, production, packing,
-              shipping documents, and delivery method.
-            </p>
+            <p className={styles.kicker}>{t('warehouseAndDelivery')}</p>
+            <h2>{t.rich('clearOrderStagesFromQuoteToDelivery', { em: chunks => <em>{chunks}</em> })}</h2>
+            <p>{t('forB2bPpeTrustIsBuiltThroughClearOrderStages')}</p>
           </div>
           <div className={styles.deliverySteps}>
-            {deliverySteps.map((step, index) => (
+            {getDeliverySteps(t).map((step, index) => (
               <article key={step.title}>
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <div>
@@ -457,7 +439,7 @@ function DeliverySection() {
           <figure className={styles.deliveryImageWide}>
             <Image
               src={aboutImageUrls.baozhuang}
-              alt="Laifappe PPE packing and quality inspection area"
+              alt={t('laifappePpePackingAndQualityInspectionArea')}
               fill
               sizes="(max-width: 900px) 100vw, 44vw"
             />
@@ -465,7 +447,7 @@ function DeliverySection() {
           <figure>
             <Image
               src={aboutImageUrls.canku02}
-              alt="Laifappe PPE warehouse inventory"
+              alt={t('laifappePpeWarehouseInventory')}
               fill
               sizes="(max-width: 900px) 50vw, 22vw"
             />
@@ -473,7 +455,7 @@ function DeliverySection() {
           <figure>
             <Image
               src={aboutImageUrls.wuliu}
-              alt="Global logistics map for PPE export"
+              alt={t('globalLogisticsMapForPpeExport')}
               fill
               sizes="(max-width: 900px) 50vw, 22vw"
             />
@@ -485,22 +467,19 @@ function DeliverySection() {
 }
 
 function BuyerProofSection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.section}>
       <div className={styles.buyerHeader}>
         <div className={styles.sectionIntro}>
-          <p className={styles.kicker}>Buyer touchpoints</p>
-          <h2>
-            Buyer meetings and sample reviews from real <em>trade touchpoints.</em>
-          </h2>
+          <p className={styles.kicker}>{t('buyerTouchpoints')}</p>
+          <h2>{t.rich('buyerMeetingsAndSampleReviewsFromRealTradeTouchpoints', { em: chunks => <em>{chunks}</em> })}</h2>
         </div>
-        <p>
-          Trade show and sample review photos show how buyers compare materials, product categories, packaging
-          options, and documentation with our team before placing bulk orders.
-        </p>
+        <p>{t('tradeShowAndSampleReviewPhotosShowHowBuyersCompare')}</p>
       </div>
       <div className={styles.buyerGrid}>
-        {buyerProof.map((item) => (
+        {getBuyerProof(t).map((item) => (
           <article key={item.title}>
             <div>
               <Image src={item.image} alt={item.title} fill sizes="(max-width: 900px) 100vw, 50vw" />
@@ -515,41 +494,38 @@ function BuyerProofSection() {
 }
 
 function QuoteSection() {
+  const t = useTranslations('About')
+
   return (
     <section className={styles.section} id="supplier-documents" aria-labelledby="supplier-documents-title">
       <div className={styles.quote}>
-        <h2 id="supplier-documents-title">Request supplier documents</h2>
-        <p>Get catalogs, test reports, and factory information for your evaluation.</p>
-        <a className={styles.button} href="#supplier-inquiry-form">
-          Contact Our Team
-          <ArrowRight aria-hidden="true" size={17} />
+        <h2 id="supplier-documents-title">{t('requestSupplierDocuments')}</h2>
+        <p>{t('getCatalogsTestReportsAndFactoryInformationForYourEvaluation')}</p>
+        <a className={styles.button} href="#supplier-inquiry-form">{t('contactOurTeam')}<ArrowRight aria-hidden="true" size={17} />
         </a>
       </div>
       <div className={styles.quoteSection} id="supplier-inquiry-form" tabIndex={-1}>
         <div className={styles.quoteImage}>
           <Image
             src={aboutImageUrls.email}
-            alt="Request Laifappe supplier documents and quote"
+            alt={t('requestLaifappeSupplierDocumentsAndQuote')}
             fill
             sizes="(max-width: 860px) 100vw, 48vw"
           />
           <div>
-            <p className={styles.kicker}>Request supplier information</p>
-            <h3>Ask for catalog, certificates, samples, or a bulk quote.</h3>
-            <p>
-              Send product type, quantity, target standard, packaging needs, and destination. Our team can reply with a
-              practical sourcing plan and document list.
-            </p>
+            <p className={styles.kicker}>{t('requestSupplierInformation')}</p>
+            <h3>{t('askForCatalogCertificatesSamplesOrABulkQuote')}</h3>
+            <p>{t('sendProductTypeQuantityTargetStandardPackagingNeedsAndDestination')}</p>
             <div className={styles.quoteMiniStats}>
-              <span><Award aria-hidden="true" size={18} strokeWidth={1.8} /> Certificate support</span>
-              <span><PackageCheck aria-hidden="true" size={18} strokeWidth={1.8} /> Packing photos</span>
-              <span><Globe2 aria-hidden="true" size={18} strokeWidth={1.8} /> Export logistics</span>
+              <span><Award aria-hidden="true" size={18} strokeWidth={1.8} />{' '}{t('certificateSupport')}</span>
+              <span><PackageCheck aria-hidden="true" size={18} strokeWidth={1.8} />{' '}{t('packingPhotos')}</span>
+              <span><Globe2 aria-hidden="true" size={18} strokeWidth={1.8} />{' '}{t('exportLogistics')}</span>
             </div>
           </div>
         </div>
         <QuoteRequestForm
           className={styles.quoteFormPanel}
-          eyebrow="- SUPPLIER INQUIRY"
+          eyebrow={t('supplierInquiry')}
           source="About new supplier inquiry form"
         />
       </div>

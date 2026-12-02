@@ -798,9 +798,9 @@ export function ScraperSettingsCard() {
             <Label>使用步骤</Label>
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
               <li>安装浏览器扩展 <strong>Tampermonkey</strong>（Chrome / Edge）</li>
-              <li>点击下方"复制脚本"按钮</li>
+              <li>点击下方“复制脚本”按钮</li>
               <li>打开 Tampermonkey → 新建脚本 → 粘贴并保存</li>
-              <li>浏览 <strong>1688</strong> 或 <strong>Alibaba.com</strong> 商品页，点击右下角"采集当前商品"即可</li>
+              <li>浏览 <strong>1688</strong> 或 <strong>Alibaba.com</strong> 商品页，点击右下角“采集当前商品”即可</li>
             </ol>
           </div>
 

@@ -7,6 +7,7 @@ export interface GuestOrder {
   orderId: string
   orderNumber: string
   email: string
+  currency?: string
   total: number
   createdAt: string
 }

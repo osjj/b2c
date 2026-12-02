@@ -1,3 +1,4 @@
+import { formatStoredMoney } from '@/lib/currency/commerce'
 import Link from 'next/link'
 import { Search, Download, Eye } from 'lucide-react'
 import { getAdminOrders } from '@/actions/admin/orders'
@@ -12,7 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { formatPrice, formatDate } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import { OrderFilters } from '@/components/admin/order-filters'
 import { Pagination } from '@/components/admin/pagination'
 import { OrderStatus, PaymentStatus } from '@prisma/client'
@@ -124,7 +125,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                   </TableCell>
                   <TableCell>{order._count.items}</TableCell>
                   <TableCell className="font-medium">
-                    {formatPrice(Number(order.total))}
+                    {formatStoredMoney(order.total.toString(), 'en', order.currency)}
                   </TableCell>
                   <TableCell>
                     <Badge variant={statusColors[order.status]}>

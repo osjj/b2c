@@ -1,0 +1,19 @@
+'use client'
+
+import { createContext, useContext, useMemo, type ComponentProps, type ReactNode } from 'react'
+import { Link } from './navigation-base'
+import { canShowStorefrontLink } from './published-links'
+
+const PublishedPaths = createContext<ReadonlySet<string> | null>(null)
+
+export function PublishedPathsProvider({ paths, children }: { paths: string[] | null; children: ReactNode }) {
+  const published = useMemo(() => paths ? new Set(paths) : null, [paths])
+  return <PublishedPaths.Provider value={published}>{children}</PublishedPaths.Provider>
+}
+
+export function PublishedLink(props: ComponentProps<typeof Link>) {
+  const published = useContext(PublishedPaths)
+  const href = typeof props.href === 'string' ? props.href : props.href.pathname ?? ''
+  if (published && props.locale !== 'en' && !canShowStorefrontLink(href, published)) return null
+  return <Link {...props} />
+}

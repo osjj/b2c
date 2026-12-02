@@ -70,3 +70,13 @@ test('returns empty array when no FAQ section is present', () => {
     [],
   )
 })
+
+test('French FAQ headings accept accented, decomposed and abbreviated forms', () => {
+  for (const heading of ['Questions fréquentes', 'QUESTIONS FRE\u0301QUENTES', 'Foire aux questions', 'FAQ : commandes']) {
+    const faq = extractFaqFromContent({ blocks: [
+      { type: 'header', data: { level: 2, text: heading } },
+      { type: 'paragraph', data: { text: '<b>Quelle taille choisir ?</b> Mesurez votre pied.' } },
+    ] })
+    assert.deepEqual(faq, [{ question: 'Quelle taille choisir ?', answer: 'Mesurez votre pied.' }])
+  }
+})

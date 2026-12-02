@@ -1,4 +1,6 @@
 'use client'
+import { useTranslations } from 'next-intl'
+
 
 import { useState } from 'react'
 import { FileText, Check } from 'lucide-react'
@@ -29,6 +31,8 @@ export function AddToQuoteButton({
   children,
   ...props
 }: AddToQuoteButtonProps) {
+  const t = useTranslations('Commerce')
+
   const [isAdded, setIsAdded] = useState(false)
   const addItem = useQuoteStore((state) => state.addItem)
   const openQuote = useQuoteStore((state) => state.openQuote)
@@ -63,13 +67,11 @@ export function AddToQuoteButton({
     <Button onClick={handleAddToQuote} {...props}>
       {isAdded ? (
         <>
-          <Check className="h-4 w-4 mr-2" />
-          Added
-        </>
+          <Check className="h-4 w-4 mr-2" /> {t('added')} </>
       ) : (
         <>
           <FileText className="h-4 w-4 mr-2" />
-          {children || 'Add to Quote'}
+          {children || t('addToQuote')}
         </>
       )}
     </Button>

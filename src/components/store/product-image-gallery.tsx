@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import {
@@ -32,6 +33,7 @@ const CATALOG_IMAGE_SIZES = '(min-width: 90rem) 43rem, (min-width: 48rem) 48vw, 
 const CATALOG_THUMBNAIL_SIZES = '(min-width: 90rem) 8.5rem, (min-width: 48rem) 10vw, 18vw'
 
 function ProductImagePreview({ src, alt }: { src: string; alt: string }) {
+  const t = useTranslations('Catalog')
   const [originalStatus, setOriginalStatus] = useState<'loading' | 'loaded' | 'failed'>('loading')
   const [orientation, setOrientation] = useState({ turns: 0, flipX: false, flipY: false })
   const [zoom, setZoom] = useState(MIN_ZOOM)
@@ -60,23 +62,21 @@ function ProductImagePreview({ src, alt }: { src: string; alt: string }) {
   }
 
   const controls = [
-    { label: 'Flip vertically', Icon: FlipVertical2, pressed: orientation.flipY, action: () => setOrientation(view => ({ ...view, flipY: !view.flipY })) },
-    { label: 'Flip horizontally', Icon: FlipHorizontal2, pressed: orientation.flipX, action: () => setOrientation(view => ({ ...view, flipX: !view.flipX })) },
-    { label: 'Rotate left', Icon: RotateCcw, action: () => rotate(-1) },
-    { label: 'Rotate right', Icon: RotateCw, action: () => rotate(1) },
-    { label: 'Zoom out', Icon: ZoomOut, disabled: zoom === MIN_ZOOM, action: () => setZoom(value => Math.max(MIN_ZOOM, value - ZOOM_STEP)) },
-    { label: 'Zoom in', Icon: ZoomIn, disabled: zoom === MAX_ZOOM, action: () => setZoom(value => Math.min(MAX_ZOOM, value + ZOOM_STEP)) },
+    { label: t('flipVertically'), Icon: FlipVertical2, pressed: orientation.flipY, action: () => setOrientation(view => ({ ...view, flipY: !view.flipY })) },
+    { label: t('flipHorizontally'), Icon: FlipHorizontal2, pressed: orientation.flipX, action: () => setOrientation(view => ({ ...view, flipX: !view.flipX })) },
+    { label: t('rotateLeft'), Icon: RotateCcw, action: () => rotate(-1) },
+    { label: t('rotateRight'), Icon: RotateCw, action: () => rotate(1) },
+    { label: t('zoomOut'), Icon: ZoomOut, disabled: zoom === MIN_ZOOM, action: () => setZoom(value => Math.max(MIN_ZOOM, value - ZOOM_STEP)) },
+    { label: t('zoomIn'), Icon: ZoomIn, disabled: zoom === MAX_ZOOM, action: () => setZoom(value => Math.min(MAX_ZOOM, value + ZOOM_STEP)) },
   ]
   const sideways = orientation.turns % 2 === 1
 
   return (
     <>
       <div className="flex shrink-0 items-center justify-center border-b bg-background py-1 md:justify-between">
-        <DialogTitle className="sr-only md:not-sr-only md:pl-4">Product image preview</DialogTitle>
-        <DialogDescription className="sr-only">
-          Flip, rotate or zoom the selected product image. Scroll the image area to view more detail when zoomed in.
-        </DialogDescription>
-        <div role="group" aria-label="Image controls" className="flex flex-wrap justify-center md:px-2">
+        <DialogTitle className="sr-only md:not-sr-only md:pl-4">{t('productImagePreview')}</DialogTitle>
+        <DialogDescription className="sr-only">{t('flipRotateOrZoomTheSelectedProductImage')}</DialogDescription>
+        <div role="group" aria-label={t('imageControls')} className="flex flex-wrap justify-center md:px-2">
           {controls.map(({ label, Icon, action, pressed, disabled }) => (
             <Button
               key={label}
@@ -94,7 +94,7 @@ function ProductImagePreview({ src, alt }: { src: string; alt: string }) {
             </Button>
           ))}
           <DialogClose asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label="Close" title="Close" className="size-11">
+            <Button type="button" variant="ghost" size="icon" aria-label={t('close')} title={t('close')} className="size-11">
               <X className="size-5" aria-hidden="true" />
             </Button>
           </DialogClose>
@@ -105,7 +105,7 @@ function ProductImagePreview({ src, alt }: { src: string; alt: string }) {
           ref={stageRef}
           data-product-image-stage
           role="region"
-          aria-label="Product image"
+          aria-label={t('productImage')}
           tabIndex={0}
           className="absolute inset-0 overflow-auto overscroll-contain focus-visible:outline-ring focus-visible:-outline-offset-2"
         >
@@ -138,14 +138,12 @@ function ProductImagePreview({ src, alt }: { src: string; alt: string }) {
         </div>
       </div>
       {originalStatus === 'loading' && (
-        <p role="status" className="shrink-0 border-t px-4 py-2 text-sm text-muted-foreground">Loading full-size image…</p>
+        <p role="status" className="shrink-0 border-t px-4 py-2 text-sm text-muted-foreground">{t('loadingFullSizeImage')}</p>
       )}
       {originalStatus === 'failed' && (
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-t px-4 py-2 text-sm">
-          <p role="status" className="text-muted-foreground">The full-size image could not be loaded.</p>
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => setOriginalStatus('loading')}>
-            Retry
-          </Button>
+          <p role="status" className="text-muted-foreground">{t('theFullSizeImageCouldNotBeLoaded')}</p>
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setOriginalStatus('loading')}>{t('retry')}</Button>
         </div>
       )}
     </>
@@ -159,14 +157,17 @@ export function ProductImageGallery({
   discountPercentage,
   catalog = false,
 }: ProductImageGalleryProps) {
+  const t = useTranslations('Catalog')
   const [currentIndex, setCurrentIndex] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [thumbnailStart, setThumbnailStart] = useState(0)
 
   const safeCurrentIndex = images.length > 0 ? Math.min(currentIndex, images.length - 1) : 0
   const currentImage = images[safeCurrentIndex]
+  const formatFallback = (name: string, position: number) => t('galleryImageAlt', { name, position })
   const currentImageAlt = currentImage
     ? buildProductImageAlt({
+        formatFallback,
         productName,
         imageAlt: currentImage.alt,
         imageIndex: safeCurrentIndex,
@@ -209,9 +210,7 @@ export function ProductImageGallery({
     return (
       <div className={catalog ? styles.gallery : 'space-y-3'}>
         <div className={cn('relative overflow-hidden', catalog ? styles.galleryStage : 'aspect-square bg-muted')}>
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-            No image
-          </div>
+          <div className="w-full h-full flex items-center justify-center text-muted-foreground">{t('noImage')}</div>
         </div>
       </div>
     )
@@ -225,7 +224,7 @@ export function ProductImageGallery({
             <DialogTrigger asChild>
               <button
                 type="button"
-                aria-label="View full-size image"
+                aria-label={t('viewFullSizeImage')}
                 className="absolute inset-0 w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
                 <Image
@@ -237,9 +236,7 @@ export function ProductImageGallery({
                   priority
                 />
                 <span className={cn('absolute right-3 bottom-3 flex items-center gap-1.5 bg-white/95 px-3 py-1.5 text-xs font-medium text-black', catalog ? styles.zoomLabel : 'rounded-full shadow-sm')}>
-                  <Maximize2 className="size-3.5" aria-hidden="true" />
-                  View full size
-                </span>
+                  <Maximize2 className="size-3.5" aria-hidden="true" />{t('viewFullSize')}</span>
               </button>
             </DialogTrigger>
             <DialogContent
@@ -268,7 +265,7 @@ export function ProductImageGallery({
               type="button"
               onClick={goToPrevious}
               className={cn('absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white flex items-center justify-center transition-opacity z-10', catalog ? styles.galleryArrow : 'rounded-full shadow-md opacity-0 group-hover:opacity-100')}
-              aria-label="Previous image"
+              aria-label={t('previousImage')}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -276,7 +273,7 @@ export function ProductImageGallery({
               type="button"
               onClick={goToNext}
               className={cn('absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white flex items-center justify-center transition-opacity z-10', catalog ? styles.galleryArrow : 'rounded-full shadow-md opacity-0 group-hover:opacity-100')}
-              aria-label="Next image"
+              aria-label={t('nextImage')}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -285,7 +282,7 @@ export function ProductImageGallery({
 
         {/* Image Counter */}
         {images.length > 1 && (
-          <div className={cn('pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 z-10', !catalog && 'rounded-full')}>
+          <div className={cn('pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 z-10', catalog ? styles.galleryCounter : 'rounded-full')}>
             {safeCurrentIndex + 1} / {images.length}
           </div>
         )}
@@ -306,7 +303,7 @@ export function ProductImageGallery({
               type="button"
               onClick={goToPrevious}
               className={cn('flex min-h-11 items-center justify-center transition-colors', catalog ? styles.thumbnailArrow : 'rounded-md border bg-background text-foreground shadow-sm hover:bg-muted')}
-              aria-label="Show previous image"
+              aria-label={t('showPreviousImage')}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -331,12 +328,13 @@ export function ProductImageGallery({
                             : 'hover:ring-2 hover:ring-muted-foreground/30 opacity-70 hover:opacity-100'
                         )
                   )}
-                  aria-label={`Show image ${imageIndex + 1}`}
+                  aria-label={t('showImageArg1', { arg1: imageIndex + 1 })}
                   aria-current={safeCurrentIndex === imageIndex ? 'true' : undefined}
                 >
                   <Image
                     src={image.url}
                     alt={buildProductImageAlt({
+                      formatFallback,
                       productName,
                       imageAlt: image.alt,
                       imageIndex,
@@ -356,7 +354,7 @@ export function ProductImageGallery({
               type="button"
               onClick={goToNext}
               className={cn('flex min-h-11 items-center justify-center transition-colors', catalog ? styles.thumbnailArrow : 'rounded-md border bg-background text-foreground shadow-sm hover:bg-muted')}
-              aria-label="Show next image"
+              aria-label={t('showNextImage')}
             >
               <ChevronRight className="h-5 w-5" />
             </button>

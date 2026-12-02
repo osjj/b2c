@@ -1,39 +1,72 @@
 "use client"
 
+import { useTranslations } from 'next-intl'
+import type { CopyTranslator } from '@/i18n/messages'
+
+
 import Image from "next/image"
-import Link from "next/link"
+import { Link, usePathname } from "@/i18n/navigation"
+import type { AlternatePaths } from "@/i18n/alternate-paths"
 import { MiniQuote } from "@/components/store/mini-quote"
 import type { buildProductCategoryNavigation } from "@/lib/product-category-navigation"
 import { Mail, Menu, MessageCircle, X } from "lucide-react"
-import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { QuoteDrawer } from "./QuoteRequestForm"
 import styles from "./home-new.module.css"
 import { pointerPressHandlers } from "./pointerPress"
 import { ScrollProgress } from "./ScrollProgress"
 import { ProductsNavMenu } from "./ProductsNavMenu"
+import { LocaleCurrencySwitch } from "./LocaleCurrencySwitch"
 
 const brandNameZh = "粤来发劳保"
 
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/products", label: "Products" },
-  { href: "/cases", label: "Procurement Cases" },
-  { href: "/tools", label: "Tools" },
-  { href: "/blog", label: "Blog" },
-  { href: "/about", label: "About" },
-]
+const getNavLinks = (t: CopyTranslator<'Home'>) => ([
+  { href: "/", label: t('home') },
+  { href: "/products", label: t('products') },
+  { href: "/cases", label: t('procurementCases') },
+  { href: "/tools", label: t('tools') },
+  { href: "/blog", label: t('blog') },
+  { href: "/about", label: t('about') },
+])
 
 type NewHomeNavProps = {
   categories: ReturnType<typeof buildProductCategoryNavigation>
+  alternatePaths?: AlternatePaths
 }
 
-export function NewHomeNav({ categories }: NewHomeNavProps) {
+export function NewHomeTopBar({ alternatePaths }: { alternatePaths?: AlternatePaths }) {
+  const t = useTranslations('Home')
+
+  return (
+    <div className={styles.topbar}>
+      <div className={styles.wrap}>
+        <div className={styles.live}>
+          <span className={styles.liveDot} />
+          <span>{t('22YearsPpeManufacturingOemOdmQuoteIn24Hours')}</span>
+        </div>
+        <div className={styles.topLinks}>
+          <a href="mailto:sales@laifappe.com">sales@laifappe.com</a>
+          <a href="tel:+8618029309938">+86 180 2930 9938</a>
+          <LocaleCurrencySwitch alternatePaths={alternatePaths} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function NewHomeNav(props: NewHomeNavProps) {
   const pathname = usePathname()
-  return <NewHomeNavContent key={pathname} categories={categories} pathname={pathname} />
+  return (
+    <>
+      <NewHomeTopBar alternatePaths={props.alternatePaths} />
+      <NewHomeNavContent key={pathname} {...props} pathname={pathname} />
+    </>
+  )
 }
 
-function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathname: string }) {
+function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavProps & { pathname: string }) {
+  const t = useTranslations('Home')
+
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -97,7 +130,7 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
         data-industrial-page="true"
       >
         <div className={styles.wrap}>
-          <Link className={styles.logo} href="/" aria-label="Laifappe homepage">
+          <Link className={styles.logo} href="/" aria-label={t('laifappeHomepage')}>
             <Image
               src="/favicon.ico"
               alt=""
@@ -110,12 +143,12 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
               <strong>LAIFAPPE</strong>
               <small>
                 <span lang="zh-CN">{brandNameZh}</span>
-                {" · EST. 2003"}
+                {t('est2003')}
               </small>
             </span>
           </Link>
-          <nav className={styles.navLinks} aria-label="Storefront navigation">
-            {navLinks.map((link) => {
+          <nav className={styles.navLinks} aria-label={t('storefrontNavigation')}>
+            {getNavLinks(t).map((link) => {
               const isActive = isActiveLink(link.href)
 
               if (link.href === "/products") {
@@ -136,38 +169,38 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
           </nav>
           <div className={styles.navRight}>
             <a
-              aria-label="Email"
+              aria-label={t('email')}
               className={`${styles.navBtn} ${styles.btnEmailNav}`}
               href="mailto:sales@laifappe.com"
-              title="Email"
+              title={t('email')}
             >
               <span className={styles.mailIcon} aria-hidden="true">
                 <Mail size={15} strokeWidth={2.2} />
               </span>
-              <span className={styles.navBtnText}>Email</span>
+              <span className={styles.navBtnText}>{t('email')}</span>
             </a>
             <a
-              aria-label="WhatsApp"
+              aria-label={t('whatsapp')}
               className={`${styles.navBtn} ${styles.btnWa}`}
               href="https://wa.me/8618029309938"
-              title="WhatsApp"
+              title={t('whatsapp')}
             >
               <span className={styles.chatIcon} aria-hidden="true">
                 <MessageCircle size={15} strokeWidth={2.3} />
               </span>
-              <span className={styles.navBtnText}>WhatsApp</span>
+              <span className={styles.navBtnText}>{t('whatsapp')}</span>
             </a>
             <QuoteDrawer
               source="Header Request Quote"
               trigger={
                 <button
                   {...pointerPressHandlers}
-                  aria-label="Request Quote"
+                  aria-label={t('requestQuote')}
                   className={`${styles.navBtn} ${styles.btnAccentNav}`}
-                  title="Request Quote"
+                  title={t('requestQuote')}
                   type="button"
                 >
-                  <span className={styles.navBtnText}>Request Quote</span>
+                  <span className={styles.navBtnText}>{t('requestQuote')}</span>
                   <span className={styles.arr} aria-hidden="true">
                     &rarr;
                   </span>
@@ -179,7 +212,7 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
               ref={menuButtonRef}
               aria-controls="new-home-mobile-menu"
               aria-expanded={menuOpen}
-              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-label={menuOpen ? t('closeNavigationMenu') : t('openNavigationMenu')}
               className={styles.mobileMenuButton}
               onClick={() => setMenuOpen((open) => !open)}
               type="button"
@@ -190,7 +223,7 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
               <MiniQuote
                 hideWhenEmpty
                 triggerClassName={`${styles.navBtn} ${styles.btnQuoteNav}`}
-                triggerLabel="Quote List"
+                triggerLabel={t('quoteList')}
                 triggerLabelClassName={styles.navBtnText}
               />
             )}
@@ -203,8 +236,8 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
           inert={!menuOpen}
           aria-hidden={!menuOpen}
         >
-          <nav aria-label="Mobile storefront navigation">
-            {navLinks.map((link) => link.href === "/products" ? (
+          <nav aria-label={t('mobileStorefrontNavigation')}>
+            {getNavLinks(t).map((link) => link.href === "/products" ? (
               <ProductsNavMenu
                 key={`${link.href}-${menuOpen}`}
                 categories={categories}
@@ -223,13 +256,12 @@ function NewHomeNavContent({ categories, pathname }: NewHomeNavProps & { pathnam
               </Link>
             ))}
           </nav>
+          <LocaleCurrencySwitch alternatePaths={alternatePaths} mobile />
           <div className={styles.toolsMobileContacts}>
             <a className={styles.btnEmailNav} href="mailto:sales@laifappe.com">
-              <Mail size={16} aria-hidden="true" />Email sales
-            </a>
+              <Mail size={16} aria-hidden="true" />{t('emailSales')}</a>
             <a className={styles.btnWa} href="https://wa.me/8618029309938">
-              <MessageCircle size={16} aria-hidden="true" />WhatsApp
-            </a>
+              <MessageCircle size={16} aria-hidden="true" />{t('whatsapp')}</a>
           </div>
         </div>
       </header>

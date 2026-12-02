@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/routing'
+import { getToolCopy } from './tool-copy'
 import type { CellValue, Worksheet } from 'exceljs'
 
 import { calculateAllocation, FOOTWEAR_SYSTEMS, MAX_FILE_BYTES, MAX_INPUT_ROWS } from './footwear-size-allocation'
@@ -10,6 +12,7 @@ type ImportColumn = 'model' | 'color' | 'system' | 'size' | 'quantity'
 type SourceRow = { cells: string[]; line: number }
 
 const HEADER_ALIASES: Record<string, ImportColumn> = {
+  modèle: 'model', référence: 'model', couleur: 'color', système: 'system', pointure: 'size', taille: 'size', quantité: 'quantity',
   model: 'model', reference: 'model', modelreference: 'model', 'model/reference': 'model', 型号: 'model',
   color: 'color', colour: 'color', 颜色: 'color',
   system: 'system', sizesystem: 'system', 尺码制式: 'system',
@@ -226,36 +229,38 @@ function styleSheet(sheet: Worksheet, widths: number[]) {
   sheet.eachRow((row) => { row.alignment = { vertical: 'middle', wrapText: true } })
 }
 
-export async function buildAllocationWorkbook(plan: AllocationPlan): Promise<Uint8Array | null> {
+export async function buildAllocationWorkbook(plan: AllocationPlan, locale: Locale = 'en'): Promise<Uint8Array | null> {
   if (!isConsistentPlan(plan)) return null
+  const { text } = getToolCopy(locale)
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'LAIFAPPE Footwear Size Allocation'
-  const sheet = workbook.addWorksheet('Footwear order')
-  sheet.addRow(['Model/reference', 'Color', 'Size system', 'Size', 'Base demand (pairs)', 'Suggested spares (pairs)', 'Recommended order (pairs)', 'Final order (pairs)', 'Manually adjusted'])
+  const sheet = workbook.addWorksheet(text('Footwear order'))
+  sheet.addRow(['Model/reference', 'Color', 'Size system', 'Size', 'Base demand (pairs)', 'Suggested spares (pairs)', 'Recommended order (pairs)', 'Final order (pairs)', 'Manually adjusted'].map(value => text(value)))
   for (const row of plan.rows) {
-    sheet.addRow([row.model, row.color, FOOTWEAR_SYSTEMS.find((system) => system.value === row.system)?.label ?? row.system, row.size, row.quantity, row.spares, row.suggestedQuantity, row.orderQuantity, row.overridden ? 'Yes' : 'No'])
+    sheet.addRow([row.model, row.color, text(FOOTWEAR_SYSTEMS.find((system) => system.value === row.system)?.label ?? row.system), row.size, row.quantity, row.spares, row.suggestedQuantity, row.orderQuantity, row.overridden ? text('Yes') : text('No')])
   }
   sheet.autoFilter = { from: 'A1', to: `I${plan.rows.length + 1}` }
-  const totals = sheet.addRow(['Totals', '', '', '', plan.totals.workers, plan.rows.reduce((total, row) => total + row.spares, 0), plan.rows.reduce((total, row) => total + row.suggestedQuantity, 0), plan.totals.order, plan.rows.some((row) => row.overridden) ? 'Yes' : 'No'])
+  const totals = sheet.addRow([text('Totals'), '', '', '', plan.totals.workers, plan.rows.reduce((total, row) => total + row.spares, 0), plan.rows.reduce((total, row) => total + row.suggestedQuantity, 0), plan.totals.order, plan.rows.some((row) => row.overridden) ? text('Yes') : text('No')])
   totals.font = { bold: true }
   sheet.addRow([])
-  sheet.addRow(['Spare percentage', `${plan.sparePercent}%`])
-  sheet.addRow(['Final spare pairs', plan.totals.spares])
-  const note = sheet.addRow(['Fit confirmation: confirm each model’s size chart, fit and requirements with the supplier before ordering. Size systems are preserved without conversion.'])
+  sheet.addRow([text('Spare percentage'), `${plan.sparePercent}%`])
+  sheet.addRow([text('Final spare pairs'), plan.totals.spares])
+  const note = sheet.addRow([text('Fit confirmation: confirm each model’s size chart, fit and requirements with the supplier before ordering. Size systems are preserved without conversion.')])
   sheet.mergeCells(`A${note.number}:I${note.number}`)
   note.height = 36
   styleSheet(sheet, [28, 20, 16, 12, 20, 22, 24, 20, 20])
   return new Uint8Array(await workbook.xlsx.writeBuffer())
 }
 
-export async function buildAllocationTemplate(): Promise<Uint8Array> {
+export async function buildAllocationTemplate(locale: Locale = 'en'): Promise<Uint8Array> {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
-  const sheet = workbook.addWorksheet('Size counts')
-  sheet.addRow(['model', 'color', 'system', 'size', 'quantity'])
-  sheet.addRow(['Safety boot A', 'Black', 'EU', '42', 10])
-  sheet.addRow(['Safety boot A', 'Black', 'EU', '42', 5])
+  const { text } = getToolCopy(locale)
+  const sheet = workbook.addWorksheet(text('Size counts'))
+  sheet.addRow(['model', 'color', 'system', 'size', 'quantity'].map(value => text(value)))
+  sheet.addRow([text('Safety boot A'), text('Black'), 'EU', '42', 10])
+  sheet.addRow([text('Safety boot A'), text('Black'), 'EU', '42', 5])
   styleSheet(sheet, [28, 20, 20, 14, 18])
   return new Uint8Array(await workbook.xlsx.writeBuffer())
 }

@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
+import type { AppLocale } from '@/i18n/routing'
+import { findCheckoutCart } from '@/lib/checkout-cart'
+import { resolveCommerceItems } from '@/lib/commerce-catalog'
 
 async function getOrCreateCart() {
   const session = await auth()
@@ -87,33 +90,16 @@ export async function getCart() {
 }
 
 // Get cart items formatted for client
-export async function getCartItems() {
-  const cart = await getOrCreateCart()
-
-  return cart.items.map((item) => ({
-    productId: item.productId,
-    variantId: item.variantId || undefined,
-    name: item.variant?.name || item.product.name,
-    price: Number(item.variant?.price || item.product.price),
-    image: item.product.images[0]?.url || '',
-    quantity: item.quantity,
-  }))
+export async function getCartItems(locale: AppLocale = 'en') {
+  const cart = await findCheckoutCart()
+  if (!cart) return []
+  return resolveCommerceItems(cart.items, locale, prisma, true)
 }
 
-export async function addToCart(productId: string, quantity: number = 1, variantId?: string) {
+export async function addToCart(productId: string, quantity: number = 1, variantId?: string, locale: AppLocale = 'en') {
+  if (locale !== 'en' && locale !== 'fr') throw new Error('invalidSelection')
+  await resolveCommerceItems([{ productId, variantId, quantity }], locale)
   const cart = await getOrCreateCart()
-
-  const product = await prisma.product.findUnique({
-    where: { id: productId },
-  })
-
-  if (!product) {
-    throw new Error('Product not found')
-  }
-
-  if (!product.isActive) {
-    throw new Error('Product is not available')
-  }
 
   const existingItem = cart.items.find(
     (item) => item.productId === productId && item.variantId === (variantId || null)

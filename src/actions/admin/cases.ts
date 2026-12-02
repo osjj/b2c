@@ -1,6 +1,8 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
 import { Prisma } from '@prisma/client'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 
 import { requireAdmin } from '@/lib/auth-utils'
@@ -13,9 +15,9 @@ import { caseLayoutWriteErrors } from '@/lib/cases/layout-write-guard'
 type SavedCase = { id: string; version: number; oldSlug: string; slug: string }
 
 function invalidateCase(saved: SavedCase): void {
-  revalidatePath('/cases')
-  revalidatePath(`/cases/${saved.slug}`)
-  if (saved.oldSlug && saved.oldSlug !== saved.slug) revalidatePath(`/cases/${saved.oldSlug}`)
+  revalidateStorefrontPath('/cases')
+  revalidateStorefrontPath(`/cases/${saved.slug}`)
+  if (saved.oldSlug && saved.oldSlug !== saved.slug) revalidateStorefrontPath(`/cases/${saved.oldSlug}`)
   revalidatePath('/admin/cases')
   revalidatePath(`/admin/cases/${saved.id}`)
   revalidatePath(`/admin/cases/${saved.id}/preview`)
@@ -52,6 +54,7 @@ export async function saveCaseStudy(input: unknown, id?: string, expectedVersion
     cooperationDate: value.cooperationDate ? new Date(`${value.cooperationDate}T00:00:00.000Z`) : null,
   }
   try {
+    const refreshFrench = await watchFrenchPublication('case', id ? [id] : [])
     const result = await prisma.$transaction(async (tx): Promise<CaseSaveResult | SavedCase> => {
       if (!id) {
         // The selected status applies on the first save as well as later edits.
@@ -91,6 +94,7 @@ export async function saveCaseStudy(input: unknown, id?: string, expectedVersion
     })
 
     if ('success' in result) return result
+    await refreshFrench()
     // A cache invalidation failure cannot undo a committed write. Keep the
     // successful version in the response so the editor does not retry blindly.
     try {

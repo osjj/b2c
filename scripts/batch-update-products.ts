@@ -36,7 +36,7 @@ interface ProductUpdate {
   isFeatured?: boolean
   images?: string[]
   specifications?: { name: string; value: string }[]
-  content?: any
+  content?: unknown
 }
 
 interface BatchResult {

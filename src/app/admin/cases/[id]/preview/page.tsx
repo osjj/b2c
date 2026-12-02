@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import Content from '@/messages/en/content.json'
+import { NextIntlClientProvider } from 'next-intl'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { getAdminCase } from '@/lib/cases/data'
@@ -37,7 +39,9 @@ export default async function CasePreviewPage({ params, searchParams }: {
           <Button asChild variant={view === 'listing' ? 'default' : 'outline'} className="min-h-11"><Link href={`/admin/cases/${record.id}/preview?view=listing`} aria-current={view === 'listing' ? 'page' : undefined}>Listing preview</Link></Button>
         </nav>
       </div>
-      {view === 'listing' ? <CaseListing cases={[caseStudy]} preview /> : <CaseDetail caseStudy={caseStudy} preview />}
+      <NextIntlClientProvider locale="en" messages={{ Content }} timeZone="UTC">
+        {view === 'listing' ? <CaseListing cases={[caseStudy]} preview /> : <CaseDetail caseStudy={caseStudy} preview />}
+      </NextIntlClientProvider>
     </div>
   )
 }

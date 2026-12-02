@@ -1,3 +1,4 @@
+import { FrenchTranslationTabs } from '@/components/admin/french-translation-tabs'
 import { getCategories } from '@/actions/categories'
 import { getCollections } from '@/actions/collections'
 import { getAttributesForProduct } from '@/actions/attributes'
@@ -13,7 +14,9 @@ export default async function NewProductPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">New Product</h1>
-      <ProductForm categories={categories} collections={collections} attributes={attributes} />
+      <FrenchTranslationTabs kind="product">
+        <ProductForm categories={categories} collections={collections} attributes={attributes} />
+      </FrenchTranslationTabs>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { FrenchTranslationTabs } from '@/components/admin/french-translation-tabs'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -20,7 +21,9 @@ export default async function EditCasePage({ params }: { params: Promise<{ id: s
         <h1 className="text-2xl font-semibold tracking-tight">Edit procurement case</h1>
         <p className="text-sm text-muted-foreground">{caseStudy.title}</p>
       </div>
-      <CaseForm key={caseStudy.id} caseStudy={caseStudy} />
+      <FrenchTranslationTabs kind="case" id={id}>
+        <CaseForm key={caseStudy.id} caseStudy={caseStudy} />
+      </FrenchTranslationTabs>
     </div>
   )
 }

@@ -1,11 +1,15 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
+import { redirect } from '@/i18n/navigation'
+import { getLocale } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { z } from 'zod'
-import { clearCart, getCartItems } from './cart'
+import { findCheckoutCart } from '@/lib/checkout-cart'
+import { resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
+import { chargeTotals, commerceSelectionSchema } from '@/lib/currency/commerce'
+import { readCommerceSnapshot } from '@/lib/currency/snapshot'
 
 const shippingAddressSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -43,14 +47,24 @@ export async function createOrder(
   prevState: CheckoutState,
   formData: FormData
 ): Promise<CheckoutState> {
-  const session = await auth()
-  const userId = session?.user?.id
-
-  // Get cart items
-  const cartItems = await getCartItems()
-  if (cartItems.length === 0) {
-    return { error: 'Your cart is empty' }
+  const selection = commerceSelectionSchema.safeParse({
+    locale: formData.get('locale') ?? await getLocale(), currency: formData.get('currency') ?? undefined,
+  })
+  if (!selection.success) return { error: 'invalidSelection' }
+  const cart = await findCheckoutCart()
+  if (!cart?.items.length) return { error: 'emptyCart' }
+  let submittedItems = cart.items
+  const submitted = formData.get('cartItems')
+  if (submitted !== null) {
+    try {
+      const requested = z.array(z.object({ productId: z.string(), variantId: z.string().nullable(), quantity: z.number().int().positive() })).nonempty().parse(JSON.parse(String(submitted)))
+      submittedItems = cart.items.filter(item => requested.some(row => row.productId === item.productId && row.variantId === item.variantId && row.quantity === item.quantity))
+      if (submittedItems.length !== requested.length) return { error: 'unavailableItem' }
+    } catch {
+      return { error: 'invalidRequest' }
+    }
   }
+  const userId = cart.userId
 
   // Parse form data
   const rawData = {
@@ -101,20 +115,17 @@ export async function createOrder(
 
   const { email, phone, shippingAddress, note, saveAddress } = result.data
 
-  // Calculate totals
-  const subtotal = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  )
-  const shippingFee = subtotal >= 100 ? 0 : 10
-  const discount = 0
-  const total = subtotal + shippingFee - discount
-
   let orderId: string
-
   try {
-    // Create order in transaction
-    const order = await prisma.$transaction(async (tx) => {
+    const snapshot = await readCommerceSnapshot(selection.data)
+    const order = await prisma.$transaction(async tx => {
+      // Claim precisely the submitted cart rows. A concurrent checkout or quantity edit rolls back the entire order.
+      const claim = await tx.cartItem.deleteMany({ where: {
+        cartId: cart.id, OR: submittedItems.map(({ id, quantity }) => ({ id, quantity })),
+      } })
+      if (claim.count !== submittedItems.length) throw new UnavailableItemError()
+      const cartItems = await resolveCommerceItems(submittedItems, snapshot.locale, tx)
+      const totals = chargeTotals(cartItems, Number(snapshot.exchangeRate))
       // Create order
       const newOrder = await tx.order.create({
         data: {
@@ -124,21 +135,19 @@ export async function createOrder(
           phone,
           status: 'PENDING',
           paymentStatus: 'PENDING',
-          subtotal,
-          shippingFee,
-          discount,
-          total,
+          ...snapshot,
+          subtotal: totals.subtotal, shippingFee: totals.shippingFee, total: totals.total,
           note,
           shippingAddress,
           items: {
-            create: cartItems.map((item) => ({
+            create: cartItems.map((item, index) => ({
               productId: item.productId,
               variantId: item.variantId || null,
               name: item.name,
-              sku: '',
-              price: item.price,
+              sku: item.sku,
+              price: totals.lines[index].price,
               quantity: item.quantity,
-              total: item.price * item.quantity,
+              total: totals.lines[index].total,
             })),
           },
         },
@@ -146,17 +155,12 @@ export async function createOrder(
 
       // Update product stock
       for (const item of cartItems) {
-        if (item.variantId) {
-          await tx.productVariant.update({
-            where: { id: item.variantId },
-            data: { stock: { decrement: item.quantity } },
-          })
-        } else {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { decrement: item.quantity } },
-          })
-        }
+        const data = { stock: { decrement: item.quantity } }
+        const stock = { gte: item.quantity }
+        const changed = item.variantId
+          ? await tx.productVariant.updateMany({ where: { id: item.variantId, productId: item.productId, stock }, data })
+          : await tx.product.updateMany({ where: { id: item.productId, stock }, data })
+        if (!changed.count) throw new UnavailableItemError()
       }
 
       // Save address if requested
@@ -175,17 +179,16 @@ export async function createOrder(
 
     orderId = order.id
 
-    // Clear cart
-    await clearCart()
+
   } catch (error) {
+    if (error instanceof UnavailableItemError) return { error: 'unavailableItem' }
     console.error('Create order error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    return { error: `Failed to create order: ${errorMessage}` }
+    return { error: 'orderFailed' }
   }
 
   // Redirect outside try-catch to avoid catching Next.js redirect error
-  revalidatePath('/account/orders')
-  redirect(`/checkout/success?orderId=${orderId}`)
+  revalidateStorefrontPath('/account/orders')
+  return redirect({ href: { pathname: '/checkout/success', query: { orderId } }, locale: selection.data.locale })
 }
 
 // Get order by ID
@@ -319,8 +322,8 @@ export async function cancelOrder(orderId: string) {
     })
   })
 
-  revalidatePath('/account/orders')
-  revalidatePath(`/account/orders/${orderId}`)
+  revalidateStorefrontPath('/account/orders')
+  revalidateStorefrontPath(`/account/orders/${orderId}`)
 
   return { success: true }
 }

@@ -7,7 +7,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 // Bundle the real case renderer for Node; CSS is not part of these HTML assertions.
-const require = createRequire(import.meta.url)
+const nodeRequire = createRequire(import.meta.url)
+const { NextIntlClientProvider } = nodeRequire('next-intl')
 const bundle = await build({
   entryPoints: [fileURLToPath(new URL('./case-detail.tsx', import.meta.url))],
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external',
@@ -16,18 +17,19 @@ const bundle = await build({
   } }],
 })
 const compiled = { exports: {} }
-new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, compiled, compiled.exports)
+new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(nodeRequire, compiled, compiled.exports)
 const { CaseDetail } = compiled.exports
 
 function renderProse(buyerProfile, sectionBody = '') {
-  return renderToStaticMarkup(createElement(CaseDetail, { caseStudy: {
+  const detail = createElement(CaseDetail, { caseStudy: {
     id: 'test-case', slug: 'source-links', title: 'Source links', summary: '', country: '', industry: '',
     cooperationDate: '', buyerProfile, coverImage: '', coverAlt: '', procurement: [], customization: '',
     sections: sectionBody ? [{ key: 'sources', title: 'Sources', body: sectionBody }] : [],
     timeline: [], gallery: [], relatedLinks: [], featured: false, sortOrder: 0,
     seoTitle: '', seoDescription: '', version: 1, publishedAt: null,
     createdAt: '2026-10-30T00:00:00.000Z', updatedAt: '2026-10-30T00:00:00.000Z',
-  } }))
+  } })
+  return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: { Content: nodeRequire('../../messages/en/content.json') }, timeZone: 'UTC' }, detail))
 }
 
 const annual = 'https://www.abujaelectricity.com/wp-content/uploads/2025/10/Signed-2024-AEDC-FS.pdf'

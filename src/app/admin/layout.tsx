@@ -1,3 +1,4 @@
+import "../globals.css"
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { Sidebar } from "@/components/admin/sidebar"
@@ -23,14 +24,18 @@ export default async function AdminLayout({
   const quotationEnabled = isQuotationWorkbenchEnabled()
 
   return (
-    <div className="flex min-h-screen w-full bg-muted/30">
-      <Sidebar quotationEnabled={quotationEnabled} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeader user={session.user} />
-        <main className="min-w-0 flex-1 p-6">
-          <WorkbenchShell enabled={quotationEnabled}>{children}</WorkbenchShell>
-        </main>
-      </div>
-    </div>
+    <html lang="zh-CN">
+      <body className="antialiased">
+        <div className="flex min-h-screen w-full bg-muted/30">
+          <Sidebar quotationEnabled={quotationEnabled} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <AdminHeader user={session.user} />
+            <main className="min-w-0 flex-1 p-6">
+              <WorkbenchShell enabled={quotationEnabled}>{children}</WorkbenchShell>
+            </main>
+          </div>
+        </div>
+      </body>
+    </html>
   )
 }

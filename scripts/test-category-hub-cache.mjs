@@ -23,7 +23,10 @@ async function load(file, overrides = {}) {
 }
 
 const navigation = await load('../src/lib/product-category-navigation.ts')
-const categoryContent = await load('../src/lib/category-seo-content.ts')
+const categoryContent = await load('../src/lib/category-seo-content.ts', {
+  '@/content/category-seo/en': await load('../src/content/category-seo/en.ts'),
+  '@/content/category-seo/fr': await load('../src/content/category-seo/fr.ts'),
+})
 const catalogBackground = await load('../src/components/store/catalog-background.tsx', {
   '@/lib/utils': { cn: (...classes) => classes.filter(Boolean).join(' ') },
   './catalog-background.module.css': {},
@@ -41,8 +44,27 @@ const catalog = [...expected, 'uncategorized', 'hidden'].map((slug) => ({
   parent: slug === 'hearing-protection' ? { slug: 'head-protection', isActive: true }
     : slug === 'rainwear' ? { slug: 'body-protection', isActive: true } : null,
 })).reverse()
-const page = await load('../src/app/(store)/categories/page.tsx', {
-  'next/link': ({ children, href, ...props }) => createElement('a', { href, ...props }, children),
+const localeProps = { params: Promise.resolve({ locale: 'en' }) }
+const localeParams = { getLocaleParams: (params) => params }
+const seoAlternates = await load('../src/lib/seo-alternates.ts', {
+  './site-url': { getSiteUrl: () => 'https://www.laifappe.com' },
+})
+const metadata = await load('../src/i18n/metadata.ts', {
+  '@/lib/seo-alternates': seoAlternates,
+  '@/lib/site-url': { getSiteUrl: () => 'https://www.laifappe.com' },
+  './navigation': { getPathname: ({ locale, href }) => locale === 'en' ? href : `/${locale}${href}` },
+  './params': localeParams,
+})
+const page = await load('../src/app/[locale]/(store)/categories/page.tsx', {
+  '@/i18n/navigation': { Link: ({ children, href, ...props }) => createElement('a', { href, ...props }, children) },
+  '@/i18n/metadata': metadata,
+  '@/i18n/params': localeParams,
+  'next-intl/server': {
+    setRequestLocale() {},
+    async getTranslations() {
+      return require('next-intl').createTranslator({ locale: 'en', messages: require('../src/messages/en/catalog.json') })
+    },
+  },
   'next/image': (props) => {
     const imageProps = { ...props }
     delete imageProps.fill
@@ -58,7 +80,7 @@ const page = await load('../src/app/(store)/categories/page.tsx', {
   '@/lib/site-url': { getSiteUrl: () => 'https://www.laifappe.com' },
 })
 assert.equal(page.dynamic, 'force-dynamic')
-const first = renderToStaticMarkup(await page.default())
+const first = renderToStaticMarkup(await page.default(localeProps))
 const names = [...first.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map((match) => match[1])
 assert.deepEqual(names, expected)
 assert.ok(first.includes('href="/categories/head-protection/hearing-protection"'))
@@ -78,20 +100,32 @@ assert.ok(first.includes('fall-protection current description'))
 const eyeProtection = catalog.find(({ slug }) => slug === 'eye-protection')
 eyeProtection.name = 'Updated Eye & Face Protection'
 eyeProtection.sortOrder = -1
-const second = renderToStaticMarkup(await page.default())
+const second = renderToStaticMarkup(await page.default(localeProps))
 assert.equal(second.match(/<h2\b[^>]*>([^<]+)<\/h2>/)?.[1], 'Updated Eye &amp; Face Protection')
 assert.equal(reads, 2)
-assert.equal(page.metadata.alternates.canonical, 'https://www.laifappe.com/categories')
+const { alternates } = await page.generateMetadata(localeProps)
+assert.equal(alternates.canonical, 'https://www.laifappe.com/categories')
+assert.equal(alternates.languages.fr, 'https://www.laifappe.com/fr/categories')
 
-function mutationHarness({ denied = false, duplicate = false, products = 0 } = {}) {
+async function mutationHarness({ denied = false, duplicate = false, products = 0 } = {}) {
   const invalidations = []
+  const cache = {
+    revalidatePath: (path, type) => invalidations.push(type ? [path, type] : [path]),
+    revalidateTag: (tag, policy) => invalidations.push([tag, policy]),
+  }
+  const storefrontCache = await load('../src/i18n/revalidate.ts', {
+    'next/cache': cache,
+    './routing': { routing: { locales: ['en', 'fr'] } },
+  })
   let writes = 0
   const category = { slug: 'sample', isActive: true, parent: null, children: [] }
   return {
     invalidations,
     writes: () => writes,
     dependencies: {
-      'next/cache': { revalidatePath: (...args) => invalidations.push(args) },
+      'next/cache': cache,
+      '@/i18n/revalidate': storefrontCache,
+      '@/lib/catalog-locale': {},
       'next/navigation': { redirect: () => { throw new Error('ADMIN_REDIRECT') } },
       '@prisma/client': {},
       '@/lib/prisma': { prisma: { category: {
@@ -103,6 +137,7 @@ function mutationHarness({ denied = false, duplicate = false, products = 0 } = {
       zod: { z },
       '@/lib/auth-utils': { requireAdmin: async () => { if (denied) throw new Error('DENIED') } },
       '@/lib/indexnow-auto': { collectCategoryIndexNowUrls: () => [], scheduleIndexNowUrls: () => {} },
+      '@/lib/french-publication': { watchFrenchPublication: async () => async () => {} },
     },
   }
 }
@@ -114,28 +149,32 @@ function form(name = 'Sample') {
   return value
 }
 for (const operation of ['createCategory', 'updateCategory', 'deleteCategory']) {
-  const h = mutationHarness()
+  const h = await mutationHarness()
   const actions = await load('../src/actions/categories.ts', h.dependencies)
   if (operation === 'createCategory') await assert.rejects(actions[operation]({}, form()), /ADMIN_REDIRECT/)
   else if (operation === 'updateCategory') await assert.rejects(actions[operation]('id', {}, form()), /ADMIN_REDIRECT/)
   else await actions[operation]('id')
   assert.equal(h.writes(), 1)
-  assert.deepEqual(h.invalidations, [['/', 'layout'], ['/admin/categories'], ['/products'], ['/categories', 'layout']])
+  assert.deepEqual(h.invalidations, [
+    ['/', 'layout'], ['/admin/categories'], ['published-fr-paths', { expire: 0 }], ['/en/products'], ['/fr/products'],
+    ['published-fr-paths', { expire: 0 }],
+    ['/en/categories', 'layout'], ['/fr/categories', 'layout'],
+  ])
 }
 for (const options of [{ denied: true }, { duplicate: true }]) {
-  const h = mutationHarness(options)
+  const h = await mutationHarness(options)
   const actions = await load('../src/actions/categories.ts', h.dependencies)
   if (options.denied) await assert.rejects(actions.createCategory({}, form()), /DENIED/)
   else assert.equal((await actions.createCategory({}, form())).error, 'Slug already exists')
   assert.equal(h.writes(), 0)
   assert.deepEqual(h.invalidations, [])
 }
-const invalid = mutationHarness()
+const invalid = await mutationHarness()
 const actions = await load('../src/actions/categories.ts', invalid.dependencies)
 assert.ok((await actions.createCategory({}, form(''))).errors)
 assert.equal(invalid.writes(), 0)
 assert.deepEqual(invalid.invalidations, [])
-const blocked = mutationHarness({ products: 1 })
+const blocked = await mutationHarness({ products: 1 })
 const deleteActions = await load('../src/actions/categories.ts', blocked.dependencies)
 await assert.rejects(deleteActions.deleteCategory('id'), /Cannot delete category with products/)
 assert.equal(blocked.writes(), 0)

@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/routing'
 import { buildPageTitle } from './seo-title'
 
 const DEFAULT_MAX_DESCRIPTION_LENGTH = 160
@@ -47,9 +48,9 @@ export function buildMetaDescription(
 export function buildProductMetaTitle({
   name,
   metaTitle,
-}: Pick<ProductMetadataInput, 'name' | 'metaTitle'>): string {
+}: Pick<ProductMetadataInput, 'name' | 'metaTitle'>, locale: Locale = 'en'): string {
   const curatedTitle = normalizeWhitespace(metaTitle)
-  return curatedTitle || buildPageTitle(name)
+  return curatedTitle || buildPageTitle(name, { locale })
 }
 
 export function buildProductMetaDescription({

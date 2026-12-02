@@ -1,5 +1,7 @@
 'use client'
 
+import { NextIntlClientProvider } from 'next-intl'
+import Catalog from '@/messages/en/catalog.json'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -77,6 +79,7 @@ export function ProductPreviewDialog({ open, onOpenChange, product, onCloseAutoF
   const productName = product?.name.trim() || '未命名产品'
 
   return (
+    <NextIntlClientProvider locale="en" messages={{ Catalog }} timeZone="UTC">
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
@@ -176,5 +179,6 @@ export function ProductPreviewDialog({ open, onOpenChange, product, onCloseAutoF
         </div>
       </DialogContent>
     </Dialog>
+    </NextIntlClientProvider>
   )
 }

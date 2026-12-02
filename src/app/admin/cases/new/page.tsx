@@ -1,3 +1,4 @@
+import { FrenchTranslationTabs } from '@/components/admin/french-translation-tabs'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
@@ -17,7 +18,9 @@ export default async function NewCasePage() {
         <h1 className="text-2xl font-semibold tracking-tight">Create a procurement case</h1>
         <p className="text-sm text-muted-foreground">Start with confirmed facts. This case remains an unpublished draft until you explicitly publish it.</p>
       </div>
-      <CaseForm />
+      <FrenchTranslationTabs kind="case">
+        <CaseForm />
+      </FrenchTranslationTabs>
     </div>
   )
 }

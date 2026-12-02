@@ -1,4 +1,6 @@
 "use client"
+import { useLocale, useTranslations } from 'next-intl'
+import { useCurrency } from '@/components/currency/CurrencyProvider'
 
 import * as Dialog from "@radix-ui/react-dialog"
 import type { ChangeEvent, FormEvent, KeyboardEvent, ReactElement, ReactNode } from "react"
@@ -15,88 +17,93 @@ import { pointerPressHandlers } from "./pointerPress"
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const COUNTRY_CODES = [
-  { code: "+86", country: "China" },
-  { code: "+1", country: "United States / Canada" },
-  { code: "+44", country: "United Kingdom" },
-  { code: "+355", country: "Albania" },
-  { code: "+213", country: "Algeria" },
-  { code: "+93", country: "Afghanistan" },
-  { code: "+54", country: "Argentina" },
-  { code: "+971", country: "United Arab Emirates" },
-  { code: "+297", country: "Aruba" },
-  { code: "+968", country: "Oman" },
-  { code: "+994", country: "Azerbaijan" },
-  { code: "+247", country: "Ascension Island" },
-  { code: "+20", country: "Egypt" },
-  { code: "+61", country: "Australia" },
-  { code: "+43", country: "Austria" },
-  { code: "+973", country: "Bahrain" },
-  { code: "+880", country: "Bangladesh" },
-  { code: "+32", country: "Belgium" },
-  { code: "+55", country: "Brazil" },
-  { code: "+359", country: "Bulgaria" },
-  { code: "+855", country: "Cambodia" },
-  { code: "+56", country: "Chile" },
-  { code: "+57", country: "Colombia" },
-  { code: "+385", country: "Croatia" },
-  { code: "+420", country: "Czech Republic" },
-  { code: "+45", country: "Denmark" },
-  { code: "+593", country: "Ecuador" },
-  { code: "+372", country: "Estonia" },
-  { code: "+358", country: "Finland" },
-  { code: "+33", country: "France" },
-  { code: "+49", country: "Germany" },
-  { code: "+30", country: "Greece" },
-  { code: "+852", country: "Hong Kong" },
-  { code: "+36", country: "Hungary" },
-  { code: "+91", country: "India" },
-  { code: "+62", country: "Indonesia" },
-  { code: "+353", country: "Ireland" },
-  { code: "+972", country: "Israel" },
-  { code: "+39", country: "Italy" },
-  { code: "+81", country: "Japan" },
-  { code: "+962", country: "Jordan" },
-  { code: "+7", country: "Kazakhstan / Russia" },
-  { code: "+254", country: "Kenya" },
-  { code: "+965", country: "Kuwait" },
-  { code: "+856", country: "Laos" },
-  { code: "+371", country: "Latvia" },
-  { code: "+961", country: "Lebanon" },
-  { code: "+370", country: "Lithuania" },
-  { code: "+352", country: "Luxembourg" },
-  { code: "+853", country: "Macau" },
-  { code: "+60", country: "Malaysia" },
-  { code: "+52", country: "Mexico" },
-  { code: "+212", country: "Morocco" },
-  { code: "+31", country: "Netherlands" },
-  { code: "+64", country: "New Zealand" },
-  { code: "+234", country: "Nigeria" },
-  { code: "+47", country: "Norway" },
-  { code: "+92", country: "Pakistan" },
-  { code: "+507", country: "Panama" },
-  { code: "+51", country: "Peru" },
-  { code: "+63", country: "Philippines" },
-  { code: "+48", country: "Poland" },
-  { code: "+351", country: "Portugal" },
-  { code: "+974", country: "Qatar" },
-  { code: "+40", country: "Romania" },
-  { code: "+966", country: "Saudi Arabia" },
-  { code: "+65", country: "Singapore" },
-  { code: "+421", country: "Slovakia" },
-  { code: "+386", country: "Slovenia" },
-  { code: "+27", country: "South Africa" },
-  { code: "+82", country: "South Korea" },
-  { code: "+34", country: "Spain" },
-  { code: "+94", country: "Sri Lanka" },
-  { code: "+46", country: "Sweden" },
-  { code: "+41", country: "Switzerland" },
-  { code: "+886", country: "Taiwan" },
-  { code: "+66", country: "Thailand" },
-  { code: "+90", country: "Turkey" },
-  { code: "+380", country: "Ukraine" },
-  { code: "+598", country: "Uruguay" },
-  { code: "+998", country: "Uzbekistan" },
-  { code: "+84", country: "Vietnam" },
+  { code: "+86", country: "China", regions: "CN" },
+  { code: "+1", country: "United States / Canada", regions: "US CA" },
+  { code: "+44", country: "United Kingdom", regions: "UK" },
+  { code: "+355", country: "Albania", regions: "AL" },
+  { code: "+213", country: "Algeria", regions: "DZ" },
+  { code: "+93", country: "Afghanistan", regions: "AF" },
+  { code: "+54", country: "Argentina", regions: "AR" },
+  { code: "+971", country: "United Arab Emirates", regions: "AE" },
+  { code: "+297", country: "Aruba", regions: "AW" },
+  { code: "+968", country: "Oman", regions: "OM" },
+  { code: "+994", country: "Azerbaijan", regions: "AZ" },
+  { code: "+247", country: "Ascension Island", regions: "AC" },
+  { code: "+20", country: "Egypt", regions: "EG" },
+  { code: "+61", country: "Australia", regions: "AU" },
+  { code: "+43", country: "Austria", regions: "AT" },
+  { code: "+973", country: "Bahrain", regions: "BH" },
+  { code: "+880", country: "Bangladesh", regions: "BD" },
+  { code: "+32", country: "Belgium", regions: "BE" },
+  { code: "+55", country: "Brazil", regions: "BR" },
+  { code: "+359", country: "Bulgaria", regions: "BG" },
+  { code: "+855", country: "Cambodia", regions: "KH" },
+  { code: "+56", country: "Chile", regions: "CL" },
+  { code: "+57", country: "Colombia", regions: "CO" },
+  { code: "+385", country: "Croatia", regions: "HR" },
+  { code: "+420", country: "Czech Republic", regions: "CZ" },
+  { code: "+45", country: "Denmark", regions: "DK" },
+  { code: "+593", country: "Ecuador", regions: "EC" },
+  { code: "+372", country: "Estonia", regions: "EE" },
+  { code: "+358", country: "Finland", regions: "FI" },
+  { code: "+33", country: "France", regions: "FX" },
+  { code: "+49", country: "Germany", regions: "DE" },
+  { code: "+30", country: "Greece", regions: "GR" },
+  { code: "+852", country: "Hong Kong", regions: "HK" },
+  { code: "+36", country: "Hungary", regions: "HU" },
+  { code: "+91", country: "India", regions: "IN" },
+  { code: "+62", country: "Indonesia", regions: "ID" },
+  { code: "+353", country: "Ireland", regions: "IE" },
+  { code: "+972", country: "Israel", regions: "IL" },
+  { code: "+39", country: "Italy", regions: "IT" },
+  { code: "+81", country: "Japan", regions: "JP" },
+  { code: "+962", country: "Jordan", regions: "JO" },
+  { code: "+7", country: "Kazakhstan / Russia", regions: "KZ RU" },
+  { code: "+254", country: "Kenya", regions: "KE" },
+  { code: "+965", country: "Kuwait", regions: "KW" },
+  { code: "+856", country: "Laos", regions: "LA" },
+  { code: "+371", country: "Latvia", regions: "LV" },
+  { code: "+961", country: "Lebanon", regions: "LB" },
+  { code: "+370", country: "Lithuania", regions: "LT" },
+  { code: "+352", country: "Luxembourg", regions: "LU" },
+  { code: "+853", country: "Macau", regions: "MO" },
+  { code: "+60", country: "Malaysia", regions: "MY" },
+  { code: "+52", country: "Mexico", regions: "MX" },
+  { code: "+212", country: "Morocco", regions: "MA" },
+  { code: "+31", country: "Netherlands", regions: "NL" },
+  { code: "+64", country: "New Zealand", regions: "NZ" },
+  { code: "+234", country: "Nigeria", regions: "NG" },
+  { code: "+47", country: "Norway", regions: "NO" },
+  { code: "+92", country: "Pakistan", regions: "PK" },
+  { code: "+507", country: "Panama", regions: "PA" },
+  { code: "+51", country: "Peru", regions: "PE" },
+  { code: "+63", country: "Philippines", regions: "PH" },
+  { code: "+48", country: "Poland", regions: "PL" },
+  { code: "+351", country: "Portugal", regions: "PT" },
+  { code: "+974", country: "Qatar", regions: "QA" },
+  { code: "+40", country: "Romania", regions: "RO" },
+  { code: "+966", country: "Saudi Arabia", regions: "SA" },
+  { code: "+65", country: "Singapore", regions: "SG" },
+  { code: "+421", country: "Slovakia", regions: "SK" },
+  { code: "+386", country: "Slovenia", regions: "SI" },
+  { code: "+27", country: "South Africa", regions: "ZA" },
+  { code: "+82", country: "South Korea", regions: "KR" },
+  { code: "+34", country: "Spain", regions: "ES" },
+  { code: "+94", country: "Sri Lanka", regions: "LK" },
+  { code: "+46", country: "Sweden", regions: "SE" },
+  { code: "+41", country: "Switzerland", regions: "CH" },
+  { code: "+886", country: "Taiwan", regions: "TW" },
+  { code: "+66", country: "Thailand", regions: "TH" },
+  { code: "+90", country: "Turkey", regions: "TR" },
+  { code: "+380", country: "Ukraine", regions: "UA" },
+  { code: "+598", country: "Uruguay", regions: "UY" },
+  { code: "+998", country: "Uzbekistan", regions: "UZ" },
+  { code: "+84", country: "Vietnam", regions: "VN" },
+  { code: "+216", country: "Tunisia", regions: "TN" },
+  { code: "+221", country: "Senegal", regions: "SN" },
+  { code: "+225", country: "Côte d’Ivoire", regions: "CI" },
+  { code: "+237", country: "Cameroon", regions: "CM" },
+  { code: "+243", country: "Democratic Republic of the Congo", regions: "CD" },
 ] as const
 
 type QuoteRequestFormValues = {
@@ -128,6 +135,7 @@ type QuoteDrawerProps = {
 type QuoteEmailResponse = {
   success: boolean
   inquiryId?: string
+  code?: string
   reason?: string
   errors?: Partial<Record<keyof QuoteRequestFormValues, string[]>>
 }
@@ -148,6 +156,20 @@ function getQuoteTrackingContext() {
   }
 }
 
+export function getQuoteCountryCodes(locale: 'en' | 'fr') {
+  const names = new Intl.DisplayNames([locale], { type: 'region' })
+  const priority = ['+33', '+32', '+41', '+1', '+212', '+213', '+216', '+221', '+225', '+237', '+243']
+  const codes = COUNTRY_CODES.map(item => ({
+    code: item.code,
+    country: locale === 'fr' ? item.regions.split(' ').map(region => names.of(region)).join(' / ') : item.country,
+  }))
+  if (locale === 'fr') {
+    const rank = (code: string) => priority.includes(code) ? priority.indexOf(code) : priority.length
+    codes.sort((left, right) => rank(left.code) - rank(right.code))
+  }
+  return codes
+}
+
 function CountryCodeCombobox({
   id,
   onChange,
@@ -157,20 +179,24 @@ function CountryCodeCombobox({
   onChange: (value: string) => void
   value: string
 }) {
+  const t = useTranslations('Commerce')
+
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const locale = useLocale()
   const filteredCodes = useMemo(() => {
+    const codes = getQuoteCountryCodes(locale)
     const normalizedQuery = query.trim().toLowerCase()
-    if (!normalizedQuery) return COUNTRY_CODES
+    if (!normalizedQuery) return codes
 
-    return COUNTRY_CODES.filter((item) => {
+    return codes.filter((item) => {
       const searchable = `${item.code} ${item.country}`.toLowerCase()
       return searchable.includes(normalizedQuery)
     })
-  }, [query])
+  }, [query, locale])
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -207,13 +233,13 @@ function CountryCodeCombobox({
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        <span>{value || "Code"}</span>
+        <span>{value || t('code')}</span>
         <span className={styles.phoneCodeChevron} aria-hidden="true" />
       </button>
       {open ? (
         <div className={styles.phoneCodeDropdown}>
           <input
-            aria-label="Search country code"
+            aria-label={t('searchCountryCode')}
             className={styles.phoneCodeSearch}
             onChange={(event) => setQuery(event.target.value)}
             placeholder=""
@@ -241,7 +267,7 @@ function CountryCodeCombobox({
                 </button>
               ))
             ) : (
-              <div className={styles.phoneCodeEmpty}>No country code found</div>
+              <div className={styles.phoneCodeEmpty}>{t('noCountryCodeFound')}</div>
             )}
           </div>
         </div>
@@ -251,6 +277,8 @@ function CountryCodeCombobox({
 }
 
 export function QuoteDrawer({ source = "Quote drawer", trigger }: QuoteDrawerProps) {
+  const t = useTranslations('Commerce')
+
   const { open, requestOpen, onTriggerClick, panelRef, overlayRef } = useAnimatedDialog("drawer")
   return (
     <Dialog.Root open={open} onOpenChange={requestOpen}>
@@ -258,13 +286,9 @@ export function QuoteDrawer({ source = "Quote drawer", trigger }: QuoteDrawerPro
       <Dialog.Portal>
         <Dialog.Overlay ref={overlayRef} className={styles.quoteDrawerOverlay} />
         <Dialog.Content ref={panelRef} className={styles.quoteDrawerPanel}>
-          <Dialog.Title className={styles.srOnly}>Get a Free Quote</Dialog.Title>
-          <Dialog.Description className={styles.srOnly}>
-            Our representative will contact you soon.
-          </Dialog.Description>
-          <Dialog.Close {...pointerPressHandlers} className={styles.quoteDrawerClose} aria-label="Close quote form">
-            &times;
-          </Dialog.Close>
+          <Dialog.Title className={styles.srOnly}>{t('getAFreeQuote')}</Dialog.Title>
+          <Dialog.Description className={styles.srOnly}> {t('ourRepresentativeWillContactYouSoon')} </Dialog.Description>
+          <Dialog.Close {...pointerPressHandlers} className={styles.quoteDrawerClose} aria-label={t('closeQuoteForm')}> {t('times')} </Dialog.Close>
           <div className={styles.quoteDrawerScroll}>
             <QuoteRequestForm source={source} />
           </div>
@@ -277,18 +301,15 @@ export function QuoteDrawer({ source = "Quote drawer", trigger }: QuoteDrawerPro
 export function QuoteRequestForm({
   className = "",
   compact = false,
-  eyebrow = "- Get Instant Quote",
+  eyebrow,
   initialMessage = "",
   messageMaxLength = 1000,
   source = "FAST RFQ",
-  title = (
-    <>
-      Tell us what you need.
-      <br />
-      We respond within 24 hours.
-    </>
-  ),
+  title,
 }: QuoteRequestFormProps) {
+  const t = useTranslations('Commerce')
+
+  const { locale, currency } = useCurrency()
   const idPrefix = useId()
   const [values, setValues] = useState<QuoteRequestFormValues>(() => ({
     ...initialValues,
@@ -337,11 +358,11 @@ export function QuoteRequestForm({
     const nextErrors: QuoteRequestFormErrors = {}
 
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.email = "Please enter a valid email address."
+      nextErrors.email = t('invalidEmail')
     }
 
     if (!trimmedMessage) {
-      nextErrors.message = "Message is required."
+      nextErrors.message = t('requiredMessage')
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -358,7 +379,7 @@ export function QuoteRequestForm({
 
     try {
       const submission = {
-        ...values,
+        ...values, locale, currency,
         email: trimmedEmail,
         phoneCode: values.phoneCode.trim(),
         phone: values.phone.trim(),
@@ -387,16 +408,16 @@ export function QuoteRequestForm({
 
       if (!response.ok || payload?.success !== true) {
         setErrors({
-          email: payload?.errors?.email?.[0],
-          message: payload?.errors?.message?.[0],
-          form: payload?.reason || "We could not confirm receipt of your request. Please try again.",
+          email: payload?.errors?.email?.length ? t('invalidEmail') : undefined,
+          message: payload?.errors?.message?.length ? t('requiredMessage') : undefined,
+          form: t('unconfirmedInquiry'),
         })
         return
       }
 
       setValues(initialValues)
       pendingSubmission.current = null
-      setStatus("Your request has been received. Our team will follow up with you.")
+      setStatus(t('receivedInquiry'))
       trackBusinessEvent({
         event: "rfq_form_submit",
         form_id: "quote_request_form",
@@ -407,7 +428,7 @@ export function QuoteRequestForm({
       clearRecentAttributionSource()
     } catch {
       setErrors({
-        form: "We could not confirm receipt of your request. Please try again.",
+        form: t('unconfirmedInquiry'),
       })
     } finally {
       submissionInProgress.current = false
@@ -418,14 +439,12 @@ export function QuoteRequestForm({
   return (
     <form className={formClassName} onSubmit={handleSubmit} noValidate>
       <div className={styles.quoteRequestHeader}>
-        <div className={styles.quoteRequestEyebrow}>{eyebrow}</div>
-        <h2>{title}</h2>
+        <div className={styles.quoteRequestEyebrow}>{eyebrow ?? t('instantQuote')}</div>
+        <h2>{title ?? <>{t('tellUsWhatYouNeed')}<br />{t('weRespondWithin24Hours')}</>}</h2>
       </div>
 
       <div className={styles.quoteField}>
-        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-email`}>
-          Email
-        </label>
+        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-email`}> {t('email')} </label>
         <input
           aria-describedby={errors.email ? `${idPrefix}-email-error` : undefined}
           aria-invalid={Boolean(errors.email)}
@@ -434,7 +453,7 @@ export function QuoteRequestForm({
           maxLength={100}
           name="email"
           onChange={updateValue("email")}
-          placeholder="you@company.com"
+          placeholder={t('youCompanyCom')}
           type="email"
           value={values.email}
         />
@@ -447,9 +466,7 @@ export function QuoteRequestForm({
       </div>
 
       <div className={styles.quoteField}>
-        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-phone`}>
-          Mobile/WhatsApp
-        </label>
+        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-phone`}> {t('mobileWhatsapp')} </label>
         <div className={styles.phoneInputGroup}>
           <CountryCodeCombobox id={`${idPrefix}-phone-code`} onChange={updatePhoneCode} value={values.phoneCode} />
           <input
@@ -458,7 +475,7 @@ export function QuoteRequestForm({
             maxLength={100}
             name="phone"
             onChange={updateValue("phone")}
-            placeholder="Please enter your mobile phone"
+            placeholder={t('pleaseEnterYourMobilePhone')}
             type="tel"
             value={values.phone}
           />
@@ -467,41 +484,35 @@ export function QuoteRequestForm({
       </div>
 
       <div className={styles.quoteField}>
-        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-name`}>
-          Name
-        </label>
+        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-name`}> {t('name')} </label>
         <input
           className={styles.quoteInput}
           id={`${idPrefix}-name`}
           maxLength={100}
           name="name"
           onChange={updateValue("name")}
-          placeholder="Please enter your name"
+          placeholder={t('pleaseEnterYourName')}
           value={values.name}
         />
         <span className={styles.quoteCounter}>{values.name.length}/100</span>
       </div>
 
       <div className={styles.quoteField}>
-        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-companyName`}>
-          Company Name
-        </label>
+        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-companyName`}> {t('companyName')} </label>
         <input
           className={styles.quoteInput}
           id={`${idPrefix}-companyName`}
           maxLength={200}
           name="companyName"
           onChange={updateValue("companyName")}
-          placeholder="Please enter your company name"
+          placeholder={t('pleaseEnterYourCompanyName')}
           value={values.companyName}
         />
         <span className={styles.quoteCounter}>{values.companyName.length}/200</span>
       </div>
 
       <div className={styles.quoteField}>
-        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-message`}>
-          Message
-        </label>
+        <label className={styles.quoteLabel} htmlFor={`${idPrefix}-message`}> {t('message')} </label>
         <textarea
           aria-describedby={errors.message ? `${idPrefix}-message-error` : undefined}
           aria-invalid={Boolean(errors.message)}
@@ -510,7 +521,7 @@ export function QuoteRequestForm({
           maxLength={messageMaxLength}
           name="message"
           onChange={updateValue("message")}
-          placeholder="Which products are you interested in? and what is the quantity?"
+          placeholder={t('whichProductsAreYouInterestedInAndWhat')}
           value={values.message}
         />
         <span className={`${styles.quoteCounter} ${styles.quoteTextareaCounter}`}>
@@ -533,10 +544,10 @@ export function QuoteRequestForm({
       </div>
 
       <button {...pointerPressHandlers} className={styles.quoteSubmit} disabled={isSubmitting} type="submit">
-        {isSubmitting ? "Submitting..." : "Submit Request"}
-        <span aria-hidden="true">&rarr;</span>
+        {isSubmitting ? t('submitting') : t('submitRequest')}
+        <span aria-hidden="true">{t('rarr')}</span>
       </button>
-      <p className={styles.quoteResponseNote}>&#10003; We respond within one business day</p>
+      <p className={styles.quoteResponseNote}>{t('10003WeRespondWithinOneBusinessDay')}</p>
     </form>
   )
 }

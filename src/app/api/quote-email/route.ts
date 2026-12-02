@@ -3,6 +3,10 @@ import { after, NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { deliverQuoteEmail, enqueueQuoteEmail, QuoteEmailConflictError } from '@/lib/quote-email-outbox'
 
+import { commerceSelectionSchema } from '@/lib/currency/commerce'
+import { readCommerceSnapshot } from '@/lib/currency/snapshot'
+import { prisma } from '@/lib/prisma'
+
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -25,11 +29,15 @@ const quoteEmailInputSchema = z.object({
   entryPage: z.string().trim().max(1000, 'Entry page is too long.').optional(),
   referrer: z.string().trim().max(1000, 'Referrer is too long.').optional(),
   submissionId: z.string().uuid().optional(),
+  quoteNumber: z.string().trim().max(100).optional(),
+  locale: z.enum(['en', 'fr']).optional(),
+  currency: z.enum(['USD', 'EUR']).optional(),
 })
 
 const quoteEmailOutputSchema = z.object({
   success: z.boolean(),
   reason: z.string(),
+  code: z.string().optional(),
   requestId: z.string().optional(),
   inquiryId: z.string().uuid().optional(),
   notificationStatus: z.enum(['pending', 'sending', 'sent', 'failed']).optional(),
@@ -45,7 +53,7 @@ export async function POST(request: NextRequest) {
     return jsonResponse(
       {
         success: false,
-        reason: body.reason,
+        reason: body.reason, code: 'invalidRequest',
       },
       400
     )
@@ -57,7 +65,7 @@ export async function POST(request: NextRequest) {
     return jsonResponse(
       {
         success: false,
-        reason: 'Invalid quote request.',
+        reason: 'Invalid quote request.', code: 'invalidRequest',
         errors: parsed.error.flatten().fieldErrors,
       },
       400
@@ -68,9 +76,20 @@ export async function POST(request: NextRequest) {
   const recipient = process.env.QUOTE_EMAIL_TO || process.env.SMTP2GO_DEFAULT_SENDER || 'sales@laifappe.com'
 
   try {
+    const selection = commerceSelectionSchema.parse(parsed.data)
+    const linkedQuote = parsed.data.quoteNumber ? await prisma.quote.findFirst({
+      where: { quoteNumber: parsed.data.quoteNumber, email: parsed.data.email, ...selection },
+      select: { exchangeRate: true },
+    }) : null
+    if (parsed.data.quoteNumber && !linkedQuote?.exchangeRate) {
+      return jsonResponse({ success: false, reason: 'Quote not found.', code: 'invalidRequest' }, 400)
+    }
+    const snapshot = linkedQuote?.exchangeRate
+      ? { ...selection, exchangeRate: linkedQuote.exchangeRate.toFixed(8) }
+      : await readCommerceSnapshot(selection)
     const subject = `New quote request from ${parsed.data.email}`
     const quoteInput = {
-      ...parsed.data,
+      ...parsed.data, ...snapshot,
       entryPage: parsed.data.entryPage || request.headers.get('referer') || '',
       referrer: parsed.data.referrer || '',
     }
@@ -81,6 +100,8 @@ export async function POST(request: NextRequest) {
     // Bind the customer's normalized input, independent of optional empty fields,
     // rendered templates, notification configuration and fallback request headers.
     const customerInput = {
+      ...(selection.locale !== 'en' || selection.currency !== 'USD' ? selection : {}),
+      ...(parsed.data.quoteNumber && { quoteNumber: parsed.data.quoteNumber }),
       email: parsed.data.email,
       phoneCode: parsed.data.phoneCode || '',
       phone: parsed.data.phone || '',
@@ -93,7 +114,7 @@ export async function POST(request: NextRequest) {
     }
     const submissionFingerprint = createHash('sha256').update(JSON.stringify(customerInput)).digest('hex')
     const saved = await enqueueQuoteEmail({
-      sender,
+      ...snapshot, sender,
       recipient,
       subject,
       customerEmail: parsed.data.email,
@@ -131,13 +152,13 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     if (error instanceof QuoteEmailConflictError) {
-      return jsonResponse({ success: false, reason: 'This submission ID is already in use. Please submit the updated request again.' }, 409)
+      return jsonResponse({ success: false, code: 'quoteConflict', reason: 'This submission ID is already in use. Please submit the updated request again.' }, 409)
     }
     console.error('fast_rfq_capture_failed')
     return jsonResponse(
       {
         success: false,
-        reason: 'We could not save your quote request. Please try again.',
+        code: 'quoteFailed', reason: 'We could not save your quote request. Please try again.',
       },
       503
     )
@@ -173,10 +194,11 @@ function jsonResponse(input: z.infer<typeof quoteEmailOutputSchema>, status = 20
   return NextResponse.json(output, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
-function buildQuoteText(input: QuoteEmailInput) {
+function buildQuoteText(input: QuoteEmailInput & { exchangeRate: string }) {
   return [
     'New quote request',
     '',
+    `Language: ${input.locale}`, `Currency: ${input.currency}`, `Exchange rate (per USD): ${input.exchangeRate}`,
     `Email: ${input.email}`,
     `Mobile/WhatsApp: ${formatPhone(input)}`,
     `Name: ${input.name || '-'}`,
@@ -190,11 +212,14 @@ function buildQuoteText(input: QuoteEmailInput) {
   ].join('\n')
 }
 
-function buildQuoteHtml(input: QuoteEmailInput) {
+function buildQuoteHtml(input: QuoteEmailInput & { exchangeRate: string }) {
   return `
     <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
       <h2 style="margin: 0 0 16px;">New quote request</h2>
       <table style="border-collapse: collapse; width: 100%; max-width: 720px;">
+        ${buildHtmlRow('Language', input.locale ?? 'en')}
+        ${buildHtmlRow('Currency', input.currency ?? 'USD')}
+        ${buildHtmlRow('Exchange rate (per USD)', input.exchangeRate)}
         ${buildHtmlRow('Email', input.email)}
         ${buildHtmlRow('Mobile/WhatsApp', formatPhone(input))}
         ${buildHtmlRow('Name', input.name || '-')}

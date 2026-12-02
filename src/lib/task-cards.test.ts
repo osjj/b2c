@@ -29,6 +29,7 @@ test('normalizeTaskCards always returns all 12 usage scenes', () => {
     title: 'Working at Height',
     description: 'Short description',
     items: ['Harness'],
+    image: TASK_SCENE_PRESETS.find(preset => preset.scene === 'height-work')?.image,
   })
 })
 

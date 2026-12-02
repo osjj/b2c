@@ -1,5 +1,7 @@
 'use server'
 
+import { watchFrenchPublication } from '@/lib/french-publication'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
 import { redirect } from 'next/navigation'
@@ -14,7 +16,13 @@ import {
 import { generateUniqueProductSlug, saveLegacyProductSlug } from '@/lib/product-slug.server'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth-utils'
+import type { AppLocale } from '@/i18n/routing'
+import {
+  catalogLocales, categoryTranslation, frVisibilityFilter, getFrenchCategoryVisibility,
+  imageTranslation, localizeProductImage, overlayTranslation, productTranslation, publishedFrench, storefrontProduct, translatedVariantOptions,
+} from '@/lib/catalog-locale'
 import { costPriceTextSchema, productSourceSchema } from '@/lib/product-source'
+import { syncProductImages } from '@/lib/product-images-write'
 
 const productSchema = z.object({
   productSource: productSourceSchema,
@@ -22,8 +30,9 @@ const productSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   slug: z.string().optional().nullable(),
   description: z.string().optional(),
-  content: z.any().optional().nullable(),
+  content: z.json().optional().nullable(),
   specifications: z.array(z.object({
+    key: z.string().optional(),
     name: z.string(),
     value: z.string(),
   })).optional().nullable(),
@@ -64,17 +73,20 @@ export type ProductState = {
 }
 
 const productDetailInclude = {
-  category: { include: { parent: true } },
-  images: { orderBy: { sortOrder: 'asc' as const } },
-  variants: true,
+  translations: productTranslation,
+  category: { include: { translations: categoryTranslation, parent: { include: { translations: categoryTranslation } } } },
+  images: { orderBy: { sortOrder: 'asc' as const }, include: { translations: imageTranslation } },
+  variants: { include: { translations: { where: publishedFrench, select: { name: true, options: true } } } },
   attributeValues: {
     include: {
+      translations: { where: publishedFrench, select: { textValue: true } },
       attribute: {
         include: {
-          options: true,
+          translations: { where: publishedFrench, select: { name: true } },
+          options: { include: { translations: { where: publishedFrench, select: { value: true } } } },
         },
       },
-      option: true,
+      option: { include: { translations: { where: publishedFrench, select: { value: true } } } },
     },
   },
   priceTiers: { orderBy: { sortOrder: 'asc' as const } },
@@ -92,6 +104,7 @@ export async function getProducts({
   activeOnly = false,
   orderBy = 'sortOrder',
   priceDirection = 'asc',
+  ids, slugs, excludeIds, usageScenes, requireImage = false,
 }: {
   page?: number
   limit?: number
@@ -101,14 +114,25 @@ export async function getProducts({
   includeUncategorized?: boolean
   isActive?: boolean
   activeOnly?: boolean
-  orderBy?: 'sortOrder' | 'createdAt' | 'name' | 'price'
+  ids?: string[]
+  slugs?: string[]
+  excludeIds?: string[]
+  usageScenes?: string[]
+  requireImage?: boolean
+  orderBy?: 'sortOrder' | 'createdAt' | 'name' | 'price' | 'featured'
   priceDirection?: 'asc' | 'desc'
-} = {}) {
-  const where: Prisma.ProductWhereInput = {}
+} = {}, locale: AppLocale = 'en') {
+  const where: Prisma.ProductWhereInput = { ...frVisibilityFilter(locale) }
+  if (ids || excludeIds) where.id = { in: ids, notIn: excludeIds }
+  if (slugs) where.slug = { in: slugs }
+  if (usageScenes) where.usageScenes = { hasSome: usageScenes }
+  if (requireImage) where.images = { some: {} }
 
   if (search) {
     where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
+      locale === 'fr'
+        ? { translations: { some: { ...publishedFrench, name: { contains: search, mode: 'insensitive' } } } }
+        : { name: { contains: search, mode: 'insensitive' } },
       { sku: { contains: search, mode: 'insensitive' } },
     ]
   }
@@ -127,7 +151,9 @@ export async function getProducts({
     delete where.categoryId
   }
 
-  if (typeof isActive === 'boolean') {
+  if (locale === 'fr') {
+    where.isActive = true
+  } else if (typeof isActive === 'boolean') {
     where.isActive = isActive
   } else if (activeOnly) {
     where.isActive = true
@@ -136,33 +162,48 @@ export async function getProducts({
   // Build orderBy clause
   const orderByClause: Prisma.ProductOrderByWithRelationInput | Prisma.ProductOrderByWithRelationInput[] = orderBy === 'sortOrder'
     ? [{ sortOrder: 'asc' }, { createdAt: 'desc' }]
+    : orderBy === 'featured'
+    ? [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }]
     : orderBy === 'name'
     ? { name: 'asc' }
     : orderBy === 'price'
     ? [{ price: priceDirection }, { id: 'asc' }]
     : { createdAt: 'desc' }
 
-  const [productsRaw, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-        priceTiers: { orderBy: { sortOrder: 'asc' } },
-      },
+  const include = {
+    _count: { select: { variants: true } },
+    translations: productTranslation,
+    category: { include: { translations: categoryTranslation } },
+    images: { orderBy: { sortOrder: 'asc' }, take: 1, include: { translations: imageTranslation } },
+    priceTiers: { orderBy: { sortOrder: 'asc' } },
+  } satisfies Prisma.ProductInclude
+  const window = { skip: (page - 1) * limit, take: limit }
+  const [productsRaw, total, coverage] = await Promise.all([
+    locale === 'fr' && orderBy === 'name'
+      ? prisma.productTranslation.findMany({
+        where: { ...publishedFrench, product: where },
+        select: { product: { include, omit: { cost: true } } },
+        orderBy: [{ name: 'asc' }, { productId: 'asc' }],
+        ...window,
+      }).then(rows => rows.map(row => row.product))
+      : prisma.product.findMany({
+      where, include, omit: { cost: true },
       orderBy: orderByClause,
-      skip: (page - 1) * limit,
-      take: limit,
+      ...window,
     }),
     prisma.product.count({ where }),
+    locale === 'fr' ? getFrenchCategoryVisibility() : null,
   ])
 
   // Convert Decimal to number for client component serialization
   const products = productsRaw.map((p) => ({
-    ...p,
+    ...storefrontProduct(p, locale),
+    requiresVariantSelection: locale === 'fr' && p._count.variants > 0,
+    availableLocales: catalogLocales(p.isActive && p.translations.length > 0),
+    images: p.images.map(image => localizeProductImage(image, locale)),
+    category: p.category && (!coverage || coverage.visibleIds.has(p.category.id)) ? overlayTranslation(p.category, locale) : null,
     price: Number(p.price),
     comparePrice: p.comparePrice ? Number(p.comparePrice) : null,
-    cost: p.cost ? Number(p.cost) : null,
     weight: p.weight ? Number(p.weight) : null,
     priceTiers: p.priceTiers.map((t) => ({
       ...t,
@@ -225,10 +266,11 @@ export async function getProduct(id: string) {
 }
 
 // Get product by slug (for store)
-export async function getProductBySlug(slug: string) {
+export async function getProductBySlug(slug: string, locale: AppLocale = 'en') {
   let product = await prisma.product.findUnique({
-    where: { slug, isActive: true },
+    where: { slug, isActive: true, ...frVisibilityFilter(locale) },
     include: productDetailInclude,
+    omit: { cost: true },
   })
 
   if (!product) {
@@ -239,25 +281,53 @@ export async function getProductBySlug(slug: string) {
 
     if (redirect) {
       product = await prisma.product.findUnique({
-        where: { id: redirect.productId, isActive: true },
+        where: { id: redirect.productId, isActive: true, ...frVisibilityFilter(locale) },
         include: productDetailInclude,
+        omit: { cost: true },
       })
     }
   }
 
   if (!product) return null
 
+  const coverage = locale === 'fr' ? await getFrenchCategoryVisibility() : null
+  const category = product.category
+  const parent = category?.parent
   // Convert Decimal to number for client component serialization
   return {
-    ...product,
+    ...storefrontProduct(product, locale),
+    requiresVariantSelection: locale === 'fr' && product.variants.length > 0,
+    availableLocales: catalogLocales(product.translations.length > 0),
+    category: category && (!coverage || coverage.visibleIds.has(category.id)) ? {
+      ...overlayTranslation(category, locale),
+      parent: parent ? { ...overlayTranslation(parent, locale), name: coverage && !coverage.visibleIds.has(parent.id) ? '' : overlayTranslation(parent, locale).name } : null,
+    } : null,
+    images: product.images.map(image => localizeProductImage(image, locale)),
+    attributeValues: product.attributeValues.filter(value => locale === 'en' || value.attribute.translations.length).map(value => ({
+      ...overlayTranslation(value, locale),
+      textValue: locale === 'fr' ? value.translations[0]?.textValue ?? null : value.textValue,
+      attribute: {
+        ...overlayTranslation(value.attribute, locale),
+        options: value.attribute.options.filter(option => locale === 'en' || option.translations.length)
+          .map(option => overlayTranslation(option, locale)),
+      },
+      option: value.option && (locale === 'en' || value.option.translations.length) ? overlayTranslation(value.option, locale) : null,
+    })),
     price: Number(product.price),
     comparePrice: product.comparePrice ? Number(product.comparePrice) : null,
-    cost: product.cost ? Number(product.cost) : null,
     weight: product.weight ? Number(product.weight) : null,
-    variants: product.variants.map((v) => ({
-      ...v,
-      price: Number(v.price),
-    })),
+    variants: product.variants.filter(v => locale === 'en' || v.translations.length > 0).map(v => {
+      const translation = locale === 'fr' ? v.translations[0] : undefined
+      const { values, labels } = translatedVariantOptions(v.options, translation?.options)
+      return {
+        ...overlayTranslation(v, locale),
+        name: locale === 'fr' ? translation?.name ?? v.sku : v.name,
+        options: v.options,
+        displayOptions: values,
+        optionLabels: labels,
+        price: Number(v.price),
+      }
+    }),
     priceTiers: product.priceTiers.map((t) => ({
       ...t,
       price: Number(t.price),
@@ -275,7 +345,7 @@ export async function createProduct(
   const categoryIdRaw = formData.get('categoryId')
   const collectionIds = formData.getAll('collectionIds').filter(Boolean) as string[]
   const attributeValuesJson = formData.get('attributeValues')
-  let attributeValues: Record<string, any> = {}
+  let attributeValues: Record<string, unknown> = {}
   if (attributeValuesJson && typeof attributeValuesJson === 'string') {
     try {
       attributeValues = JSON.parse(attributeValuesJson)
@@ -285,11 +355,11 @@ export async function createProduct(
   }
 
   const specificationsJson = formData.get('specifications')
-  let specifications: any[] | null = null
+  let specifications: unknown[] | null = null
   if (specificationsJson && typeof specificationsJson === 'string') {
     try {
       const parsed = JSON.parse(specificationsJson)
-      const filtered = parsed.filter((s: any) => s.name && s.value)
+      const filtered = Array.isArray(parsed) ? parsed.filter(spec => spec?.name && spec?.value) : []
       specifications = filtered.length > 0 ? filtered : null
     } catch {
       // ignore parse errors
@@ -297,7 +367,7 @@ export async function createProduct(
   }
 
   const contentJson = formData.get('content')
-  let content: any = null
+  let content: unknown = null
   if (contentJson && typeof contentJson === 'string' && contentJson !== 'null') {
     try {
       const parsed = JSON.parse(contentJson)
@@ -308,7 +378,7 @@ export async function createProduct(
   }
 
   const priceTiersJson = formData.get('priceTiers')
-  let priceTiers: any[] | null = null
+  let priceTiers: z.output<typeof productSchema>['priceTiers'] = null
   if (priceTiersJson && typeof priceTiersJson === 'string') {
     try {
       const parsed = JSON.parse(priceTiersJson)
@@ -446,7 +516,7 @@ export async function createProduct(
         const value = attributeValues[attr.id]
         if (value === undefined || value === null || value === '') continue
 
-        const data: any = {
+        const data: Prisma.ProductAttributeValueUncheckedCreateInput = {
           productId: product.id,
           attributeId: attr.id,
         }
@@ -457,6 +527,7 @@ export async function createProduct(
             data.textValue = String(value)
             break
           case 'SELECT':
+            if (typeof value !== 'string') throw new Error('Invalid attribute option')
             data.optionId = value
             break
           case 'MULTISELECT':
@@ -488,7 +559,7 @@ export async function createProduct(
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
   redirect('/admin/products')
 }
 
@@ -503,21 +574,23 @@ export async function updateProduct(
   const categoryIdRaw = formData.get('categoryId')
   const collectionIds = formData.getAll('collectionIds').filter(Boolean) as string[]
   const attributeValuesJson = formData.get('attributeValues')
-  let attributeValues: Record<string, any> = {}
+  let attributeValues: Record<string, unknown> = {}
   if (attributeValuesJson && typeof attributeValuesJson === 'string') {
     try {
-      attributeValues = JSON.parse(attributeValuesJson)
+      const parsed = z.record(z.string(), z.unknown()).safeParse(JSON.parse(attributeValuesJson))
+      if (!parsed.success) return { error: 'Invalid attribute values' }
+      attributeValues = parsed.data
     } catch {
-      // ignore parse errors
+      return { error: 'Invalid attribute values' }
     }
   }
 
   const specificationsJson = formData.get('specifications')
-  let specifications: any[] | null = null
+  let specifications: unknown[] | null = null
   if (specificationsJson && typeof specificationsJson === 'string') {
     try {
       const parsed = JSON.parse(specificationsJson)
-      const filtered = parsed.filter((s: any) => s.name && s.value)
+      const filtered = Array.isArray(parsed) ? parsed.filter(spec => spec?.name && spec?.value) : []
       specifications = filtered.length > 0 ? filtered : null
     } catch {
       // ignore parse errors
@@ -525,7 +598,7 @@ export async function updateProduct(
   }
 
   const contentJson = formData.get('content')
-  let content: any = null
+  let content: unknown = null
   if (contentJson && typeof contentJson === 'string' && contentJson !== 'null') {
     try {
       const parsed = JSON.parse(contentJson)
@@ -536,7 +609,7 @@ export async function updateProduct(
   }
 
   const priceTiersJson = formData.get('priceTiers')
-  let priceTiers: any[] | null = null
+  let priceTiers: z.output<typeof productSchema>['priceTiers'] = null
   if (priceTiersJson && typeof priceTiersJson === 'string') {
     try {
       const parsed = JSON.parse(priceTiersJson)
@@ -578,7 +651,7 @@ export async function updateProduct(
       try {
         return JSON.parse(imagesRaw)
       } catch {
-        return []
+        return null
       }
     })(),
     // SEO Fields
@@ -617,16 +690,11 @@ export async function updateProduct(
     excludeProductId: id,
   })
 
+  const refreshFrench = await watchFrenchPublication('product', [id])
   await prisma.$transaction(
     async (tx) => {
-      // Delete existing images
-      await tx.productImage.deleteMany({ where: { productId: id } })
-
       // Delete existing product collections
       await tx.productCollection.deleteMany({ where: { productId: id } })
-
-    // Delete existing attribute values
-    await tx.productAttributeValue.deleteMany({ where: { productId: id } })
 
     // Delete existing price tiers
     await tx.priceTier.deleteMany({ where: { productId: id } })
@@ -651,17 +719,9 @@ export async function updateProduct(
         ogTitle: ogTitle ?? null,
         ogDescription: ogDescription ?? null,
         ogImage: ogImage ?? null,
-    images: images?.length
-          ? {
-              create: images.map((img, index) => ({
-                url: img.url,
-                alt: img.alt || '',
-                sortOrder: index,
-              })),
-            }
-          : undefined,
       },
     })
+    if (formData.has('images')) await syncProductImages(tx, id, images ?? [])
 
     // Create new price tiers
     if (priceTiers && priceTiers.length > 0) {
@@ -687,7 +747,7 @@ export async function updateProduct(
       })
     }
 
-    // Create new product attribute values
+    const retainedAttributes: string[] = []
     if (Object.keys(attributeValues).length > 0) {
       const attributes = await tx.attribute.findMany({
         where: { id: { in: Object.keys(attributeValues) } },
@@ -697,9 +757,13 @@ export async function updateProduct(
         const value = attributeValues[attr.id]
         if (value === undefined || value === null || value === '') continue
 
-        const data: any = {
+        const data: Prisma.ProductAttributeValueUncheckedCreateInput = {
           productId: id,
           attributeId: attr.id,
+          textValue: null,
+          optionId: null,
+          optionIds: [],
+          boolValue: null,
         }
 
         switch (attr.type) {
@@ -708,6 +772,7 @@ export async function updateProduct(
             data.textValue = String(value)
             break
           case 'SELECT':
+            if (typeof value !== 'string') throw new Error('Invalid attribute option')
             data.optionId = value
             break
           case 'MULTISELECT':
@@ -718,8 +783,14 @@ export async function updateProduct(
             break
         }
 
-        await tx.productAttributeValue.create({ data })
+        await tx.productAttributeValue.upsert({
+          where: { productId_attributeId: { productId: id, attributeId: attr.id } }, create: data, update: data,
+        })
+        retainedAttributes.push(attr.id)
       }
+    }
+    if (formData.has('attributeValues')) {
+      await tx.productAttributeValue.deleteMany({ where: { productId: id, attributeId: { notIn: retainedAttributes } } })
     }
 
     if (currentProduct.slug !== normalizedSlug) {
@@ -735,6 +806,7 @@ export async function updateProduct(
   )
 
   after(() => updateProductEmbedding(id))
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectProductIndexNowUrls(
       { slug: currentProduct.slug, isPublic: currentProduct.isActive },
@@ -744,9 +816,9 @@ export async function updateProduct(
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
-  revalidatePath(`/products/${currentProduct.slug}`)
-  revalidatePath(`/products/${normalizedSlug}`)
+  revalidateStorefrontPath('/products')
+  revalidateStorefrontPath(`/products/${currentProduct.slug}`)
+  revalidateStorefrontPath(`/products/${normalizedSlug}`)
   redirect('/admin/products')
 }
 
@@ -763,11 +835,13 @@ export async function archiveProduct(id: string) {
     throw new Error('Product not found')
   }
 
+  const refreshFrench = await watchFrenchPublication('product', [id])
   await prisma.product.update({
     where: { id },
     data: { isActive: false },
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectProductIndexNowUrls(
       { slug: product.slug, isPublic: product.isActive },
@@ -777,7 +851,7 @@ export async function archiveProduct(id: string) {
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Permanently delete product (hard delete)
@@ -806,6 +880,7 @@ export async function deleteProduct(id: string) {
   }
 
   // Delete related records first (in order of dependencies)
+  const refreshFrench = await watchFrenchPublication('product', [id])
   await prisma.$transaction(async (tx) => {
     // Delete price tiers
     await tx.priceTier.deleteMany({ where: { productId: id } })
@@ -821,6 +896,7 @@ export async function deleteProduct(id: string) {
     await tx.product.delete({ where: { id } })
   })
 
+  await refreshFrench()
   scheduleIndexNowUrls(
     collectProductIndexNowUrls(
       { slug: product.slug, isPublic: product.isActive },
@@ -830,7 +906,7 @@ export async function deleteProduct(id: string) {
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Update product sort order (for drag-and-drop reordering)
@@ -849,7 +925,7 @@ export async function updateProductsOrder(productIds: string[]) {
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Update single product sort order
@@ -863,15 +939,17 @@ export async function updateProductSortOrder(productId: string, sortOrder: numbe
 
   revalidatePath('/admin/products')
   invalidateHomeCache('products')
-  revalidatePath('/products')
+  revalidateStorefrontPath('/products')
 }
 
 // Get featured products
-export async function getFeaturedProducts(limit = 8) {
+export async function getFeaturedProducts(limit = 8, locale: AppLocale = 'en') {
   const productsRaw = await prisma.product.findMany({
-    where: { isActive: true, isFeatured: true },
+    omit: { cost: true },
+    where: { isActive: true, isFeatured: true, ...frVisibilityFilter(locale) },
     include: {
-      images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+      translations: productTranslation,
+      images: { orderBy: { sortOrder: 'asc' }, take: 1, include: { translations: imageTranslation } },
     },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -879,10 +957,11 @@ export async function getFeaturedProducts(limit = 8) {
 
   // Convert Decimal to number for client component serialization
   return productsRaw.map((p) => ({
-    ...p,
+    ...storefrontProduct(p, locale),
+    availableLocales: catalogLocales(p.translations.length > 0),
+    images: p.images.map(image => localizeProductImage(image, locale)),
     price: Number(p.price),
     comparePrice: p.comparePrice ? Number(p.comparePrice) : null,
-    cost: p.cost ? Number(p.cost) : null,
     weight: p.weight ? Number(p.weight) : null,
   }))
 }

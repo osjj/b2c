@@ -1,4 +1,5 @@
-import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
+import { revalidateTag } from 'next/cache'
 
 export const HOME_CACHE_SECONDS = 300
 export const HOME_CACHE_TAGS = {
@@ -10,5 +11,5 @@ export const HOME_CACHE_TAGS = {
 export function invalidateHomeCache(section: keyof typeof HOME_CACHE_TAGS) {
   // Expire data as well as HTML: the next render must not reuse an old price.
   revalidateTag(HOME_CACHE_TAGS[section], { expire: 0 })
-  revalidatePath('/')
+  revalidateStorefrontPath('/')
 }

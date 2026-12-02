@@ -1,11 +1,15 @@
 import type { Category, ProductImage } from '@prisma/client'
 import type { JSX } from 'react'
+import type { AppLocale } from '@/i18n/routing'
+import { defaultCurrencySettings, type CurrencySettings } from '@/lib/currency/config'
+import { getSchemaMoney } from '@/lib/currency/schema-money'
+import { JsonLd } from './json-ld'
 
 import { getProductAvailability } from '@/lib/product-seo'
 import { COMPANY_NAME } from '@/lib/company'
 import { WHITE_FRP_HELMET_SKU } from '@/lib/frp-helmet-procurement'
 import type { PriceTier } from '@/lib/pricing'
-import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
+import { findProductSpecificationValue, getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
 
 type OrderTier = Pick<PriceTier, 'minQuantity' | 'maxQuantity' | 'price'>
 
@@ -26,24 +30,27 @@ interface ProductForJsonLd {
 interface ProductJsonLdProps {
   product: ProductForJsonLd
   baseUrl: string
+  locale?: AppLocale
+  settings?: CurrencySettings
   priceValidUntil?: string
   orderTiers?: OrderTier[]
 }
-
-const DEFAULT_PRICE_VALID_UNTIL = '2027-12-31'
 
 export function buildProductJsonLd(
   product: ProductForJsonLd,
   baseUrl: string,
   priceValidUntil?: string,
   orderTiers: OrderTier[] = [],
+  locale: AppLocale = 'en',
+  settings: CurrencySettings = defaultCurrencySettings,
 ): Record<string, unknown> {
+  const siteOrigin = new URL(baseUrl).origin
+  const localizedBase = locale === 'fr' ? siteOrigin + '/fr' : siteOrigin
   const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
   const offer: Record<string, unknown> = {
     '@type': 'Offer',
-    url: `${baseUrl}/products/${product.slug}`,
-    priceCurrency: 'USD',
-    price: product.price,
+    url: `${localizedBase}/products/${product.slug}`,
+    ...getSchemaMoney(product.price, locale, settings),
     availability: getProductAvailability(product),
     seller: {
       '@type': 'Organization',
@@ -51,31 +58,28 @@ export function buildProductJsonLd(
     },
   }
 
-  if (priceValidUntil || !isWhiteFrpHelmet) {
-    offer.priceValidUntil = priceValidUntil ?? DEFAULT_PRICE_VALID_UNTIL
-  }
+  if (priceValidUntil) offer.priceValidUntil = priceValidUntil
   if (!isWhiteFrpHelmet && product.comparePrice && product.comparePrice > product.price) {
     offer.priceSpecification = {
       '@type': 'PriceSpecification',
-      price: product.price,
-      priceCurrency: 'USD',
+      ...getSchemaMoney(product.price, locale, settings),
       valueAddedTaxIncluded: false,
     }
   }
 
   const specs = isWhiteFrpHelmet ? getStorefrontVisibleProductSpecifications(product.specifications) : []
-  const material = specs.find((spec) => spec.name.toLowerCase() === 'material')?.value
-  const color = specs.find((spec) => spec.name.toLowerCase() === 'color')?.value
+  const material = findProductSpecificationValue(specs, ['material'])
+  const color = findProductSpecificationValue(specs, ['color'])
   const offers = isWhiteFrpHelmet && product.variants.length === 0 && orderTiers.length > 0
     ? [...orderTiers].sort((a, b) => a.minQuantity - b.minQuantity).map((tier) => ({
         ...offer,
-        price: tier.price,
+        ...getSchemaMoney(tier.price, locale, settings),
         eligibleQuantity: {
           '@type': 'QuantitativeValue',
           minValue: tier.minQuantity,
           ...(tier.maxQuantity !== null && { maxValue: tier.maxQuantity }),
           unitCode: 'H87',
-          unitText: 'helmet',
+          unitText: locale === 'fr' ? 'casque' : 'helmet',
         },
       }))
     : offer
@@ -85,7 +89,7 @@ export function buildProductJsonLd(
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.images.map((image) => image.url),
+    image: product.images.map((image) => new URL(image.url, siteOrigin).href),
     sku: product.sku,
     ...(!isWhiteFrpHelmet && { mpn: product.sku }),
     ...(material && { material }),
@@ -95,7 +99,7 @@ export function buildProductJsonLd(
       name: 'Laifappe',
     },
     category: product.category?.name,
-    url: `${baseUrl}/products/${product.slug}`,
+    url: `${localizedBase}/products/${product.slug}`,
     offers,
   }
 }
@@ -103,15 +107,12 @@ export function buildProductJsonLd(
 export function ProductJsonLd({
   product,
   baseUrl,
+  locale,
+  settings,
   priceValidUntil,
   orderTiers,
 }: ProductJsonLdProps): JSX.Element {
-  const jsonLd = buildProductJsonLd(product, baseUrl, priceValidUntil, orderTiers)
+  const jsonLd = buildProductJsonLd(product, baseUrl, priceValidUntil, orderTiers, locale, settings)
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-    />
-  )
+  return <JsonLd data={jsonLd} />
 }

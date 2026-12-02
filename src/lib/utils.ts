@@ -12,8 +12,8 @@ export function formatPrice(price: number): string {
   }).format(price)
 }
 
-export function formatDate(date: Date | string): string {
-  return new Intl.DateTimeFormat('en-US', {
+export function formatDate(date: Date | string, locale: 'en' | 'fr' = 'en'): string {
+  return new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

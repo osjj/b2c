@@ -1,7 +1,9 @@
 'use client'
+import { commerceErrorKey } from '@/lib/currency/commerce-errors'
+import { useTranslations } from 'next-intl'
 
 import { useRef, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { FileText, X, Send, Loader2, Check } from 'lucide-react'
 import { useQuote } from '@/hooks/use-quote'
@@ -19,7 +21,9 @@ import {
 } from '@/components/ui/sheet'
 import { createQuote } from '@/actions/quotes'
 import { trackBusinessEvent } from '@/lib/analytics-events'
-import { cn, formatPrice } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { useCurrency } from '@/components/currency/CurrencyProvider'
+import { formatStoredMoney, type CommerceSelection } from '@/lib/currency/commerce'
 import type { QuoteItem } from '@/hooks/use-quote'
 import styles from './mini-quote.module.css'
 
@@ -50,6 +54,8 @@ const QUOTE_LIST_EMAIL_MESSAGE_MAX_LENGTH = 6000
 const QUOTE_LIST_EMAIL_MESSAGE_TRUNCATION_NOTE = '\n\n[Message truncated; quote is saved in admin.]'
 
 function QuoteThumbnail({ src }: { src: string }) {
+  const t = useTranslations('Commerce')
+
   const [failed, setFailed] = useState(false)
 
   return (
@@ -57,7 +63,7 @@ function QuoteThumbnail({ src }: { src: string }) {
       {src && !failed ? (
         <Image src={src} alt="" fill sizes="72px" unoptimized onError={() => setFailed(true)} />
       ) : (
-        <span>No image</span>
+        <span>{t('noImage')}</span>
       )}
     </div>
   )
@@ -93,18 +99,21 @@ function getQuoteTrackingContext() {
 }
 
 function buildQuoteListEmailMessage({
+  selection,
   expectedPrice,
   formData,
   items,
   quoteNumber,
   totalItems,
 }: {
+  selection: CommerceSelection
   expectedPrice?: number
   formData: MiniQuoteFormData
   items: QuoteItem[]
   quoteNumber: string
   totalItems: number
 }) {
+  const formatPrice = (amount: number) => formatStoredMoney(amount, selection.locale, selection.currency)
   const itemLines = items.map((item, index) =>
     [
       `${index + 1}. ${item.name}`,
@@ -147,6 +156,7 @@ function buildQuoteListEmailMessage({
 }
 
 async function sendQuoteListEmail({
+  selection,
   expectedPrice,
   formData,
   items,
@@ -155,6 +165,7 @@ async function sendQuoteListEmail({
   trackingContext,
   totalItems,
 }: {
+  selection: CommerceSelection
   expectedPrice?: number
   formData: MiniQuoteFormData
   items: QuoteItem[]
@@ -169,12 +180,12 @@ async function sendQuoteListEmail({
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      companyName: formData.companyName,
+      ...selection, quoteNumber, companyName: formData.companyName,
       email: formData.email,
       ...trackingContext,
       submissionId,
       message: buildQuoteListEmailMessage({
-        expectedPrice,
+        selection, expectedPrice,
         formData,
         items,
         quoteNumber,
@@ -210,12 +221,17 @@ export function MiniQuote({
   triggerLabel,
   triggerLabelClassName,
 }: MiniQuoteProps = {}) {
+  const t = useTranslations('Commerce')
+
+  const { locale, currency } = useCurrency()
+  const pending = useRef<{ fingerprint: string; id: string } | null>(null)
   const { items, isHydrated, isOpen, openQuote, closeQuote, removeItem, totalItems, clearQuote } = useQuote()
   const [showForm, setShowForm] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitting = useRef(false)
   const savedQuote = useRef<{
     fingerprint: string
+    pricedItems: QuoteItem[]
     quoteNumber: string
     submissionId: string
     trackingContext: ReturnType<typeof getQuoteTrackingContext>
@@ -259,7 +275,7 @@ export function MiniQuote({
 
       if (!res.ok) {
         const data = await res.json()
-        throw new Error(data.error || 'Upload failed')
+        throw new Error(data.error || t('uploadFailed'))
       }
 
       const data = await res.json()
@@ -268,10 +284,10 @@ export function MiniQuote({
         fileUrl: data.url,
         fileName: data.fileName,
       }))
-    } catch (error) {
+    } catch {
       setErrors((prev) => ({
         ...prev,
-        form: [error instanceof Error ? error.message : 'Upload failed'],
+        form: [t('uploadFailed')],
       }))
     } finally {
       setIsUploading(false)
@@ -293,15 +309,15 @@ export function MiniQuote({
         : undefined
 
       if (expectedPrice !== undefined && !Number.isFinite(expectedPrice)) {
-        setErrors({ expectedPrice: ['Expected price must be a valid number'] })
+        setErrors({ expectedPrice: [t('invalidExpectedPrice')] })
         return
       }
 
       const quote = {
-        ...normalizedFormData,
+        ...normalizedFormData, locale, currency,
         expectedPrice,
         items: items.map((item) => ({
-          productId: item.productId,
+          productId: item.productId, variantId: item.variantId,
           name: item.name,
           sku: item.sku,
           price: item.price,
@@ -312,15 +328,16 @@ export function MiniQuote({
 
       const fingerprint = JSON.stringify({ quote, items })
       if (savedQuote.current?.fingerprint !== fingerprint) {
-        const submissionId = crypto.randomUUID()
+        if (pending.current?.fingerprint !== fingerprint) pending.current = { fingerprint, id: crypto.randomUUID() }
+        const submissionId = pending.current.id
         const trackingContext = getQuoteTrackingContext()
-        const result = await createQuote(quote)
+        const result = await createQuote({ ...quote, submissionId })
         if (!result.success || !result.quoteNumber) {
-          setErrors(result.errors ?? { form: [result.error || 'Failed to submit quote request'] })
+          setErrors(result.errors ? Object.fromEntries(Object.entries(result.errors).map(([key, messages]) => [key, messages.map(message => t(commerceErrorKey(message))) ])) : { form: [t(commerceErrorKey(result.error))] })
           return
         }
 
-        savedQuote.current = { fingerprint, quoteNumber: result.quoteNumber, submissionId, trackingContext }
+        savedQuote.current = { fingerprint, pricedItems: result.receipt?.items ?? items, quoteNumber: result.quoteNumber, submissionId, trackingContext }
         trackBusinessEvent({
           event: 'quote_submit',
           form_id: 'quote_list',
@@ -332,20 +349,21 @@ export function MiniQuote({
 
       const receipt = savedQuote.current
       const emailResult = await sendQuoteListEmail({
-        expectedPrice,
+        selection: { locale, currency }, expectedPrice,
         formData: normalizedFormData,
-        items,
+        items: receipt.pricedItems,
         quoteNumber: receipt.quoteNumber,
         submissionId: receipt.submissionId,
         trackingContext: receipt.trackingContext,
         totalItems,
       })
       if (!emailResult.success) {
-        setErrors({ form: [`Quote ${receipt.quoteNumber} was saved, but email sending failed: ${emailResult.reason || 'Unknown email error'}`] })
+        setErrors({ form: [t('savedEmailFailed', { number: receipt.quoteNumber })] })
         return
       }
 
       savedQuote.current = null
+      pending.current = null
       setSubmitSuccess(true)
       setQuoteNumber(receipt.quoteNumber)
       clearQuote()
@@ -359,9 +377,9 @@ export function MiniQuote({
         fileUrl: '',
         fileName: '',
       })
-    } catch (error) {
+    } catch {
       setErrors({
-        form: [error instanceof Error ? error.message : 'Failed to submit quote request'],
+        form: [t('failedToSubmitQuoteRequest')],
       })
     } finally {
       submitting.current = false
@@ -385,7 +403,7 @@ export function MiniQuote({
     <Sheet open={isOpen} onOpenChange={(open) => (open ? openQuote() : resetAndClose())}>
       <SheetTrigger asChild>
         <Button
-          aria-label={`Quote list with ${totalItems} item${totalItems === 1 ? '' : 's'}`}
+          aria-label={t('quoteListCount', { count: totalItems })}
           className={cn(
             'relative h-11 w-11 sm:h-9 sm:w-9',
             triggerLabel && 'w-auto px-4 sm:w-auto',
@@ -407,16 +425,16 @@ export function MiniQuote({
       </SheetTrigger>
       <SheetContent className={styles.drawer}>
         <SheetHeader className={styles.header}>
-          <p className={styles.kicker}>PPE Procurement</p>
+          <p className={styles.kicker}>{t('ppeProcurement')}</p>
           <SheetTitle className={styles.title} aria-live="polite">
-            {submitSuccess ? 'Quote Submitted' : showForm ? 'Request Quote' : `Quote List (${totalItems})`}
+            {submitSuccess ? t('quoteSubmitted') : showForm ? t('requestQuote') : t('quoteListTitle', { count: totalItems })}
           </SheetTitle>
           <SheetDescription className="sr-only">
             {submitSuccess
-              ? 'Your quote request has been sent.'
+              ? t('yourQuoteRequestHasBeenSent')
               : showForm
-                ? 'Add your contact details and any requirements for the selected products.'
-                : 'Review the products selected for your quote request.'}
+                ? t('addYourContactDetailsAndAnyRequirementsFor')
+                : t('reviewTheProductsSelectedForYourQuoteRequest')}
           </SheetDescription>
         </SheetHeader>
 
@@ -425,80 +443,80 @@ export function MiniQuote({
             <div className={styles.stateMark} aria-hidden="true">
               <Check size={30} />
             </div>
-            <h3>Quote Request Submitted!</h3>
-            <p>Your quote number is:</p>
+            <h3>{t('quoteRequestSubmitted')}</h3>
+            <p>{t('yourQuoteNumberIs')}</p>
             <p className={styles.quoteNumber}>{quoteNumber}</p>
-            <p>We will contact you shortly by email.</p>
-            <Button className={styles.primary} onClick={resetAndClose}>Continue Shopping</Button>
+            <p>{t('weWillContactYouShortlyByEmail')}</p>
+            <Button className={styles.primary} onClick={resetAndClose}>{t('continueShopping')}</Button>
           </div>
         ) : showForm ? (
           <form onSubmit={handleSubmit} className={styles.stage}>
             <div className={styles.scrollArea}>
               <div className={styles.fields}>
                 <div>
-                  <Label htmlFor="name">Name *</Label>
+                  <Label htmlFor="name">{t('named145')}</Label>
                   <Input
                     id="name"
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    placeholder="Your name"
+                    placeholder={t('yourName')}
                     required
                   />
                   {errors.name && <p className={styles.fieldError}>{errors.name[0]}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="email">Email *</Label>
+                  <Label htmlFor="email">{t('email604e')}</Label>
                   <Input
                     id="email"
                     name="email"
                     type="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    placeholder="your@email.com"
+                    placeholder={t('yourEmailCom')}
                     required
                   />
                   {errors.email && <p className={styles.fieldError}>{errors.email[0]}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="contact">Phone / WhatsApp / WeChat (Optional)</Label>
+                  <Label htmlFor="contact">{t('phoneWhatsappWechatOptional')}</Label>
                   <Input
                     id="contact"
                     name="contact"
                     value={formData.contact}
                     onChange={handleInputChange}
-                    placeholder="Optional phone, WhatsApp, or WeChat ID"
+                    placeholder={t('optionalPhoneWhatsappOrWechatId')}
                   />
                   {errors.contact && <p className={styles.fieldError}>{errors.contact[0]}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="companyName">Company Name</Label>
+                  <Label htmlFor="companyName">{t('companyName')}</Label>
                   <Input
                     id="companyName"
                     name="companyName"
                     value={formData.companyName}
                     onChange={handleInputChange}
-                    placeholder="Your company name (optional)"
+                    placeholder={t('yourCompanyNameOptional')}
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="remark">Remark</Label>
+                  <Label htmlFor="remark">{t('remark')}</Label>
                   <Textarea
                     id="remark"
                     name="remark"
                     value={formData.remark}
                     onChange={handleInputChange}
-                    placeholder="Special requirements or notes (optional)"
+                    placeholder={t('specialRequirementsOrNotesOptional')}
                     rows={3}
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="expectedPrice">Expected Total Price (Optional)</Label>
+                  <Label htmlFor="expectedPrice">{t('expectedPriceCurrency', {currency})}</Label>
                   <Input
                     id="expectedPrice"
                     name="expectedPrice"
@@ -507,16 +525,14 @@ export function MiniQuote({
                     min="0"
                     value={formData.expectedPrice}
                     onChange={handleInputChange}
-                    placeholder="Your expected total price"
+                    placeholder={t('yourExpectedTotalPrice')}
                   />
-                  <p className={styles.hint}>
-                    Providing an expected price helps us offer you a better quote
-                  </p>
+                  <p className={styles.hint}> {t('providingAnExpectedPriceHelpsUsOfferYou')} </p>
                   {errors.expectedPrice && <p className={styles.fieldError}>{errors.expectedPrice[0]}</p>}
                 </div>
 
                 <div>
-                  <Label htmlFor="file">Upload File</Label>
+                  <Label htmlFor="file">{t('uploadFile')}</Label>
                   <div>
                     <Input
                       id="file"
@@ -525,14 +541,10 @@ export function MiniQuote({
                       accept="image/*,.pdf,.xls,.xlsx,.doc,.docx"
                       disabled={isUploading}
                     />
-                    <p className={styles.hint}>
-                      Logo or purchase list (Images, PDF, Excel, Word)
-                    </p>
+                    <p className={styles.hint}> {t('logoOrPurchaseListImagesPdfExcelWord')} </p>
                     {isUploading && (
                       <div className={styles.fileStatus} role="status">
-                        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                        Uploading...
-                      </div>
+                        <Loader2 aria-hidden="true" className="size-4 animate-spin" /> {t('uploading')} </div>
                     )}
                     {formData.fileName && !isUploading && (
                       <div className={styles.fileStatus} role="status">
@@ -544,12 +556,12 @@ export function MiniQuote({
                 </div>
 
                 <div className={styles.review}>
-                  <p>Items ({items.length})</p>
+                  <p>{t('items409d')}{items.length})</p>
                   <ul className={styles.reviewList}>
                     {items.map((item) => (
                       <li key={`${item.productId}-${item.variantId || ''}`}>
                         <span>{item.name}</span>
-                        <span>x{item.quantity}</span>
+                        <span>{t('x')}{item.quantity}</span>
                       </li>
                     ))}
                   </ul>
@@ -564,20 +576,14 @@ export function MiniQuote({
                 </p>
               )}
               <div className={styles.actions}>
-                <Button type="button" variant="outline" className={styles.secondary} onClick={() => setShowForm(false)}>
-                  Back
-                </Button>
+                <Button type="button" variant="outline" className={styles.secondary} onClick={() => setShowForm(false)}> {t('back')} </Button>
                 <Button type="submit" className={styles.primary} disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>
-                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                      Submitting...
-                    </>
+                      <Loader2 aria-hidden="true" className="size-4 animate-spin" /> {t('submitting')} </>
                   ) : (
                     <>
-                      <Send aria-hidden="true" size={16} />
-                      Submit Quote
-                    </>
+                      <Send aria-hidden="true" size={16} /> {t('submitQuote')} </>
                   )}
                 </Button>
               </div>
@@ -588,9 +594,9 @@ export function MiniQuote({
             <div className={styles.stateMark} aria-hidden="true">
               <FileText size={30} />
             </div>
-            <p>Your quote list is empty</p>
+            <p>{t('yourQuoteListIsEmpty')}</p>
             <Button asChild className={styles.secondary} variant="outline" onClick={closeQuote}>
-              <Link href="/products">Browse Products</Link>
+              <Link href="/products">{t('browseProducts')}</Link>
             </Button>
           </div>
         ) : (
@@ -605,14 +611,14 @@ export function MiniQuote({
                     <QuoteThumbnail key={item.image} src={item.image} />
                     <div className={styles.itemDetails}>
                       <p className={styles.itemName}>{item.name}</p>
-                      {item.sku && <p>SKU: {item.sku}</p>}
-                      <p>Qty: <strong>{item.quantity}</strong></p>
+                      {item.sku && <p>{t('sku')} {item.sku}</p>}
+                      <p>{t('qty')} <strong>{item.quantity}</strong></p>
                       {item.tierLabel && (
                         <p>({item.tierLabel})</p>
                       )}
                     </div>
                     <Button
-                      aria-label={`Remove ${item.name}`}
+                      aria-label={t('removeItem', {name: item.name})}
                       variant="ghost"
                       size="icon"
                       className={styles.remove}
@@ -628,12 +634,9 @@ export function MiniQuote({
 
             <div className={styles.footer}>
               <p className={styles.total}>
-                {totalItems} item(s) selected for quote
-              </p>
+                {totalItems} {t('itemSSelectedForQuote')} </p>
               <Button className={styles.primary} onClick={() => setShowForm(true)}>
-                <Send aria-hidden="true" size={16} />
-                Request Quote
-              </Button>
+                <Send aria-hidden="true" size={16} /> {t('requestQuote')} </Button>
             </div>
           </div>
         )}

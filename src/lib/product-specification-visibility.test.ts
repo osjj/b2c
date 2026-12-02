@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { getStorefrontVisibleProductSpecifications } from './product-specification-visibility'
+import { findProductSpecificationValue, getStorefrontVisibleProductSpecifications } from './product-specification-visibility'
 
 test('hides Purchase Price while preserving ordinary storefront specifications', () => {
   const specifications = [
@@ -55,4 +55,35 @@ test('returns an empty list when input is invalid or contains only hidden fields
     ]),
     []
   )
+})
+
+test('translated fields preserve keys, private keys and legacy private labels stay hidden', () => {
+  const publicSpec = { key: 'material', name: 'Matière', value: 'PVC' }
+  assert.deepEqual(getStorefrontVisibleProductSpecifications([
+    { key: 'purchase_price', name: 'Prix d’achat', value: 'private cost' },
+    { key: 'source-URL', name: 'Lien', value: 'private URL' },
+    { key: 'other', name: 'Source URL', value: 'private URL' },
+    publicSpec,
+  ]), [publicSpec])
+})
+
+test('matches stable keys before display names and accepts unkeyed English specifications', () => {
+  const specs = [
+    { name: 'Standard', value: 'legacy' },
+    { key: 'standard_reference', name: 'Norme', value: 'verified standard' },
+    { key: 'label', name: 'Material', value: 'not a material' },
+    { name: 'Color', value: 'Blue' },
+  ]
+  assert.equal(findProductSpecificationValue(specs, ['Standard reference', 'Standard']), 'verified standard')
+  assert.equal(findProductSpecificationValue(specs, ['color']), 'Blue')
+  assert.equal(findProductSpecificationValue(specs, ['material']), undefined)
+})
+
+test('hides procurement-only cost and source fields by English name or stable translated key', () => {
+  const privateNames = ['cost', 'Cost Price', 'costPriceText', 'Product Source', 'source_price', 'supplier cost', 'Supplier-Price']
+  const privateSpecs = privateNames.flatMap(key => [
+    { key, name: 'Champ fournisseur', value: 'private' },
+    { name: key, value: 'private' },
+  ])
+  assert.deepEqual(getStorefrontVisibleProductSpecifications(privateSpecs), [])
 })
