@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { requireAdmin } from '@/lib/auth-utils'
 import { editorJsToEmailContent, htmlToText } from '@/lib/email-content'
+import { inlineSignatureLogo, MAIL_SIGNATURE_LOGO } from '@/lib/mailbox/signature'
 import {
   createAdminEmailMessage,
   createPreviewText,
@@ -131,6 +132,7 @@ export async function POST(request: NextRequest) {
 
   try {
     uploadedAttachments = await uploadEmailAttachments(messageId, attachmentsResult.preparedAttachments)
+    const htmlBody = emailContent.htmlBody && inlineSignatureLogo(emailContent.htmlBody)
 
     const response = await fetch('https://api.smtp2go.com/v3/email/send', {
       method: 'POST',
@@ -144,7 +146,10 @@ export async function POST(request: NextRequest) {
         to: parsed.data.to,
         subject: parsed.data.subject,
         text_body: emailContent.textBody,
-        ...(emailContent.htmlBody ? { html_body: emailContent.htmlBody } : {}),
+        ...(htmlBody ? { html_body: htmlBody } : {}),
+        ...(htmlBody !== emailContent.htmlBody ? {
+          inlines: [{ filename: MAIL_SIGNATURE_LOGO.cid, mimetype: 'image/png', fileblob: MAIL_SIGNATURE_LOGO.base64 }],
+        } : {}),
         ...(attachmentsResult.smtpAttachments.length > 0 ? { attachments: attachmentsResult.smtpAttachments } : {}),
       }),
       cache: 'no-store',

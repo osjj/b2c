@@ -9,8 +9,8 @@ import MailComposer from 'nodemailer/lib/mail-composer/index.js'
 import sharp from 'sharp'
 import { jsPDF } from 'jspdf'
 
-await build({ stdin: { contents: "export { readRichMailboxContent } from './src/lib/mailbox/rich-content'; export { buildReplyBodies } from './src/lib/mailbox/reply-body'", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', packages: 'external', outfile: 'outputs/mailbox/rich-content-fixture.cjs' })
-const { readRichMailboxContent, buildReplyBodies } = createRequire(import.meta.url)('../outputs/mailbox/rich-content-fixture.cjs')
+await build({ stdin: { contents: "export { readRichMailboxContent } from './src/lib/mailbox/rich-content'; export { buildReplyBodies } from './src/lib/mailbox/reply-body'; export { inlineSignatureLogo, MAIL_SIGNATURE_LOGO } from './src/lib/mailbox/signature'", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', packages: 'external', outfile: 'outputs/mailbox/rich-content-fixture.cjs' })
+const { readRichMailboxContent, buildReplyBodies, inlineSignatureLogo, MAIL_SIGNATURE_LOGO } = createRequire(import.meta.url)('../outputs/mailbox/rich-content-fixture.cjs')
 const demoImage = await sharp(Buffer.from('<svg width="160" height="96" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="96" fill="#e8f1fa"/><rect x="28" y="23" width="104" height="54" rx="5" fill="#d29b5c"/><path d="M28 23L80 9L132 23L80 38Z" fill="#eccb9c"/><path d="M80 38V77" stroke="#946533" stroke-width="3"/></svg>')).png().toBuffer()
 const richFixtureMime = await new MailComposer({
   from: 'buyer@example.com', to: 'sales@laifappe.com', subject: 'Packing details — fixture only',
@@ -332,10 +332,14 @@ async function handleRequest(request, response) {
     }))
     const original = presentation.get(parent.id)
     const includeQuote = form.get('includeQuote') === 'true'
-    const bodies = buildReplyBodies({ text: form.get('text'), html: form.get('html'), includeQuote }, parent, { quotedHtml: original?.html })
+    const draftHtml = String(form.get('html') || '')
+    const html = inlineSignatureLogo(draftHtml)
+    const inlineFiles = includeQuote && original ? original.inlineImages.map(image => ({ filename: image.filename, cid: image.cid, content: image.buffer, contentType: image.contentType })) : []
+    if (html !== draftHtml) inlineFiles.push({ filename: MAIL_SIGNATURE_LOGO.cid, cid: MAIL_SIGNATURE_LOGO.cid, content: Buffer.from(MAIL_SIGNATURE_LOGO.base64, 'base64'), contentType: 'image/png' })
+    const bodies = buildReplyBodies({ text: form.get('text'), html, includeQuote }, parent, { quotedHtml: original?.html })
     const raw = await new MailComposer({
       html: bodies.htmlBody, text: bodies.textBody,
-      attachments: includeQuote ? original?.inlineImages.map(image => ({ filename: image.filename, cid: image.cid, content: image.buffer, contentType: image.contentType })) : [],
+      attachments: inlineFiles,
     }).compile().build()
     presentation.set(id, await readRichMailboxContent(raw))
     const message = { ...parent, id, messageId: `<${id}@example.com>`, direction: 'OUTBOUND', from: { address: status.defaultSender }, replyTo: [], to: recipients('to'), cc: recipients('cc'), textBody: bodies.textBody, attachments, sentAt: new Date().toISOString() }

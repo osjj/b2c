@@ -11,6 +11,7 @@ import { buildProviderReplyHeaders } from './provider-headers'
 import { extractProviderFailureDiagnostics, providerDiagnosticCode, providerFailureReason, readProviderFailureDiagnostics, safeProviderDiagnosticCode, type ProviderDiagnosticCode, type ProviderFailureDiagnostics } from './provider-diagnostics'
 import { buildReplyBodies, MAX_REPLY_HTML_BYTES, normalizeReplyLink } from './reply-body'
 import { readRichMailboxContent, type MailboxInlineImage } from './rich-content'
+import { inlineSignatureLogo, MAIL_SIGNATURE_LOGO, MAIL_SIGNATURE_LOGO_ATTRIBUTES, signaturePartAttributes } from './signature'
 import { safeAttachmentFilename } from './mime'
 import { buildReplyReferences, parseReplyRecipients, replySubject } from './threading'
 import type { MailboxMessage } from './types'
@@ -60,21 +61,39 @@ function sanitizeReplyHtml(html?: string): string | undefined {
   if (!html) return undefined
   checkReplyHtmlSize(html)
   let containsText = false
+  const signatureLayoutTags = ['table', 'tbody', 'tr', 'td', 'span']
   const clean = sanitizeHtml(html, {
-    allowedTags: ['strong', 'em', 'u', 'p', 'div', 'br', 'ol', 'ul', 'li', 'blockquote', 'a'],
-    allowedAttributes: { a: ['href'] },
+    allowedTags: ['strong', 'em', 'u', 'p', 'div', 'br', 'ol', 'ul', 'li', 'blockquote', 'a', 'img', ...signatureLayoutTags],
+    allowedAttributes: {
+      '*': ['data-mail-signature-part', 'style', 'role', 'cellpadding', 'cellspacing', 'border', 'bgcolor', 'width', 'height', 'align', 'valign'],
+      a: ['href'], img: Object.keys(MAIL_SIGNATURE_LOGO_ATTRIBUTES),
+    },
     allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesByTag: { img: ['data'] },
     allowProtocolRelative: false,
     nonTextTags: ['script', 'style', 'textarea', 'option', 'template', 'iframe', 'object', 'svg', 'math'],
     transformTags: {
       b: 'strong', i: 'em',
-      a: (_, attributes) => {
-        const href = normalizeReplyLink(attributes.href || '')
-        const attribs: Record<string, string> = href ? { href } : {}
-        return { tagName: 'a', attribs }
+      // All presentation attributes come from our signature definition. Only
+      // the address on a validated link may come from the submitted markup.
+      '*': (tagName, attributes) => {
+        if (tagName === 'img') {
+          const attribs: Record<string, string> = attributes.src === MAIL_SIGNATURE_LOGO.src ? { ...MAIL_SIGNATURE_LOGO_ATTRIBUTES } : {}
+          return { tagName, attribs }
+        }
+        const attribs = { ...signaturePartAttributes(tagName, attributes['data-mail-signature-part']) }
+        if (tagName === 'a') {
+          const href = normalizeReplyLink(attributes.href || '')
+          if (href) attribs.href = href
+        }
+        return { tagName, attribs }
       },
     },
-    exclusiveFilter: frame => frame.tag === 'a' && !frame.attribs.href ? 'excludeTag' : false,
+    exclusiveFilter: frame => {
+      if (frame.tag === 'img') return !frame.attribs.src
+      if (signatureLayoutTags.includes(frame.tag) && !frame.attribs['data-mail-signature-part']) return 'excludeTag'
+      return frame.tag === 'a' && !frame.attribs.href ? 'excludeTag' : false
+    },
     textFilter(text) {
       if (text.trim()) containsText = true
       return text
@@ -151,9 +170,16 @@ export async function prepareReply(input: ReplyInput, parent: ReplyParent, confi
   const messageId = `<${randomUUID()}@${config.defaultSender.split('@')[1]}>`
   const subject = replySubject(parent.subject)
   const html = sanitizeReplyHtml(input.html)
+  const outgoingHtml = html && inlineSignatureLogo(html)
   const richContent = input.includeQuote ? await readRichMailboxContent(parent.rawMime || null) : null
-  const inlineImages = richContent?.inlineImages || []
-  const { textBody, htmlBody } = buildReplyBodies({ ...input, html }, parent, { quotedHtml: richContent?.html })
+  const inlineImages = [...(richContent?.inlineImages || [])]
+  if (outgoingHtml !== html) {
+    inlineImages.push({
+      cid: MAIL_SIGNATURE_LOGO.cid, filename: MAIL_SIGNATURE_LOGO.cid,
+      contentType: 'image/png', buffer: Buffer.from(MAIL_SIGNATURE_LOGO.base64, 'base64'),
+    })
+  }
+  const { textBody, htmlBody } = buildReplyBodies({ ...input, html: outgoingHtml }, parent, { quotedHtml: richContent?.html })
   const message: MailboxMessage = {
     id: randomUUID(), threadKey: parent.threadKey, direction: 'OUTBOUND', messageId,
     from: { address: config.defaultSender }, replyTo: [], ...recipients, subject, textBody,
@@ -176,10 +202,13 @@ export async function prepareReply(input: ReplyInput, parent: ReplyParent, confi
   // parser's actual indexes so every private attachment download returns its file.
   if (inlineImages.length) {
     const archived = await simpleParser(rawMime, { skipHtmlToText: true, skipTextToHtml: true, skipImageLinks: true })
-    message.attachments = archived.attachments.map((attachment, index) => ({
-      index, filename: safeAttachmentFilename(attachment.filename || `attachment-${index + 1}`),
-      contentType: attachment.contentType, size: attachment.size,
-    }))
+    message.attachments = archived.attachments.flatMap((attachment, index) => {
+      if (attachment.cid === MAIL_SIGNATURE_LOGO.cid) return []
+      return [{
+        index, filename: safeAttachmentFilename(attachment.filename || `attachment-${index + 1}`),
+        contentType: attachment.contentType, size: attachment.size,
+      }]
+    })
   }
   const payloadHash = createHash('sha256').update(JSON.stringify({
     account: config.account, parentId: input.parentId, mode: input.mode,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, AtSign, CheckCheck, Clock3, Inbox, Loader2, Mail, MailOpen, MessagesSquare, RefreshCw, Reply, Send } from 'lucide-react'
+import { ArrowLeft, CheckCheck, Clock3, Globe2, Inbox, Loader2, Mail, MailOpen, MessagesSquare, RefreshCw, Reply, Send } from 'lucide-react'
 import type { ZodType } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -26,6 +26,29 @@ const views = [
 ] as const
 export type MailView = typeof views[number]['id']
 
+const headerControlClassName = 'h-11 min-w-11 gap-1.5 border-white/25 bg-transparent text-white shadow-none hover:bg-white/15 hover:text-white focus-visible:ring-blue-200 has-[>svg]:px-2 dark:border-white/25 dark:bg-transparent dark:hover:bg-white/15 @lg:h-9 @lg:has-[>svg]:px-3'
+
+function MailboxEnvelope() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none relative mb-4 h-32 w-52 select-none">
+      <div className="absolute inset-x-7 bottom-2 top-6 -rotate-12 rounded-md border border-blue-200 bg-blue-100 dark:border-slate-600 dark:bg-slate-700" />
+      <div className="absolute inset-x-5 bottom-4 top-4 -rotate-3 rounded-md border border-slate-300 bg-white dark:border-slate-500 dark:bg-slate-300" />
+      <div className="absolute inset-x-4 bottom-3 top-5 rotate-[7deg] overflow-hidden rounded-md border border-slate-300 bg-[#fffefa] shadow-[0_7px_15px_-7px_#122c4955] dark:border-slate-400 dark:bg-[#e9edf0]">
+        <div className="h-1 bg-[repeating-linear-gradient(125deg,#245cca_0_9px,transparent_9px_15px,#c67d60_15px_24px,transparent_24px_30px)]" />
+        <div className="absolute right-4 top-3 grid size-9 place-items-center border-[3px] border-dotted border-white bg-[#ccddf4] text-[#31568a] outline outline-1 outline-blue-200">
+          <Globe2 className="size-5" strokeWidth={1.4} />
+        </div>
+        <div className="absolute right-11 top-7 size-7 rounded-full border-[3px] border-double border-[#8398ab]/65" />
+        <div className="absolute bottom-5 left-4 space-y-1.5">
+          <div className="h-1 w-12 rounded-full bg-[#869aaf]" />
+          <div className="h-0.5 w-20 bg-[#c9d2db]" />
+          <div className="h-0.5 w-14 bg-[#c9d2db]" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 interface MailboxPanelProps {
   defaultSender: string
   view: MailView
@@ -35,12 +58,12 @@ interface MailboxPanelProps {
   onUseAsTemplate: (item: AdminEmailHistoryItem) => boolean
 }
 
-function useMailboxQuery<T>(url: string | null, schema: ZodType<T>, revision: number) {
+function useMailboxQuery<T>(url: string | null, schema: ZodType<T>, revision: number, enabled = true) {
   const [lastSuccess, setLastSuccess] = useState<{ url: string; revision: number; data: T }>()
   const [lastFailure, setLastFailure] = useState<{ url: string; revision: number; error: string }>()
 
   useEffect(() => {
-    if (!url) return
+    if (!url || !enabled) return
     const controller = new AbortController()
     mailboxRequest(url, schema, { signal: controller.signal }).then((data) => {
       if (!controller.signal.aborted) {
@@ -51,7 +74,7 @@ function useMailboxQuery<T>(url: string | null, schema: ZodType<T>, revision: nu
       if (!controller.signal.aborted) setLastFailure({ url, revision, error: mailboxErrorMessage(error) })
     })
     return () => controller.abort()
-  }, [url, schema, revision])
+  }, [url, schema, revision, enabled])
 
   const error = lastFailure?.url === url && lastFailure.revision === revision ? lastFailure.error : undefined
   return {
@@ -124,7 +147,7 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
   if (unreadOnly) query.set('unread', '1')
   const list = useMailboxQuery(`/api/admin/mailbox?${query}`, mailboxListSchema, revision)
   const historyFilters = new URLSearchParams({ page: String(historyPage), q: historyQuery, source: historySource })
-  const history = useMailboxQuery(showHistory && visible ? `/api/admin/email/history?${historyFilters}` : null, adminSentHistoryPageSchema, revision)
+  const history = useMailboxQuery(showHistory ? `/api/admin/email/history?${historyFilters}` : null, adminSentHistoryPageSchema, revision, visible)
   const targetQuery = targetMessage ? `?message=${encodeURIComponent(targetMessage)}` : ''
   const detail = useMailboxQuery(selectedThread ? `/api/admin/mailbox/threads/${encodeURIComponent(selectedThread)}${targetQuery}` : null, mailboxDetailSchema, revision + detailRevision)
   const earlierCount = detail.data?.messages.slice(0, -1).filter(message => message.id !== targetMessage).length || 0
@@ -336,16 +359,21 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
   }
 
   return (
-    <div className="@container mx-auto w-full min-w-0 max-w-[100rem] space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 @lg:text-3xl">企业邮箱</h1>
-          <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 break-all rounded-full border border-sky-200/80 bg-sky-50/80 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:border-sky-800/80 dark:bg-sky-950/50 dark:text-sky-300">
-            <AtSign className="size-3.5 shrink-0 text-sky-500" aria-hidden="true" />{status?.defaultSender || defaultSender}
-          </p>
+    <div className="@container mx-auto w-full min-w-0 max-w-[100rem] space-y-3">
+      <header className="relative isolate flex flex-wrap items-center justify-between gap-x-5 gap-y-3 overflow-hidden rounded-xl bg-[#122c49] px-3 py-4 text-white @min-[16rem]:px-4 @2xl:px-6 @2xl:py-5">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[12%] -z-10 hidden w-52 -skew-x-[32deg] border-x border-white/10 bg-white/[0.025] @2xl:block" />
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/25 bg-white/[0.08] text-blue-100 @lg:size-12">
+            <MailOpen className="size-6" strokeWidth={1.65} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight @lg:text-[1.75rem]">企业邮箱</h1>
+            <p className="mt-0.5 break-all text-[13px] text-blue-100/90">{status?.defaultSender || defaultSender}</p>
+          </div>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 @md:gap-2">
           <MailboxConnectionDialog
+            triggerClassName={headerControlClassName}
             status={status}
             since={since}
             syncing={syncing}
@@ -353,26 +381,26 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
             onSyncWithDate={(value) => { void sync(value) }}
           />
           <Button type="button" variant="outline" disabled={syncing || !canSync} onClick={() => void sync()} aria-label={syncing ? '正在同步' : hasMore ? '继续同步下一批' : '同步邮件'} title={hasMore ? '继续同步下一批' : '同步邮件'}
-            className="border-sky-200/90 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/80 hover:text-sky-800 dark:border-sky-900 dark:bg-card dark:text-slate-200 dark:hover:bg-sky-950/50">
-            <RefreshCw className={cn('text-sky-600 dark:text-sky-400', syncing && 'animate-spin')} aria-hidden="true" /><span className="hidden @xs:inline">{syncing ? '同步中…' : hasMore ? '继续同步' : '同步邮件'}</span>
+            className={headerControlClassName}>
+            <RefreshCw className={cn('text-blue-200', syncing && 'motion-safe:animate-spin')} aria-hidden="true" /><span className="hidden @min-[16rem]:inline">{syncing ? '同步中…' : hasMore ? '继续同步' : <>同步<span className="hidden @sm:inline">邮件</span></>}</span>
           </Button>
           {headerActions}
         </div>
       </header>
       {status && (!status.configured || !status.smtpConfigured) && <p role="status" className="rounded-lg border border-amber-200/90 bg-amber-50/70 px-3.5 py-2.5 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{!status.configured ? 'QQ 收信同步尚未配置。' : ''}{!status.smtpConfigured ? '发信服务尚未配置。' : ''}请打开「邮箱连接」查看详情。</p>}
-      {syncNotice && <p role="status" className="rounded-lg border border-sky-200/80 bg-sky-50/70 px-3.5 py-2.5 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">{syncNotice}</p>}
+      {syncNotice && <p role="status" className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200">{syncNotice}</p>}
       {syncError && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive">{syncError}</p>}
 
-      <div className="min-w-0 overflow-clip rounded-xl border border-sky-200/75 bg-card shadow-sm shadow-sky-950/[0.04] dark:border-sky-900/60">
-        <div className="flex min-w-0 items-center justify-between gap-2 border-b border-sky-100 bg-gradient-to-r from-sky-50/80 via-slate-50/60 to-white px-2.5 py-2 dark:border-sky-950 dark:from-sky-950/40 dark:via-slate-900/60 dark:to-card @lg:px-4">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="邮件管理视图">
+      <div className="min-w-0 overflow-clip rounded-xl border border-slate-200 bg-card shadow-[0_3px_14px_-9px_#203e65] dark:border-slate-700">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-1 border-b border-slate-200 bg-white px-1 dark:border-slate-700 dark:bg-card @lg:px-3">
+          <div className="flex flex-wrap items-stretch gap-0.5 @lg:gap-2" role="group" aria-label="邮件管理视图">
             {views.map(({ id, name, icon: Icon }) => <Button key={id} type="button" size="sm" aria-pressed={id === view}
               variant="ghost"
               className={cn(
-                'transition-colors',
+                'relative h-12 gap-1 rounded-none px-0.5 text-xs shadow-none has-[>svg]:px-0.5 focus-visible:-outline-offset-4 focus-visible:outline-2 focus-visible:outline-blue-500 @min-[16rem]:gap-1.5 @min-[16rem]:text-[13px] @min-[16rem]:has-[>svg]:px-2 @lg:has-[>svg]:px-3',
                 id === view
-                  ? 'border border-sky-200/90 bg-sky-100/90 font-medium text-sky-800 shadow-xs hover:bg-sky-100 hover:text-sky-900 dark:border-sky-800 dark:bg-sky-900/60 dark:text-sky-100'
-                  : 'border border-transparent text-slate-600 hover:bg-sky-50/80 hover:text-sky-800 dark:text-slate-300 dark:hover:bg-sky-950/40',
+                  ? 'font-semibold text-[#245cca] after:absolute after:inset-x-0.5 after:bottom-0 after:h-[3px] after:rounded-t after:bg-current hover:bg-blue-50/70 hover:text-blue-800 dark:text-blue-300 dark:hover:bg-slate-800 @min-[16rem]:after:inset-x-2'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#122c49] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
               )}
               onClick={() => {
                 if (id === view) {
@@ -384,25 +412,25 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
                 setPage(1)
                 onViewChange(id)
               }}>
-              <Icon className={id === view ? 'text-sky-600 dark:text-sky-300' : 'text-slate-400 dark:text-slate-400'} aria-hidden="true" />{name}
-              {id === 'unread' && !!list.latest?.unreadTotal && <span className="rounded-full bg-sky-600 px-1.5 py-0.2 text-[11px] font-semibold tabular-nums text-white dark:bg-sky-500">{list.latest.unreadTotal}</span>}
+              <Icon className="hidden size-4 @sm:block" aria-hidden="true" />{name}
+              {id === 'unread' && !!list.latest?.unreadTotal && <span className="min-w-4 rounded-full bg-blue-100 px-1 text-[11px] font-semibold tabular-nums text-blue-800 dark:bg-blue-900 dark:text-blue-100">{list.latest.unreadTotal}</span>}
             </Button>)}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {!showHistory && !!list.latest?.unreadTotal && (
-              <Button type="button" size="sm" variant="ghost" disabled={markingAll} onClick={() => setMarkAllOpen(true)}
-                className="text-sky-700 hover:bg-sky-100/70 hover:text-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/50">
+              <Button type="button" size="sm" variant="ghost" aria-label="全部标为已读" title="全部标为已读" disabled={markingAll} onClick={() => setMarkAllOpen(true)}
+                className="h-11 text-slate-600 hover:bg-blue-50 hover:text-[#245cca] dark:text-slate-300 dark:hover:bg-slate-800">
                 <CheckCheck className="size-3.5" aria-hidden="true" />
                 <span className="hidden @md:inline">全部标为已读</span>
               </Button>
             )}
             {!showHistory && status?.lastSyncedAt && <span className="hidden shrink-0 items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 @3xl:inline-flex">
-              <Clock3 className="size-3.5 text-sky-500/80" aria-hidden="true" />最近同步 {formatMailboxDate(status.lastSyncedAt)}（北京时间）
+              <Clock3 className="size-3.5" aria-hidden="true" />最近同步 {formatMailboxDate(status.lastSyncedAt)}（北京时间）
             </span>}
           </div>
         </div>
         <div hidden={showHistory && !historyThread}>
-          <div className={cn('grid h-[clamp(24rem,calc(100dvh-13rem),64rem)] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]', !historyThread && '@3xl:grid-cols-[minmax(16rem,32%)_minmax(0,1fr)]')}>
+          <div className={cn('grid h-[clamp(20rem,calc(100dvh-18.5rem),64rem)] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] @3xl:h-[clamp(24rem,calc(100dvh-16.5rem),64rem)]', !historyThread && '@3xl:grid-cols-[minmax(17rem,33%)_minmax(0,1fr)]')}>
             {!historyThread && <MailboxConversationList data={list.data} threads={visibleThreads} error={list.error} loading={list.loading} unreadOnly={unreadOnly} search={search} selection={selectedThread}
               draftThreads={draftThreads} marking={marking}
               onSelect={(threadKey, trigger) => {
@@ -431,24 +459,24 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
               onSearch={(value) => { cancelSelection(); setSearch(value); setPage(1) }}
               onRefresh={refresh} />}
 
-            <section aria-label="当前邮件会话" className={cn('min-h-0 min-w-0 flex-col bg-slate-50/90 dark:bg-slate-950/40 @3xl:flex', selectedThread ? 'flex' : 'hidden')}>
-              {!selectedThread ? <div className="m-auto flex flex-col items-center gap-2.5 p-6 text-center">
-                <div className="mb-1 rounded-2xl border border-sky-200/80 bg-sky-50/90 p-4 text-sky-600 shadow-xs dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-400"><MessagesSquare className="size-8" strokeWidth={1.5} aria-hidden="true" /></div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">选择一段邮件会话</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">在这里阅读往来邮件、下载附件或回复客户。</p>
+            <section aria-label="当前邮件会话" className={cn('min-h-0 min-w-0 flex-col bg-[#f4f7fa] dark:bg-[#121d2b] @3xl:flex', selectedThread ? 'flex' : 'hidden')}>
+              {!selectedThread ? <div className="m-auto flex flex-col items-center p-6 text-center">
+                <MailboxEnvelope />
+                <h2 className="text-lg font-semibold tracking-tight text-[#122c49] dark:text-slate-100">选择一段邮件会话</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">在这里阅读往来邮件、下载附件或回复客户。</p>
               </div> : <>
-                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-100 bg-white/95 px-3 py-3 dark:border-border dark:bg-card @lg:px-4">
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-3.5 dark:border-slate-700 dark:bg-card @lg:px-5">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <Button type="button" size={historyThread ? 'sm' : 'icon-sm'} variant="ghost" onClick={back}
-                      className={cn('text-slate-600 hover:bg-sky-50 hover:text-sky-700', historyThread ? undefined : '@3xl:hidden')}
+                      className={cn('text-slate-600 hover:bg-blue-50 hover:text-blue-700', historyThread ? undefined : '@3xl:hidden')}
                       title={historyThread ? '返回发送记录' : '返回会话列表'} aria-label={historyThread ? '返回发送记录' : '返回会话列表'}>
                       <ArrowLeft aria-hidden="true" />{historyThread && <span className="hidden @sm:inline">发送记录</span>}
                     </Button>
-                    <div className="min-w-0"><h2 ref={readerHeading} tabIndex={-1} title={subject} className="line-clamp-2 break-words text-base font-semibold leading-snug text-slate-900 outline-none [overflow-wrap:anywhere] dark:text-slate-50">{subject || '邮件会话'}</h2>
-                      {detail.data && <p className="mt-1 inline-flex items-center rounded-full border border-sky-200/70 bg-sky-50/80 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300">{detail.data.total} 封邮件</p>}</div>
+                    <div className="min-w-0"><h2 ref={readerHeading} tabIndex={-1} title={subject} className="line-clamp-2 break-words text-base font-semibold leading-snug text-[#122c49] outline-none [overflow-wrap:anywhere] dark:text-slate-50 @3xl:text-lg">{subject || '邮件会话'}</h2>
+                      {detail.data && <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"><MessagesSquare className="size-3.5" aria-hidden="true" />{detail.data.total} 封邮件</p>}</div>
                   </div>
                   {detail.data?.hasInbound && <Button type="button" size="sm" variant="ghost"
-                    className="text-slate-600 hover:bg-sky-50 hover:text-sky-700 dark:text-slate-300 dark:hover:bg-sky-950/50"
+                    className="text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-blue-950/50"
                     aria-label={detail.data.unread ? '标为已读' : '标为未读'} title={detail.data.unread ? '标为已读' : '标为未读'}
                     disabled={marking.has(selectedThread) || detail.loading} onClick={() => {
                       readOnOpen.current = null
@@ -458,7 +486,7 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
                     <span className="hidden @3xl:inline">{detail.data.unread ? '标为已读' : '标为未读'}</span>
                   </Button>}
                   {quickReplyParent && <Button type="button" size="sm" variant="outline"
-                    className="border-sky-200 bg-sky-50/80 text-sky-700 hover:border-sky-300 hover:bg-sky-100/80 hover:text-sky-800 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
+                    className="h-10 border-blue-200 bg-blue-50 text-[#245cca] hover:border-blue-300 hover:bg-blue-100 hover:text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
                     aria-label={resumeParent ? '继续回复' : '回复'} title={resumeParent ? '继续回复' : '回复'} onClick={() => selectReply(quickReplyParent)}>
                     <Reply aria-hidden="true" /><span className="hidden @sm:inline">{resumeParent ? '继续回复' : '回复'}</span>
                   </Button>}

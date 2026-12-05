@@ -10,6 +10,7 @@ import type { MailboxStatus } from '@/lib/mailbox/types'
 import { formatMailboxDate } from './mailbox-client'
 
 interface MailboxConnectionDialogProps {
+  triggerClassName: string
   status?: MailboxStatus
   since: string
   syncing: boolean
@@ -17,7 +18,7 @@ interface MailboxConnectionDialogProps {
   onSyncWithDate?: (value: string) => void
 }
 
-export function MailboxConnectionDialog({ status, since, syncing, onDateChange, onSyncWithDate }: MailboxConnectionDialogProps) {
+export function MailboxConnectionDialog({ triggerClassName, status, since, syncing, onDateChange, onSyncWithDate }: MailboxConnectionDialogProps) {
   const [open, setOpen] = useState(false)
   const [draftDate, setDraftDate] = useState(since)
   const today = new Date().toISOString().slice(0, 10)
@@ -31,8 +32,8 @@ export function MailboxConnectionDialog({ status, since, syncing, onDateChange, 
     }}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" aria-label="邮箱连接" title="邮箱连接"
-          className="border-sky-200/90 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/80 hover:text-sky-800 dark:border-sky-900 dark:bg-card dark:text-slate-200 dark:hover:bg-sky-950/50">
-          <Cable className="text-sky-600 dark:text-sky-400" aria-hidden="true" /><span className="hidden @sm:inline">邮箱连接</span>
+          className={triggerClassName}>
+          <Cable className="text-blue-200" aria-hidden="true" /><span className="hidden @min-[16rem]:inline"><span className="hidden @sm:inline">邮箱</span>连接</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
@@ -46,7 +47,7 @@ export function MailboxConnectionDialog({ status, since, syncing, onDateChange, 
           setOpen(false)
         }}>
           {status ? <>
-            <dl className="divide-y rounded-lg border px-4 text-sm">
+            <dl className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50 px-4 text-sm dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-900">
               <div className="py-3"><dt className="flex items-center gap-2 font-medium"><Server className="size-4" aria-hidden="true" />QQ 收信同步</dt>
                 <dd className="mt-1 break-all text-muted-foreground">{status.configured ? status.account || '已配置' : '尚未配置'}</dd></div>
               <div className="py-3"><dt className="flex items-center gap-2 font-medium"><Mail className="size-4" aria-hidden="true" />同步的企业邮箱</dt>
@@ -65,7 +66,7 @@ export function MailboxConnectionDialog({ status, since, syncing, onDateChange, 
           <div className="flex flex-wrap items-center justify-end gap-2">
             {status?.configured && onSyncWithDate && (
               <Button type="button" variant="outline" disabled={!canSyncDate}
-                className="border-sky-200 bg-sky-50/70 text-sky-700 hover:bg-sky-100 hover:text-sky-800 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
+                className="border-blue-200 bg-blue-50/70 text-[#245cca] hover:bg-blue-100 hover:text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
                 onClick={() => {
                   if (effectiveDate && effectiveDate !== since) onDateChange(effectiveDate)
                   setOpen(false)
@@ -74,7 +75,7 @@ export function MailboxConnectionDialog({ status, since, syncing, onDateChange, 
                 <RefreshCw aria-hidden="true" />保存并同步
               </Button>
             )}
-            <Button type="submit" className="bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400">完成</Button>
+            <Button type="submit" className="bg-[#245cca] text-white hover:bg-blue-800">完成</Button>
           </div>
         </form>
       </DialogContent>

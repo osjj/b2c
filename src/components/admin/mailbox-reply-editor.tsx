@@ -13,9 +13,11 @@ export interface ReplyEditorHandle {
   insertHtml: (html: string, mode?: 'cursor' | 'append') => void
 }
 
-interface ReplyEditorProps extends ReplyContent {
+export interface ReplyEditorProps extends ReplyContent {
   ref?: Ref<ReplyEditorHandle>
   id: string
+  label: string
+  placeholder: string
   readOnly: boolean
   onChange: (content: ReplyContent) => void
   onDropFiles?: (files: File[]) => void
@@ -43,9 +45,22 @@ function selectedElement(range: Range) {
     ? range.startContainer as HTMLElement : range.startContainer.parentElement
 }
 
-export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, onDropFiles, onSubmitShortcut }: ReplyEditorProps) {
+type SignatureCaret = { range: Range; entry: Element | null; present: boolean }
+
+function restoreSignatureCaret(selection: Selection, caret: SignatureCaret) {
+  const range = caret.range.cloneRange()
+  if (caret.entry?.isConnected) {
+    range.selectNodeContents(caret.entry)
+    range.collapse(true)
+  }
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+export function MailboxReplyEditor({ ref, id, label, placeholder, text, html, readOnly, onChange, onDropFiles, onSubmitShortcut }: ReplyEditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const savedRange = useRef<Range | null>(null)
+  const signatureCarets = useRef(new Map<Element, SignatureCaret>())
   const last = useRef<ReplyContent | null>(null)
   const [active, setActive] = useState<string[]>([])
   const [linkOpen, setLinkOpen] = useState(false)
@@ -60,6 +75,7 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
     host.current.replaceChildren(html ? safeReplyFragment(html) : plainReplyFragment(text))
     last.current = { text, html }
     savedRange.current = null
+    signatureCarets.current.clear()
   }, [text, html])
 
   const remember = useCallback(() => {
@@ -100,7 +116,7 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
     return true
   }
 
-  function publish() {
+  function publish(inputType?: string) {
     const editor = host.current
     if (!editor || readOnly) return
     const next = readReplyContent(editor)
@@ -111,6 +127,16 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
       focusEditor()
       setError('正文最多 100,000 个字符，格式化内容上限为 512 KB。此次输入未添加。')
       return
+    }
+    if (inputType === 'historyUndo' || inputType === 'historyRedo') {
+      const selection = window.getSelection()
+      for (const [table, caret] of signatureCarets.current) {
+        const present = editor.contains(table)
+        if (inputType === 'historyRedo' && present && !caret.present && selection) {
+          restoreSignatureCaret(selection, caret)
+        }
+        caret.present = present
+      }
     }
     if (next.text !== last.current?.text || next.html !== last.current?.html) {
       last.current = next
@@ -136,16 +162,38 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
     if (!template.innerHTML) return
     if (mode === 'append') {
       const selection = window.getSelection()
+      if (!selection) return
+      const prior = editorSelection(editor) || savedRange.current
+      const bodyCaret = document.createRange()
+      if (prior && editor.contains(prior.endContainer)) bodyCaret.setStart(prior.endContainer, prior.endOffset)
+      else { bodyCaret.selectNodeContents(editor); bodyCaret.collapse(false) }
+      const needsEntry = !editor.textContent?.trim() && !editor.querySelector('img')
+      if (needsEntry) {
+        const entry = document.createElement('p')
+        entry.setAttribute('data-mailbox-entry', '')
+        entry.append(document.createElement('br'))
+        template.content.prepend(entry)
+      }
       editor.focus({ preventScroll: true })
-      if (selection) {
+      // Put the caret at the root. Without a boundary Chromium inserts the
+      // signature inside the preceding paragraph, list item or link.
+      const boundary = needsEntry ? null : document.createElement('span')
+      if (boundary) { boundary.contentEditable = 'false'; editor.append(boundary) }
+      try {
         const range = document.createRange()
-        range.selectNodeContents(editor)
-        range.collapse(false)
+        if (boundary) range.setStartAfter(boundary)
+        else range.selectNodeContents(editor)
         selection.removeAllRanges()
         selection.addRange(range)
-        savedRange.current = range.cloneRange()
+        document.execCommand('insertHTML', false, template.innerHTML)
+      } finally {
+        boundary?.remove()
       }
-      document.execCommand('insertHTML', false, template.innerHTML)
+      const caret = { range: bodyCaret, entry: needsEntry ? editor.querySelector('p[data-mailbox-entry]') : null, present: true }
+      const insertedRange = editorSelection(editor)
+      const table = insertedRange && selectedElement(insertedRange)?.closest('table[data-mail-signature-part="letterhead"]')
+      if (table) signatureCarets.current.set(table, caret)
+      restoreSignatureCaret(selection, caret)
       publish()
       return
     }
@@ -230,23 +278,23 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
   }
 
   return (
-    <div className={`min-w-0 rounded-lg border border-slate-200/90 bg-background transition-colors focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-400/25 dark:border-border ${draggingFiles ? 'border-sky-500 ring-2 ring-sky-400/35' : ''}`}>
-      <div role="group" aria-label="回复正文格式" className="flex flex-wrap items-center gap-0.5 border-b border-sky-100 bg-sky-50/45 p-1 dark:border-border dark:bg-sky-950/25">
+    <div className={`min-w-0 rounded-lg border border-slate-200/90 bg-background transition-colors focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-400/25 dark:border-border ${draggingFiles ? 'border-blue-500 ring-2 ring-blue-400/35' : ''}`}>
+      <div role="group" aria-label={`${label}格式`} className="flex flex-wrap items-center gap-0.5 border-b border-blue-100 bg-blue-50/45 p-1 dark:border-border dark:bg-blue-950/25">
         {formats.map(({ command: action, label, icon: Icon }) => <Button key={action} type="button" size="icon-sm"
           variant="ghost" aria-pressed={active.includes(action)}
-          className={active.includes(action) ? 'bg-sky-100 text-sky-800 hover:bg-sky-100 dark:bg-sky-900/70 dark:text-sky-100' : 'text-slate-600 hover:bg-sky-100/60 hover:text-sky-800 dark:text-slate-300'}
+          className={active.includes(action) ? 'bg-blue-100 text-blue-800 hover:bg-blue-100 dark:bg-blue-900/70 dark:text-blue-100' : 'text-slate-600 hover:bg-blue-100/60 hover:text-blue-800 dark:text-slate-300'}
           title={label} aria-label={label} disabled={readOnly} onMouseDown={event => event.preventDefault()}
           onClick={() => { setLinkOpen(false); command(action, action === 'formatBlock' ? (active.includes(action) ? 'p' : 'blockquote') : undefined) }}>
           <Icon className="size-4" aria-hidden="true" />
         </Button>)}
         <Button type="button" size="sm" variant="ghost" aria-label="插入链接"
-          className={linkOpen ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/70 dark:text-sky-100' : 'text-slate-600 hover:bg-sky-100/60 hover:text-sky-800 dark:text-slate-300'}
+          className={linkOpen ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/70 dark:text-blue-100' : 'text-slate-600 hover:bg-blue-100/60 hover:text-blue-800 dark:text-slate-300'}
           aria-expanded={linkOpen && !readOnly} aria-controls={id + '-link'} title="插入链接（Ctrl / ⌘ + K）" disabled={readOnly}
           onMouseDown={event => event.preventDefault()} onClick={toggleLink}>
           <Link2 className="size-4" aria-hidden="true" /><ChevronDown className="size-3" aria-hidden="true" />
         </Button>
         <Button type="button" size="icon-sm" variant="ghost" title="清除格式" aria-label="清除格式" disabled={readOnly}
-          className="text-slate-600 hover:bg-sky-100/60 hover:text-sky-800 dark:text-slate-300"
+          className="text-slate-600 hover:bg-blue-100/60 hover:text-blue-800 dark:text-slate-300"
           onMouseDown={event => event.preventDefault()} onClick={() => { setLinkOpen(false); command('removeFormat') }}>
           <RemoveFormatting className="size-4" aria-hidden="true" />
         </Button>
@@ -265,9 +313,9 @@ export function MailboxReplyEditor({ ref, id, text, html, readOnly, onChange, on
         <Button type="button" variant="ghost" size="icon-sm" aria-label="取消插入链接" title="取消" onClick={closeLink}><X aria-hidden="true" /></Button>
       </div>}
       <div ref={host} id={id} role="textbox" aria-labelledby={id + '-label'} aria-readonly={readOnly} aria-multiline="true"
-        aria-placeholder="输入要发送给客户的回复…（可拖拽文件到此处添加附件）" data-empty={!text} contentEditable={!readOnly} suppressContentEditableWarning spellCheck
+        aria-placeholder={placeholder} data-empty={!text} contentEditable={!readOnly} suppressContentEditableWarning spellCheck
         className="relative max-h-80 min-h-36 overflow-y-auto whitespace-pre-wrap break-words px-3 py-2.5 text-sm leading-relaxed outline-none [overflow-wrap:anywhere] data-[empty=true]:before:pointer-events-none data-[empty=true]:before:absolute data-[empty=true]:before:text-muted-foreground data-[empty=true]:before:content-[attr(aria-placeholder)] [&_a]:text-primary [&_a]:underline [&_blockquote]:my-1 [&_blockquote]:border-l-2 [&_blockquote]:border-muted-foreground/50 [&_blockquote]:pl-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
-        onInput={publish} onBlur={remember} onClick={event => { if ((event.target as Element).closest('a')) event.preventDefault() }}
+        onInput={event => publish((event.nativeEvent as InputEvent).inputType)} onBlur={remember} onClick={event => { if ((event.target as Element).closest('a')) event.preventDefault() }}
         onKeyDown={event => {
           if (readOnly || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey) return
           if (event.key === 'Enter' && onSubmitShortcut) {

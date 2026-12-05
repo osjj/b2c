@@ -14,14 +14,25 @@ const PARAGRAPH_STYLE = 'margin:0 0 16px; font-size:15px; line-height:24px; colo
 const SMALL_TEXT_STYLE = 'margin:0; font-size:13px; line-height:20px; color:#64748b;'
 
 export function htmlToText(html: string) {
-  return decodeHtmlEntities(
-    html
-      .replace(/<\s*br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|li|ul|ol|blockquote|h[1-6])>/gi, '\n')
-      .replace(/<li[^>]*>/gi, '- ')
-      .replace(/<[^>]+>/g, '')
-  )
+  let text = ''
+  // Indentation around table rows and cells is layout whitespace, not body text.
+  const compactTables = html.replace(/>\s+(?=<\/?(?:table|thead|tbody|tfoot|tr|td|th)\b)/gi, '>')
+  for (const part of compactTables.split(/(<[^>]+>)/)) {
+    if (!part.startsWith('<') || !part.endsWith('>')) {
+      text += part
+    } else if (/^<\s*br\s*\/?>$/i.test(part) || /^<\/(?:p|div|li|ul|ol|blockquote|h[1-6])\s*>$/i.test(part)) {
+      text += '\n'
+    } else if (/^<li\b/i.test(part)) {
+      text += '- '
+    } else if (/^<\/?(?:table|tr)\b|^<(?:p|div|ul|ol|blockquote|h[1-6])\b/i.test(part)) {
+      if (text && !text.endsWith('\n')) text += '\n'
+    } else if (/^<\/t[dh]\s*>$/i.test(part) && /\S$/.test(text)) {
+      text += ' '
+    }
+  }
+  return decodeHtmlEntities(text)
     .replace(/\r/g, '')
+    .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }

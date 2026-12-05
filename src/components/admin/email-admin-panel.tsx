@@ -60,7 +60,6 @@ export function EmailAdminPanel({
     else pendingTemplate.current = item
     setComposerMounted(true)
     changeView('compose')
-    requestAnimationFrame(() => document.getElementById('to')?.focus())
   }
 
   function openComposer(item?: AdminEmailHistoryItem) {
@@ -74,7 +73,6 @@ export function EmailAdminPanel({
     }
     setComposerMounted(true)
     changeView('compose')
-    requestAnimationFrame(() => document.getElementById('to')?.focus())
     return true
   }
 
@@ -87,26 +85,22 @@ export function EmailAdminPanel({
 
   return (
     <div className="-mx-3 min-w-0 sm:mx-0">
-      <div hidden={composeOpen}>
-        <MailboxPanel
-          defaultSender={defaultSender}
-          headerActions={
-            <Button ref={composeButton} type="button" onClick={() => openComposer()}
-              className="bg-sky-600 text-white shadow-xs hover:bg-sky-700 focus-visible:ring-sky-400 dark:bg-sky-500 dark:hover:bg-sky-400">
-              <SquarePen aria-hidden="true" />{hasDraft ? '继续写信' : '写邮件'}
-            </Button>
-          }
-          view={mailView}
-          visible={!composeOpen}
-          onViewChange={changeView}
-          onUseAsTemplate={openComposer}
-        />
-      </div>
+      <MailboxPanel
+        defaultSender={defaultSender}
+        headerActions={
+          <Button ref={composeButton} type="button" onClick={() => openComposer()}
+            className="h-11 bg-white font-semibold text-[#122c49] shadow-sm hover:bg-blue-100 focus-visible:ring-blue-200 @lg:h-9">
+            <SquarePen aria-hidden="true" />{hasDraft ? '继续写信' : '写邮件'}
+          </Button>
+        }
+        view={mailView}
+        visible={!composeOpen}
+        onViewChange={changeView}
+        onUseAsTemplate={openComposer}
+      />
       {(composerMounted || composeOpen) && (
-        <div hidden={!composeOpen}>
-          <EmailSendForm ref={connectComposer} defaultSender={defaultSender}
-            smtpConfigured={smtpConfigured} onClose={closeComposer} />
-        </div>
+        <EmailSendForm ref={connectComposer} open={composeOpen} defaultSender={defaultSender}
+          smtpConfigured={smtpConfigured} onClose={closeComposer} />
       )}
       <Dialog open={Boolean(replaceDraftItem)} onOpenChange={(open) => { if (!open) setReplaceDraftItem(null) }}>
         <DialogContent className="max-w-sm">

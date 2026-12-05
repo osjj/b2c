@@ -7,6 +7,8 @@ import { readMailboxAttachment } from './attachments'
 
 import { MailboxError, safeMailboxError } from './errors'
 import { MAX_REPLY_HTML_BYTES } from './reply-body'
+import { readRichMailboxContent } from './rich-content'
+import { MAIL_SIGNATURE_HTML, MAIL_SIGNATURE_LOGO } from './signature'
 import type { ProviderFailureDiagnostics } from './provider-diagnostics'
 import {
   classifyProviderResponse, getReplyAttemptStatus, parseReplyForm, prepareReply, readReplyForm, sendMailboxReply,
@@ -181,6 +183,59 @@ test('legacy text hashes remain stable and HTML without readable content falls b
   const empty = await prepareReply(input({ html: '<p><br></p><script>omit</script><img src="cid:image">' }), parent, config, now)
   assert.equal(empty.payloadHash, plain.payloadHash)
   assert.equal(empty.htmlBody, plain.htmlBody)
+})
+
+test('only the fixed signature image is embedded, with identical bytes in the provider payload and archived preview', async () => {
+  const logo = MAIL_SIGNATURE_LOGO
+  const repository = new MemoryRepository()
+  const text = 'Confirmed.\n\nBest regards,\nSales'
+  const html = `<p>Confirmed.</p><p>Best regards,<br>Sales<br><img src="${logo.src}" alt="Wrong" width="1" height="1" title="remove" style="color:red" align="right"></p>` +
+    '<img src="data:image/png;base64,AA=="><img src="https://example.test/logo.png">'
+  const attachment = { filename: 'packing.txt', contentType: 'text/plain', buffer: Buffer.from('Packing list') }
+  const reply = input({ text, html, includeQuote: false, attachments: [attachment] })
+  const fetcher = successfulFetch(init => {
+    const payload = JSON.parse(String(init.body))
+    assert.equal(payload.text_body, text)
+    assert.deepEqual(payload.inlines, [{ filename: logo.cid, mimetype: 'image/png', fileblob: logo.base64 }])
+    assert.equal((payload.html_body.match(/<img\b/g) || []).length, 1)
+    assert.ok(payload.html_body.includes(`src="cid:${logo.cid}"`))
+    assert.ok(payload.html_body.includes(`alt="${logo.alt}"`))
+    assert.ok(payload.html_body.includes(`width="${logo.width}" height="${logo.height}"`))
+    assert.ok(payload.html_body.includes('align="left"'))
+    assert.match(payload.html_body, /float:\s*left/)
+    assert.doesNotMatch(payload.html_body, /Wrong|title="remove"|color:red|data:image|example\.test\/logo/)
+    assert.deepEqual(payload.attachments.map((file: { filename: string }) => file.filename), [attachment.filename])
+  })
+  const sent = await sendMailboxReply(reply, config, { repository, fetch: fetcher })
+  const prepared = repository.prepared.get(reply.requestKey)
+  assert.ok(prepared)
+  const archived = await simpleParser(prepared.rawMime, { skipImageLinks: true })
+  assert.equal(archived.html, prepared.htmlBody)
+  assert.equal(archived.text?.trimEnd(), text)
+  assert.equal(archived.attachments.find(file => file.cid === logo.cid)?.content.toString('base64'), logo.base64)
+  const presentation = await readRichMailboxContent(prepared.rawMime)
+  assert.ok(presentation.previewHtml?.includes(logo.src))
+  assert.equal(presentation.hasRemoteImages, false)
+  assert.deepEqual(sent.message.attachments.map(file => file.filename), [attachment.filename])
+  assert.deepEqual(archived.attachments[sent.message.attachments[0].index].content, attachment.buffer)
+})
+
+test('signed layout restores only its predefined attributes and keeps ordinary pasted layout unformatted', async () => {
+  const signatureReply = (html: string) => prepareReply(input({ html, includeQuote: false }), parent, config, now)
+  const plainTable = '<table style="color:red"><tbody><tr><td data-mail-signature-part="brand" width="7"><span data-mail-signature-part="unknown" style="color:red">Outside signature</span></td></tr></tbody></table>'
+  const clean = await signatureReply(MAIL_SIGNATURE_HTML + 'Outside signature')
+  const modified = await signatureReply(MAIL_SIGNATURE_HTML.replace(/style="[^"]*"/g, 'style="color:red" title="other"') + plainTable)
+  assert.equal(modified.htmlBody, clean.htmlBody)
+  assert.equal(modified.payloadHash, clean.payloadHash)
+  assert.match(clean.htmlBody, /<table\b[^>]*data-mail-signature-part=/)
+  assert.match(clean.htmlBody, /<span data-mail-signature-part="brand"[^>]*font-size:23px[^>]*color:#104d81[^>]*>YUELAIFA PPE<\/span>/)
+  assert.match(clean.htmlBody, /<td\b[^>]*style=/)
+  assert.match(clean.htmlBody, /<td\b[^>]*bgcolor=/)
+  assert.equal((clean.htmlBody.match(/<table\b/g) || []).length, 1)
+  assert.doesNotMatch(modified.htmlBody, /color:red|title="other"|width="7"/)
+
+  const blockedLink = await signatureReply(MAIL_SIGNATURE_HTML.replace(/href="[^"]+"/g, 'href="/relative"'))
+  assert.doesNotMatch(blockedLink.htmlBody, /<a\b/)
 })
 
 test('form validates attachment count, byte limits, text and recipient payload types', async () => {
