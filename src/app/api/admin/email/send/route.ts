@@ -10,6 +10,7 @@ import { inlineSignatureLogo, MAIL_SIGNATURE_LOGO } from '@/lib/mailbox/signatur
 import {
   createAdminEmailMessage,
   createPreviewText,
+  normalizeEmailAddress,
   type StoredAdminEmailAttachmentInput,
 } from '@/lib/admin-email-store'
 import {
@@ -19,21 +20,26 @@ import {
   uploadObjectToR2,
 } from '@/lib/r2'
 
-const recipientListSchema = z
+const recipientAddressesSchema = z
   .string()
-  .trim()
-  .min(1, 'At least one recipient is required')
   .transform((value) =>
     value
       .split(/[\n,;]+/)
       .map((item) => item.trim())
       .filter(Boolean)
   )
+
+const recipientEmailSchema = z.email()
+const validRecipientAddresses = (items: string[]) => items.every((item) => recipientEmailSchema.safeParse(item).success)
+
+const recipientListSchema = recipientAddressesSchema
   .refine((items) => items.length > 0, 'At least one recipient is required')
-  .refine(
-    (items) => items.every((item) => z.email().safeParse(item).success),
-    'One or more recipient email addresses are invalid'
-  )
+  .refine(validRecipientAddresses, 'One or more recipient email addresses are invalid')
+
+const copyRecipientListSchema = recipientAddressesSchema
+  .refine(validRecipientAddresses, '一个或多个抄送邮箱地址格式不正确。')
+  .nullish()
+  .transform((addresses) => addresses ?? [])
 
 const optionalFormStringSchema = z.preprocess(
   (value) => (value === null ? undefined : value),
@@ -43,6 +49,7 @@ const optionalFormStringSchema = z.preprocess(
 const sendEmailSchema = z.object({
   sender: z.email('Sender email is invalid'),
   to: recipientListSchema,
+  cc: copyRecipientListSchema,
   subject: z.string().trim().min(1, 'Subject is required').max(200, 'Subject is too long'),
   messageMode: z.enum(['editorjs', 'html']),
   editorContent: optionalFormStringSchema,
@@ -106,6 +113,7 @@ export async function POST(request: NextRequest) {
   const parsed = sendEmailSchema.safeParse({
     sender: formData.get('sender'),
     to: formData.get('to'),
+    cc: formData.get('cc'),
     subject: formData.get('subject'),
     messageMode: formData.get('messageMode'),
     editorContent: formData.get('editorContent'),
@@ -115,6 +123,14 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ errors: parsed.error.flatten().fieldErrors }, { status: 400 })
   }
+
+  const seenRecipients = new Set(parsed.data.to.map(normalizeEmailAddress))
+  const cc = parsed.data.cc.filter((address) => {
+    const normalized = normalizeEmailAddress(address)
+    if (seenRecipients.has(normalized)) return false
+    seenRecipients.add(normalized)
+    return true
+  })
 
   const emailContent = buildEmailContent(parsed.data.messageMode, parsed.data.editorContent, parsed.data.htmlContent)
   if ('errors' in emailContent) {
@@ -144,6 +160,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         sender: parsed.data.sender,
         to: parsed.data.to,
+        ...(cc.length ? { cc } : {}),
         subject: parsed.data.subject,
         text_body: emailContent.textBody,
         ...(htmlBody ? { html_body: htmlBody } : {}),
@@ -178,6 +195,7 @@ export async function POST(request: NextRequest) {
       id: messageId,
       sender: parsed.data.sender,
       recipients: parsed.data.to,
+      cc,
       subject: parsed.data.subject,
       messageMode: parsed.data.messageMode,
       editorContent: emailContent.editorContent,
@@ -191,9 +209,10 @@ export async function POST(request: NextRequest) {
 
     revalidatePath('/admin/email')
 
+    const recipientCount = parsed.data.to.length + cc.length
     return NextResponse.json({
       success: true,
-      message: `Email sent to ${parsed.data.to.length} recipient${parsed.data.to.length > 1 ? 's' : ''}${
+      message: `Email sent to ${recipientCount} recipient${recipientCount > 1 ? 's' : ''}${
         uploadedAttachments.length > 0
           ? ` with ${uploadedAttachments.length} attachment${uploadedAttachments.length > 1 ? 's' : ''}`
           : ''

@@ -20,6 +20,7 @@ export type AdminEmailHistoryItem = {
   id: string
   sender: string
   recipients: string[]
+  cc: string[]
   subject: string
   messageMode: 'editorjs' | 'html'
   editorContent?: OutputData
@@ -64,6 +65,7 @@ export type CreateAdminEmailMessageInput = {
   id: string
   sender: string
   recipients: string[]
+  cc?: string[]
   subject: string
   messageMode: 'editorjs' | 'html'
   editorContent?: OutputData
@@ -87,6 +89,10 @@ export function createPreviewText(textBody: string) {
 
 export async function createAdminEmailMessage(input: CreateAdminEmailMessageInput) {
   const editorContent = toPrismaJson(input.editorContent)
+  const recipients = [
+    ...input.recipients.map((recipient) => ({ recipient, isCc: false })),
+    ...(input.cc ?? []).map((recipient) => ({ recipient, isCc: true })),
+  ]
 
   await prisma.adminEmailMessage.create({
     data: {
@@ -101,10 +107,11 @@ export async function createAdminEmailMessage(input: CreateAdminEmailMessageInpu
       sentBy: input.sentBy,
       requestId: input.requestId,
       recipients: {
-        create: input.recipients.map((recipient) => ({
+        create: recipients.map(({ recipient, isCc }) => ({
           recipient,
           recipientNormalized: normalizeEmailAddress(recipient),
           status: 'SENT',
+          isCc,
         })),
       },
       attachments: {
@@ -312,7 +319,8 @@ export function toAdminEmailHistoryItem(message: Prisma.AdminEmailMessageGetPayl
   return {
     id: message.id,
     sender: message.sender,
-    recipients: message.recipients.map((recipient) => recipient.recipient),
+    recipients: message.recipients.filter((recipient) => !recipient.isCc).map((recipient) => recipient.recipient),
+    cc: message.recipients.filter((recipient) => recipient.isCc).map((recipient) => recipient.recipient),
     subject: message.subject,
     messageMode: message.messageMode === 'html' ? 'html' : 'editorjs',
     editorContent: normalizeEmailEditorContent(message.editorContent),

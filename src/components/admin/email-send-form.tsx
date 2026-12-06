@@ -105,6 +105,7 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
 ) {
   const [sender, setSender] = useState(defaultSender)
   const [recipients, setRecipients] = useState('')
+  const [cc, setCc] = useState('')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState<ReplyContent>({ text: '' })
   const [templateNotice, setTemplateNotice] = useState('')
@@ -122,12 +123,13 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
   const recipientCheckVersion = useRef(0)
 
   useImperativeHandle(ref, () => ({
-    hasDraft: () => Boolean(sender !== defaultSender || recipients.trim() || subject.trim() || body.text.trim() || attachments.length),
+    hasDraft: () => Boolean(sender !== defaultSender || recipients.trim() || cc.trim() || subject.trim() || body.text.trim() || attachments.length),
     useTemplate(template) {
       recipientCheckVersion.current++
       setCheckingRecipients(false)
       setSender(template.sender || defaultSender)
       setRecipients(template.recipients.join(', '))
+      setCc(template.cc.join(', '))
       setRecipientHistory(null)
       setSubject(template.subject)
       setAttachments([])
@@ -137,7 +139,7 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
       setBody(content)
       setTemplateNotice(notice)
 
-      toast.success('已将记录复制到写信草稿，历史附件请重新添加。')
+      toast.success('已将记录复制到写信草稿，请核对收件人和抄送。历史附件请重新添加。')
     },
   }))
 
@@ -275,6 +277,7 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
         setCheckingRecipients(false)
         setSender(defaultSender)
         setRecipients('')
+        setCc('')
         setSubject('')
         setAttachments([])
         setRecipientHistory(null)
@@ -304,6 +307,7 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
 
   const canCheckRecipientHistory = recipients.trim().length > 0 && !checkingRecipients
   const canSend = smtpConfigured && !pending && Boolean(sender.trim() && recipients.trim() && subject.trim() && body.text.trim())
+  const ccError = state.errors?.cc?.[0]
 
   return (
     <MailboxComposeDialog open={open} onClose={onClose} closeDisabled={pending} closeLabel="收起写信"
@@ -407,6 +411,20 @@ export const EmailSendForm = forwardRef<EmailSendFormRef, EmailSendFormProps>(fu
             {state.errors?.to && (
               <p className="text-sm text-destructive">{state.errors.to[0]}</p>
             )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="mail-compose-cc">抄送</Label>
+            <Textarea id="mail-compose-cc" name="cc" rows={1} value={cc}
+              onChange={event => {
+                setCc(event.target.value)
+                if (ccError) setState(current => ({ ...current, errors: { ...current.errors, cc: [] } }))
+              }}
+              placeholder="选填"
+              aria-invalid={Boolean(ccError)}
+              aria-describedby={ccError ? 'mail-recipient-help mail-compose-cc-error' : 'mail-recipient-help'}
+              className="min-h-9" />
+            {ccError && <p id="mail-compose-cc-error" className="text-sm text-destructive">{ccError}</p>}
           </div>
 
           <div className="space-y-1.5">

@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
-import { adminSentHistoryPageSchema } from '../admin-sent-history-types'
+import { adminSentHistoryPageSchema, manualSentMessageSchema } from '../admin-sent-history-types'
+
+test('legacy manual history without CC decodes as an empty list', () => {
+  const legacy = {
+    id: 'legacy-message', sender: 'sales@example.test', recipients: ['buyer@example.test'],
+    subject: 'Legacy message', messageMode: 'html', previewText: 'Body', textBody: 'Body',
+    attachments: [], sentBy: 'Sales', createdAt: '2026-10-15T00:00:00Z',
+  }
+  assert.deepEqual(manualSentMessageSchema.parse(legacy).cc, [])
+})
 
 const testDatabase = process.env.MAILBOX_TEST_DATABASE_URL
 test('unified sent history pages, classifies and searches both stores with actual recipients', { skip: !testDatabase }, async (t) => {
@@ -10,6 +19,8 @@ test('unified sent history pages, classifies and searches both stores with actua
   const other = `other-${seed}@example.test`
   const recipient = `buyer_${seed}@example.test`
   const mailboxId = `same-id-${seed}`
+  const composeId = `new-mail-${seed}`
+  const copyRecipient = `dispatch-${seed}@example.test`
   const date = new Date('2026-10-15T00:00:00Z')
   process.env.DATABASE_URL = testDatabase
   process.env.MAILBOX_IMAP_USER = account
@@ -17,9 +28,10 @@ test('unified sent history pages, classifies and searches both stores with actua
   process.env.SMTP2GO_DEFAULT_SENDER = account
   const { prisma } = await import('../prisma')
   const { getAdminSentHistory } = await import('../admin-sent-history')
+  const { checkAdminEmailRecipients, createAdminEmailMessage } = await import('../admin-email-store')
   t.after(async () => {
     try {
-      await prisma.adminEmailMessage.deleteMany({ where: { id: mailboxId } })
+      await prisma.adminEmailMessage.deleteMany({ where: { id: { in: [mailboxId, composeId] } } })
       await prisma.adminMailboxSendAttempt.deleteMany({ where: { account: { in: [account, other] } } })
       await prisma.adminMailboxMessage.deleteMany({ where: { account: { in: [account, other] } } })
     } finally { await prisma.$disconnect() }
@@ -55,11 +67,29 @@ test('unified sent history pages, classifies and searches both stores with actua
   assert.equal(last.items[0].source, 'manual')
   if (last.items[0].source !== 'manual') throw new Error('Missing independent sent message')
   assert.deepEqual(last.items[0].to, [recipient])
+  assert.deepEqual(last.items[0].cc, [])
   assert.equal(last.items[0].id, first.items[1].id)
   assert.equal(last.items[0].manual.htmlBody, '<b>body</b>')
   assert.equal(last.items[0].manual.attachments[0].canDownload, true)
   assert.equal(Object.hasOwn(last.items[0].manual.attachments[0], 'storageKey'), false)
+
+  await createAdminEmailMessage({
+    id: composeId, sender: account, recipients: [recipient], cc: [copyRecipient],
+    subject: 'Shipment confirmation', messageMode: 'html', previewText: 'Body',
+    htmlBody: '<b>Body</b>', textBody: 'Body', sentBy: 'Sales', attachments: [],
+  })
+  const copied = adminSentHistoryPageSchema.parse(await getAdminSentHistory({ query: copyRecipient.toUpperCase() }))
+  assert.equal(copied.total, 1)
+  assert.equal(copied.items[0].source, 'manual')
+  if (copied.items[0].source !== 'manual') throw new Error('Missing manual message matched by CC')
+  assert.deepEqual(copied.items[0].to, [recipient])
+  assert.deepEqual(copied.items[0].cc, [copyRecipient])
+  assert.deepEqual(copied.items[0].manual.cc, [copyRecipient])
+  const [copyHistory] = await checkAdminEmailRecipients([copyRecipient])
+  assert.equal(copyHistory.sentCount, 1)
+  assert.equal(copyHistory.latestSource, 'manual')
+
   delete process.env.MAILBOX_IMAP_USER
   const standalone = await getAdminSentHistory({ query })
-  assert.deepEqual(standalone.items.map(item => item.source), ['manual'])
+  assert.deepEqual(standalone.items.map(item => item.id).sort(), [composeId, mailboxId].sort())
 })

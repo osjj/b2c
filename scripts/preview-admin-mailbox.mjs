@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import MailComposer from 'nodemailer/lib/mail-composer/index.js'
 import sharp from 'sharp'
 import { jsPDF } from 'jspdf'
+import { z } from 'zod'
 
 await build({ stdin: { contents: "export { readRichMailboxContent } from './src/lib/mailbox/rich-content'; export { buildReplyBodies } from './src/lib/mailbox/reply-body'; export { inlineSignatureLogo, MAIL_SIGNATURE_LOGO } from './src/lib/mailbox/signature'", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', packages: 'external', outfile: 'outputs/mailbox/rich-content-fixture.cjs' })
 const { readRichMailboxContent, buildReplyBodies, inlineSignatureLogo, MAIL_SIGNATURE_LOGO } = createRequire(import.meta.url)('../outputs/mailbox/rich-content-fixture.cjs')
@@ -38,7 +39,7 @@ const status = { configured: true, smtpConfigured: true, account: 'fixture@qq.co
 const attempts = new Map()
 const sentHistory = messages.map((message, index) => ({
   id: `fixture-history-${index + 1}`,
-  sender: status.defaultSender, recipients: [message.from.address], subject: `Re: ${message.subject}`,
+  sender: status.defaultSender, recipients: [message.from.address], cc: [], subject: `Re: ${message.subject}`,
   messageMode: 'html', textBody: 'The packing details are ready for review.',
   htmlBody: '<p>The packing details are ready for review.</p>', previewText: 'The packing details are ready for review.',
   attachments: [], sentBy: 'Fixture Admin', createdAt: index === 0 ? message.sentAt : '2026-10-10T08:00:00.000Z',
@@ -138,7 +139,7 @@ function sentHistoryPage(params) {
   const replyIds = new Set([...attempts.values()].filter(attempt => attempt.status === 'SENT').map(attempt => attempt.message.id))
   const rows = [
     ...sentHistory.map(manual => ({
-      id: manual.id, source: 'manual', sentAt: manual.createdAt, sender: manual.sender, to: manual.recipients, cc: [],
+      id: manual.id, source: 'manual', sentAt: manual.createdAt, sender: manual.sender, to: manual.recipients, cc: manual.cc,
       subject: manual.subject, previewText: manual.previewText, attachmentCount: manual.attachments.length, manual,
     })),
     ...messages.filter(message => message.direction === 'OUTBOUND').map(message => ({
@@ -193,6 +194,7 @@ async function requestBody(request) {
   return new Response(Buffer.concat(chunks), { headers: { 'content-type': request.headers['content-type'] } })
 }
 const recipientsOf = value => [...new Set(String(value || '').split(/[,;\n]/).map(address => address.trim().toLowerCase()).filter(Boolean))]
+const emailAddress = z.email()
 const json = (response, data, code = 200) => { response.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); response.end(JSON.stringify(data)) }
 async function handleRequest(request, response) {
   const url = new URL(request.url, 'http://127.0.0.1:3127')
@@ -219,7 +221,7 @@ async function handleRequest(request, response) {
     const replyIds = new Set([...attempts.values()].filter(attempt => attempt.status === 'SENT').map(attempt => attempt.message.id))
     const results = recipientsOf(body.recipients).map(email => {
       const manualMatches = sentHistory
-        .filter(item => item.recipients.includes(email))
+        .filter(item => item.recipients.includes(email) || item.cc.includes(email))
         .map(({ id, subject, sentBy, createdAt }) => ({ id, subject, sentBy, createdAt, source: 'manual' }))
       const mailboxMatches = messages
         .filter(item => item.direction === 'OUTBOUND' && [...item.to, ...item.cc].some(r => r.address.toLowerCase() === email))
@@ -235,6 +237,11 @@ async function handleRequest(request, response) {
   if (url.pathname === '/api/admin/email/send' && request.method === 'POST') {
     const form = await (await requestBody(request)).formData()
     const recipients = recipientsOf(form.get('to'))
+    const copyRecipients = recipientsOf(form.get('cc'))
+    if (copyRecipients.some(address => !emailAddress.safeParse(address).success)) {
+      return json(response, { errors: { cc: ['一个或多个抄送邮箱地址格式不正确。'] } }, 400)
+    }
+    const cc = copyRecipients.filter(address => !recipients.includes(address))
     const subject = String(form.get('subject') || '').trim()
     const messageMode = form.get('messageMode')
     const editorContent = messageMode === 'editorjs' ? JSON.parse(String(form.get('editorContent') || 'null')) : undefined
@@ -249,7 +256,7 @@ async function handleRequest(request, response) {
       })
       return { id: fileId, filename: file.name, mimetype: file.type, size: file.size, canDownload: true }
     }))
-    sentHistory.unshift({ id, sender: String(form.get('sender')), recipients, subject, messageMode, editorContent, htmlBody,
+    sentHistory.unshift({ id, sender: String(form.get('sender')), recipients, cc, subject, messageMode, editorContent, htmlBody,
       textBody, previewText: textBody.slice(0, 240), attachments, sentBy: 'Fixture Admin', createdAt: new Date().toISOString() })
     return json(response, { success: true, message: '已保存本地模拟发送记录。', requestId: id })
   }

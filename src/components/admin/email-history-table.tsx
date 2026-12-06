@@ -222,6 +222,12 @@ export function EmailHistoryTable({
                     <p className="text-xs text-muted-foreground">收件人</p>
                     <p className="mt-1 break-all text-sm">{selectedItem.recipients.join(', ')}</p>
                   </div>
+                  {selectedItem.cc.length > 0 && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">抄送</p>
+                      <p className="mt-1 break-all text-sm">{selectedItem.cc.join(', ')}</p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-xs text-muted-foreground">正文格式</p>
                     <p className="mt-1 text-sm">{selectedItem.messageMode === 'html' ? 'HTML' : 'EditorJS'}</p>

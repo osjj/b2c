@@ -454,6 +454,7 @@ model AdminEmailRecipientLog {
   recipient           String
   recipientNormalized String            @map("recipient_normalized")
   status              String            @default("SENT")
+  isCc                Boolean           @default(false) @map("is_cc")
   createdAt           DateTime          @default(now()) @map("created_at")
   message             AdminEmailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 

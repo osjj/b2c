@@ -35,7 +35,7 @@ const editorContent = z.custom<OutputData>((value: unknown) =>
   !!value && typeof value === 'object' && 'blocks' in value && Array.isArray(value.blocks))
 // Only the download route needs the storage keys and checksums.
 export const manualSentMessageSchema: z.ZodType<AdminEmailHistoryItem> = z.object({
-  id: z.string(), sender: z.string(), recipients: z.array(z.string()), subject: z.string(),
+  id: z.string(), sender: z.string(), recipients: z.array(z.string()), cc: z.array(z.string()).default([]), subject: z.string(),
   messageMode: z.enum(['html', 'editorjs']), editorContent: editorContent.optional(),
   previewText: z.string(), htmlBody: z.string().optional(), textBody: z.string(), attachments: z.array(attachment),
   sentBy: z.string(), requestId: z.string().optional(), createdAt: z.string(),

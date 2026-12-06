@@ -95,7 +95,7 @@ export async function getAdminSentHistory({ page = 1, pageSize = 20, query = '',
     for (const row of manualRows) {
       const manual = manualSentMessageSchema.parse(toAdminEmailHistoryItem(row))
       itemsByKey.set('manual:' + row.id, {
-        source: 'manual', id: row.id, sentAt: manual.createdAt, sender: manual.sender, to: manual.recipients, cc: [],
+        source: 'manual', id: row.id, sentAt: manual.createdAt, sender: manual.sender, to: manual.recipients, cc: manual.cc,
         subject: manual.subject, previewText: manual.previewText, attachmentCount: manual.attachments.length, manual,
       })
     }
