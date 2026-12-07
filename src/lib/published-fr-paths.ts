@@ -7,6 +7,7 @@ import { getCategories } from '@/actions/categories'
 import { listPublishedCases } from '@/lib/cases/data'
 import { getStoreBlogTotalPages } from '@/lib/store-blog-pagination'
 import { buildCategoryPagePath, CATEGORY_PAGE_SIZE } from '@/lib/category-pagination'
+import { PRODUCTS_PAGE_SIZE } from '@/lib/products-pagination'
 
 const published = { some: publishedFrench }
 function pagePaths(path: string, pageCount: number) {
@@ -22,6 +23,7 @@ const readPaths = unstable_cache(async () => {
     listPublishedCases('fr'),
   ])
   return [
+    ...pagePaths('/products', Math.ceil(products.length / PRODUCTS_PAGE_SIZE)),
     ...products.map(row => '/products/' + row.slug),
     ...categories.flatMap(row => {
       const path = buildCategoryPagePath(row.slug, row.parent?.slug)

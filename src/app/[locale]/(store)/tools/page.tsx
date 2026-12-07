@@ -233,7 +233,7 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
 
           <aside className={styles.request} aria-labelledby="tool-request-title" data-tool-reading>
             <div><span className={styles.smallLabel}>{labels.helpShapeTheWorkbench}</span><h2 id="tool-request-title">{labels.whatWouldMakeYourNextOrderEasier}</h2><p>{labels.tellUsWhichPurchasingTaskCouldUseA}</p></div>
-            <Link href="/contact?topic=tools">{labels.suggestATool}<ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link href="/contact">{labels.suggestATool}<ArrowRight size={18} aria-hidden="true" /></Link>
           </aside>
           <div className={styles.colophon} aria-hidden="true"><span>{labels.laifappeProcurementResources}</span><span>{labels.endOfDirectory} {text(toolCount)} {labels.toolUpper}</span></div>
         </div>

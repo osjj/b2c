@@ -2,6 +2,9 @@ import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getPageAlternates } from '@/i18n/metadata'
+import { getProductsPageLocales } from '@/lib/published-product-count'
+import { buildProductsPagePath, PRODUCTS_PAGE_SIZE } from '@/lib/products-pagination'
+import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { Link, permanentRedirect } from '@/i18n/navigation'
 import Image from 'next/image'
 import { Metadata } from 'next'
@@ -53,7 +56,11 @@ export async function generateMetadata({ params: routeParams, searchParams }: Pr
     title += ` - Page ${page}`
   }
 
-  const alternates = getPageAlternates('/products', locale)
+  const alternates = getPageAlternates(
+    buildProductsPagePath(page),
+    locale,
+    await getProductsPageLocales(page),
+  )
 
   return {
     title: {
@@ -101,11 +108,11 @@ export default async function ProductsPage({ params: routeParams, searchParams }
     }
   }
 
-  const [listing, categories, featured] = await Promise.all([
+  const [listing, categories, featured, availableLocales] = await Promise.all([
     getProducts({
       page,
       search: search || undefined,
-      limit: 12,
+      limit: PRODUCTS_PAGE_SIZE,
       activeOnly: true,
       orderBy: sort.orderBy,
       priceDirection: sort.priceDirection,
@@ -115,6 +122,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
       ? getProducts({ activeOnly: true, slugs: spotlight.map(item => item.slug), requireImage: true, limit: spotlight.length }, locale)
           .then(result => result.products)
       : [],
+    getProductsPageLocales(page),
   ])
   const navigationCategories = buildProductCategoryNavigation(categories)
   const spotlightProducts = spotlight.flatMap(({ slug, label }) => {
@@ -135,6 +143,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
 
   return (
     <CatalogListingLayout categories={navigationCategories}>
+      <PageAlternatePaths alternatePaths={{ en: '/products', fr: availableLocales.includes('fr') ? '/products' : null }} />
       {showOverview ? (
         <header className={styles.hero}>
           <div className={styles.heroCopy}>
