@@ -60,6 +60,7 @@ export const prisma={
  setting:{findMany:async({where}={})=>settingRows().filter(setting=>matches(setting,where)),findUnique:async({where})=>settingRows().find(setting=>matches(setting,where))||null}
 };
 export async function loadCommonQuotationProducts(){window.__loads++;return {success:true,reason:'已加载',data:window.__products};}
+export async function loadCommonQuotationProductDetails(){throw new Error('Category/order test must not load private product details')}
 export async function saveCommonQuotationProduct(input){window.__productSaves.push(input);return {success:true,reason:'已保存',data:{id:input.id||'c000000000000000000000900'}};}
 export async function createSalesQuotation(input){
  window.__quoteSaves.push(input);

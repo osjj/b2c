@@ -28,7 +28,8 @@ function reset(count = 1) {
       unit: 'pair', specifications: ['Specification A', 'Specification B'], status: 'ACTIVE',
       updatedAt: new Date(Date.UTC(2026, 9, 21, 0, 0, index)), images: [],
       productSource: 'PRIVATE_SECRET supplier', costPriceText: 'PRIVATE_SECRET costs',
-      internalNotes: 'PRIVATE_SECRET notes',
+      internalNotes: 'PRIVATE_SECRET notes', moq: null, standards: null, certificates: null,
+      sources: [], costRecords: [],
     })),
     settings: [{ key: `quotation.product-defaults.${productId(1)}`, value: { unitPrice: '12.50', currency: 'EUR', unitCost: '8.25', description: 'Customer description', packaging: 'Carton', productSource: 'PRIVATE_SECRET nested supplier' } }],
   }
@@ -50,7 +51,7 @@ function matches(row, where) {
 function selected(row, select) {
   return Object.fromEntries(Object.entries(select).map(([key, value]) => {
     if (value === true) return [key, row[key]]
-    const rows = row[key].filter((entry) => matches(entry, value.where))
+    const rows = row[key].filter((entry) => !value.where || matches(entry, value.where))
     const [sortKey, direction] = Object.entries(value.orderBy)[0]
     rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : -1) * (direction === 'asc' ? 1 : -1))
     return [key, rows.slice(0, value.take).map((entry) => selected(entry, value.select))]
@@ -70,6 +71,18 @@ const db = {
     assert.equal(query.select.images.take, 8)
     assert.deepEqual(query.select.images.orderBy, { sortOrder: 'asc' })
     return state.products.filter((entry) => matches(entry, query.where)).sort((a, b) => b.updatedAt - a.updatedAt).map((entry) => selected(entry, query.select))
+  }, findUnique: async (query) => {
+    control.calls.push('details')
+    assert.deepEqual(Object.keys(query.where), ['id'])
+    assert.equal(query.include, undefined)
+    assert.deepEqual(Object.keys(query.select).sort(), [
+      'id', 'internalNumber', 'nameEn', 'nameZh', 'model', 'sku', 'status', 'unit', 'moq', 'specifications',
+      'standards', 'certificates', 'internalNotes', 'productSource', 'costPriceText', 'sources', 'costRecords',
+    ].sort())
+    assert.deepEqual(query.select.sources.select, { sourceType: true, supplierName: true, sourceUrl: true, notes: true, createdAt: true })
+    assert.deepEqual(query.select.costRecords.select, { amount: true, currency: true, exchangeRate: true, effectiveAt: true, notes: true })
+    const row = state.products.find((product) => matches(product, query.where))
+    return row ? selected(row, query.select) : null
   } },
   setting: { findMany: async (query) => {
     control.calls.push('defaults')
@@ -89,7 +102,7 @@ const mocks = {
   'next/navigation': 'export function unstable_rethrow(error){if(error?.digest?.startsWith("NEXT_REDIRECT"))throw error}',
 }
 const built = await build({
-  stdin: { contents: 'export {loadCommonQuotationProducts} from "./src/actions/admin/common-quotation-products"; export {commonProductOptionSchema,commonProductOptionsSchema} from "./src/lib/quotation/simple-input"', resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: 'export {loadCommonQuotationProducts,loadCommonQuotationProductDetails} from "./src/actions/admin/common-quotation-products"; export {commonProductOptionSchema,commonProductOptionsSchema} from "./src/lib/quotation/simple-input"', resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', define: { 'process.env': '{}' },
   plugins: [{ name: 'picker-isolation', setup(plugin) {
     plugin.onResolve({ filter: /.*/ }, ({ path }) => path in mocks ? { path, namespace: 'mock' } : path === 'picker-state' ? { path, external: true } : undefined)
@@ -98,7 +111,7 @@ const built = await build({
 })
 const actionModule = { exports: {} }
 new Function('require', 'module', 'exports', built.outputFiles[0].text)(name => name === 'picker-state' ? { db, control } : require(name), actionModule, actionModule.exports)
-const { loadCommonQuotationProducts: load, commonProductOptionSchema, commonProductOptionsSchema } = actionModule.exports
+const { loadCommonQuotationProducts: load, loadCommonQuotationProductDetails: details, commonProductOptionSchema, commonProductOptionsSchema } = actionModule.exports
 
 function noPrivateData(result) {
   assert.equal(JSON.stringify(result).includes('PRIVATE_SECRET'), false)
@@ -220,4 +233,68 @@ assert.equal(commonProductOptionSchema.safeParse(optionalFacts).success, true)
 assert.equal(commonProductOptionSchema.safeParse({ ...original, unitCost: null }).success, true)
 cases++
 
-process.stdout.write(`PASS: ${cases} picker cases; complete collection, safe projection, defaults, ordered clean images, auth/gate and safe failures verified with real action/service and isolated Prisma double. No live DB or storage access.\n`)
+reset(2)
+const { Decimal } = require('@prisma/client').Prisma
+const fixtureDate = new Date('2026-10-21T00:00:00Z')
+const product = state.products[0]
+Object.assign(product, {
+  status: 'INACTIVE', moq: new Decimal('1.5'), images: [image(10)],
+  costPriceText: '100 pcs: EUR 8.25\n500 pcs: EUR 7.99',
+  standards: ['Standard A', 'Standard B'], certificates: ['Certificate 1'],
+  sources: [{ sourceType: 'SUPPLIER', supplierName: 'Supplier A', sourceUrl: null, notes: 'Supplier note', createdAt: fixtureDate, sourceFileId: 'forbidden-file-id' }],
+  costRecords: [{ amount: new Decimal('0'), currency: 'CNY', exchangeRate: new Decimal('0.00000001'), effectiveAt: fixtureDate, notes: 'Cost note' }],
+})
+state.settings.push({ key: `quotation.product-category.${product.id}`, value: { category: '手部防护' } })
+const beforeDetails = JSON.stringify(state)
+const result = await details(product.id)
+assert.equal(result.success, true)
+assert.deepEqual(result.data, {
+  id: product.id, nameEn: 'Product 1', nameZh: '产品 1', internalNumber: 'QP-1', model: 'Model-1', sku: 'SKU-1',
+  unit: 'pair', category: '手部防护', status: 'INACTIVE', moq: '1.5',
+  productSource: product.productSource, costPriceText: product.costPriceText, internalNotes: product.internalNotes,
+  specifications: 'Specification A\nSpecification B', standards: 'Standard A\nStandard B', certificates: 'Certificate 1',
+  unitPrice: '12.50', unitCost: '8.25', currency: 'EUR', description: 'Customer description', packaging: 'Carton',
+  sources: [{ sourceType: 'SUPPLIER', supplierName: 'Supplier A', sourceUrl: null, notes: 'Supplier note', createdAt: fixtureDate.toISOString() }],
+  costRecords: [{ amount: '0', currency: 'CNY', exchangeRate: '0.00000001', effectiveAt: fixtureDate.toISOString(), notes: 'Cost note' }],
+})
+assert.deepEqual(control.calls, ['gate', 'admin', 'details', 'defaults'])
+assert.equal(JSON.stringify(state), beforeDetails)
+assert.deepEqual(control.paths, [])
+cases++
+
+state.products[1].status = 'DRAFT'
+state.products[1].productSource = state.products[1].costPriceText = null
+const legacy = await details(productId(2))
+assert.equal(legacy.success, true)
+assert.equal(legacy.data.productSource, null)
+assert.equal(legacy.data.costPriceText, null)
+assert.equal(legacy.data.unitCost, null)
+assert.equal(legacy.data.unitPrice, '0')
+assert.equal(legacy.data.currency, 'USD')
+assert.equal(legacy.data.category, '')
+assert.deepEqual(legacy.data.sources, [])
+assert.deepEqual(legacy.data.costRecords, [])
+cases++
+
+for (const [id, code, expectedCalls] of [
+  ['invalid', 'VALIDATION_FAILED', ['gate', 'admin']],
+  [productId(555), 'NOT_FOUND', ['gate', 'admin', 'details']],
+]) {
+  reset()
+  const failed = await details(id)
+  assert.equal(failed.code, code)
+  assert.deepEqual(control.calls, expectedCalls)
+  noPrivateData(failed)
+  cases++
+}
+for (const [guard, expectedCalls] of [['enabled', ['gate']], ['admin', ['gate', 'admin']]]) {
+  reset()
+  control[guard] = false
+  const denied = await details(productId(1))
+  assert.equal(denied.success, false)
+  assert.deepEqual(control.calls, expectedCalls)
+  noPrivateData(denied)
+  cases++
+}
+
+process.stdout.write(`PASS: ${cases} picker and detail cases verified with real actions and isolated Prisma. No live DB or storage access.\n`)

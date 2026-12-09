@@ -10,7 +10,7 @@ import { QuotationError, toQuotationActionError } from '@/lib/quotation/errors'
 import { allocateQuotationProductNumber } from '@/lib/quotation/numbering'
 import { commonProductOptionsSchema, commonProductSaveSchema } from '@/lib/quotation/simple-input'
 import { writeQuotationAudit } from '@/lib/quotation/services/audit'
-import { readCommonProducts } from '@/lib/quotation/services/common-products'
+import { readCommonProductDetails, readCommonProducts } from '@/lib/quotation/services/common-products'
 
 export async function loadCommonQuotationProducts() {
   try {
@@ -18,6 +18,16 @@ export async function loadCommonQuotationProducts() {
     await requireAdmin()
     const products = commonProductOptionsSchema.parse(await readCommonProducts())
     return { success: true as const, reason: '常用产品已加载', data: products }
+  } catch (error) { return toQuotationActionError(error) }
+}
+
+export async function loadCommonQuotationProductDetails(id: string) {
+  try {
+    assertQuotationWorkbenchEnabled()
+    await requireAdmin()
+    const product = await readCommonProductDetails(z.string().cuid().parse(id))
+    if (!product) throw new QuotationError('NOT_FOUND', '常用产品不存在或已删除')
+    return { success: true as const, reason: '常用产品详情已加载', data: product }
   } catch (error) { return toQuotationActionError(error) }
 }
 

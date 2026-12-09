@@ -36,6 +36,20 @@ export async function loadCommonQuotationProducts(){
  if(mode==='malformed')return {success:true,reason:'模拟无效响应',data:[{id:'broken'}]};
  return {success:true,reason:'已加载',data:mode==='empty'?[]:window.__products};
 }
+export async function loadCommonQuotationProductDetails(id) {
+ window.__detailReads.push(id);
+ if (window.__holdDetailId === id) await new Promise(resolve => { window.__releaseDetail = resolve });
+ if (window.__detailFailure) return {success:false,code:'INTERNAL_ERROR',reason:'模拟产品详情读取失败'};
+ const product = window.__products.find(product => product.id === id);
+ if (!product) return {success:false,code:'NOT_FOUND',reason:'产品不存在'};
+ const {images, ...fields} = product;
+ return {success:true,reason:'已加载',data:{
+  ...fields,status:'ACTIVE',category:'劳动防护',moq:'24',standards:'Fixture standard',certificates:'Fixture certificate',
+  internalNotes:'Internal note '+product.sku,productSource:'Source for '+product.sku+'\\nSecond source line',costPriceText:'100 pcs: 7.25\\n500 pcs: 7.00',
+  sources:[{sourceType:'MANUAL',supplierName:'Supplier A',sourceUrl:'https://example.test/'+product.sku,notes:'Supplier contact note',createdAt:'2026-11-01T00:00:00.000Z'}],
+  costRecords:[{amount:'41.50',currency:'CNY',exchangeRate:'7.10',effectiveAt:'2026-11-02T00:00:00.000Z',notes:'Prior supplier price'}]
+ }};
+}
 export async function createSalesQuotation(){window.__writes++;throw new Error('Picker test must not save')}
 export const updateSalesQuotation=createSalesQuotation;
 export const finalizeSalesQuotation=createSalesQuotation;
@@ -53,6 +67,7 @@ Object.assign(window.__products[1],{name:foreignName,nameEn:foreignName,currency
 Object.assign(window.__products[2],{name:longName,nameEn:longName});
 Object.assign(window.__products[501],{name:lateName,nameEn:lateName,nameZh:'末尾防护用品'});
 window.__loads=0;window.__writes=0;window.__mode='success';window.__holdLoad=false;window.__refreshes=0;
+window.__detailReads=[];window.__detailFailure=false;
 window.__createdObjectUrls=[];window.__revokedObjectUrls=[];
 const createObjectURL=URL.createObjectURL.bind(URL),revokeObjectURL=URL.revokeObjectURL.bind(URL);
 URL.createObjectURL=blob=>{const url=createObjectURL(blob);window.__createdObjectUrls.push(url);return url};
@@ -94,6 +109,13 @@ try {
   const panel = () => page.getByRole('dialog', { name: '选择常用产品', exact: true })
   const search = () => panel().getByLabel('搜索常用产品', { exact: true })
   const choose = name => panel().getByRole('button', { name: `选择 ${name}`, exact: true })
+  const detailsButton = index => page.getByRole('button', { name: `查看详情 · 第 ${index} 项常用产品`, exact: true })
+  const details = page.getByRole('dialog', { name: '常用产品详情', exact: true })
+  const closeDetails = async index => {
+    await page.keyboard.press('Escape')
+    await details.waitFor({ state: 'hidden' })
+    await page.waitForFunction(label => document.activeElement?.getAttribute('aria-label') === label, `查看详情 · 第 ${index} 项常用产品`)
+  }
   const loads = () => page.evaluate(() => window.__loads)
   const expectLoads = async count => assert.equal(await loads(), count)
   const close = async (index = 1) => {
@@ -109,6 +131,7 @@ try {
   const find = async (query, name = firstName) => { await search().fill(query); await choose(name).waitFor() }
 
   await open().waitFor()
+  assert.equal(await detailsButton(1).isVisible() && await detailsButton(1).isEnabled(), false, 'A manual line has no linked product details')
   await expectLoads(0)
   await page.evaluate(() => { window.__holdLoad = true })
   await open().focus(); await page.keyboard.press('Enter')
@@ -167,6 +190,29 @@ try {
   await page.getByText('内部核价（客户不可见）', { exact: true }).click()
   assert.equal(await page.getByLabel('成本单价 · USD', { exact: true }).inputValue(), '7.25')
   assert.deepEqual(await page.locator('[data-image-key]').evaluateAll(nodes => nodes.map(node => node.dataset.imageKey)), ['source-11111111-1111-4111-8111-111111111112', 'source-11111111-1111-4111-8111-111111111111'])
+  assert.deepEqual(await page.evaluate(() => window.__detailReads), [], 'Selecting a product does not fetch private details')
+  await page.evaluate(() => { window.__detailFailure = true })
+  await detailsButton(1).click()
+  await details.getByRole('alert').filter({ hasText: /无法读取/ }).waitFor()
+  await page.evaluate(() => { window.__detailFailure = false })
+  await details.getByRole('button', { name: '重新加载', exact: true }).click()
+  await details.getByText('Supplier A', { exact: true }).waitFor()
+  const textDetails = await details.innerText()
+  for (const value of [firstName, '棉质工作服', 'QP-COTTON', 'CW-MODEL', 'COTTON-SKU', '劳动防护', '24', 'Fixture standard', 'Fixture certificate', 'Customer description', '10 / bag', 'Internal note COTTON-SKU', 'USD 12.50', 'USD 7.25', 'CNY 41.50', '7.10', 'Supplier contact note', 'Prior supplier price', 'https://example.test/COTTON-SKU']) {
+    assert.ok(textDetails.includes(value), `The product detail dialog shows ${value}`)
+  }
+  assert.ok(textDetails.includes('Source for COTTON-SKU\nSecond source line'))
+  assert.ok(textDetails.includes('100 pcs: 7.25\n500 pcs: 7.00'))
+  assert.equal(await details.locator('img').count(), 0)
+  assert.deepEqual(await page.evaluate(() => window.__detailReads), Array(2).fill('c000000000000000000000001'))
+  await page.screenshot({ path: `${output}/product-details-desktop.png`, animations: 'disabled' })
+  const detailRegion = details.getByRole('region', { name: '产品资料' })
+  await details.getByRole('button', { name: '关闭', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await detailRegion.evaluate(node => document.activeElement === node), true)
+  await page.keyboard.press('PageDown')
+  await page.waitForFunction(() => document.activeElement?.scrollTop > 0)
+  await closeDetails(1)
   await page.getByRole('button', { name: '添加产品明细', exact: true }).click()
   await open(2).click(); await panel().waitFor()
   assert.equal(await search().inputValue(), 'cw-model', 'All lines share the same query and cache')
@@ -186,6 +232,25 @@ try {
   assert.equal(await page.getByLabel('单价 · USD', { exact: true }).first().inputValue(), '0')
   assert.equal(await page.getByLabel('成本单价 · USD', { exact: true }).first().inputValue(), '')
   assert.equal(await page.getByLabel('数量', { exact: true }).first().inputValue(), '7')
+  await page.evaluate(() => { window.__holdDetailId = window.__products[1].id })
+  await detailsButton(1).click()
+  await page.waitForFunction(() => typeof window.__releaseDetail === 'function')
+  await closeDetails(1)
+  await detailsButton(2).click()
+  await details.getByText('USD 7.25', { exact: true }).waitFor()
+  await page.evaluate(async () => {
+    window.__holdDetailId = null
+    window.__releaseDetail()
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  assert.ok((await details.innerText()).includes(firstName))
+  assert.equal((await details.innerText()).includes(foreignName), false, 'Late response for another line cannot replace this product')
+  await closeDetails(2)
+  await detailsButton(1).click()
+  await details.getByText('EUR 18.50', { exact: true }).waitFor()
+  assert.ok((await details.innerText()).includes(foreignName))
+  await closeDetails(1)
+  assert.equal(await page.getByLabel('单价 · USD', { exact: true }).first().inputValue(), '0', 'Viewing details preserves the quotation price')
   await expectLoads(1)
 
   const previousVisitUrls = await page.evaluate(() => [...window.__createdObjectUrls])
@@ -225,6 +290,14 @@ try {
   assert.equal(await panel().evaluate(node => node.scrollWidth <= node.clientWidth), true, 'Long product text does not overflow drawer')
   await close()
   await page.screenshot({ path: `${output}/editor-mobile.png`, fullPage: true, animations: 'disabled' })
+  await open().click(); await choose(longName).click()
+  await detailsButton(1).click(); await details.getByText('Supplier A', { exact: true }).waitFor()
+  await page.screenshot({ path: `${output}/product-details-mobile.png`, animations: 'disabled' })
+  const detailBounds = await details.boundingBox()
+  assert.ok(detailBounds && detailBounds.x >= -1 && detailBounds.x + detailBounds.width <= 391)
+  assert.equal(await details.evaluate(node => node.scrollWidth <= node.clientWidth), true, 'Long product details fit the mobile dialog')
+  assert.equal(await details.locator('img').count(), 0)
+  await closeDetails(1)
   assert.equal(await page.evaluate(() => window.__writes), 0, 'Browsing and selection never saves or generates a quote')
 
   await page.setViewportSize({ width: 1440, height: 1100 })
@@ -271,5 +344,5 @@ try {
   await page.screenshot({ path: `${output}/list-mobile.png`, animations: 'disabled' })
   assert.equal(await page.evaluate(() => window.__writes), 0)
   assert.deepEqual(errors, [])
-  console.log('PASS: lazy first load, pending deduplication, shared per-visit data/query/scroll/thumbnail cache across lines, object URL cleanup, >500 searchable items, multilingual/code searches, empty cache, explicit error retry, remount refresh, selection/defaults/image order, replacement cancellation, currency mismatch, keyboard/focus, 390px layout, list GET search/clear/count/empty states and pagination search preservation. Real components with isolated I/O; no live database.')
+  console.log('PASS: picker search/cache, selection/replacement, currencies and image order; text-only detail reads, multiline source/cost, retry, row switching, stale responses, keyboard scrolling/focus and 390px layout; list search and pagination. Real components with isolated I/O; no live database.')
 } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)) }

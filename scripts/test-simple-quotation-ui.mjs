@@ -18,6 +18,16 @@ export const usePathname=()=>'/admin/sales-quotations';
 export const useSearchParams=()=>new URLSearchParams();
 export const unstable_rethrow=()=>{};
 export async function loadCommonQuotationProducts(){return {success:true,reason:'已加载',data:[{id:'cmockproduct00000000000000',name:'Cotton Workwear',description:'Material: Cotton\\nColor: Navy',unit:'pcs',unitPrice:'12.50',currency:'USD',active:true,images:[]}]};}
+export async function loadCommonQuotationProductDetails(id) {
+ const [product] = (await loadCommonQuotationProducts()).data;
+ if (product.id !== id) return {success:false,code:'NOT_FOUND',reason:'产品不存在'};
+ return {success:true,reason:'已加载',data:{
+  id,nameEn:product.name,nameZh:null,internalNumber:'QP-COTTON',model:null,sku:null,status:'ACTIVE',category:'',
+  unit:product.unit,moq:null,specifications:'',standards:'',certificates:'',description:product.description,packaging:'',
+  internalNotes:null,productSource:'Fixture supplier',costPriceText:'',unitPrice:product.unitPrice,unitCost:null,currency:product.currency,
+  sources:[],costRecords:[]
+ }};
+}
 async function save(input) {
  emit({saves:state.saves+1,version:state.version+1});
  if (state.mode==='conflict') return { success:false,code:'VERSION_CONFLICT',reason:'报价已变更，请刷新后重试' };
