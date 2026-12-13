@@ -51,6 +51,7 @@ Certifications, test reports and protection levels apply to the specific product
 - [Safety boot size guide](${siteUrl}/tools/size-guide): Sizing reference to use with the selected model's size chart and sample fitting.
 - [Hard hat class decoder](${siteUrl}/tools/hard-hat-class-decoder): Reference for Type I/II and Class G/E/C terminology.
 - [PPE quantity calculator](${siteUrl}/tools/ppe-calculator): Estimate procurement quantities from workforce and usage assumptions.
+- [PPE custom logo preview](${siteUrl}/tools/ppe-logo-preview): Preview company logos locally on safety helmets, hi-vis vests, reflective jackets and work gloves before requesting an OEM quote.
 
 ## Optional
 

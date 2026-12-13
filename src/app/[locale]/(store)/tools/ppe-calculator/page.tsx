@@ -5,8 +5,9 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import theme from '../tools-theme.module.css'
+import { ToolIntro } from '../tool-intro'
 import { Link } from '@/i18n/navigation'
-import { ChevronRight, Home, Clock, RefreshCw, FileCheck, Info } from 'lucide-react'
+import { ChevronRight, Clock, RefreshCw, FileCheck, Info } from 'lucide-react'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
 import { PpeCalculator } from './calculator-client'
@@ -169,28 +170,7 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
       <JsonLd data={localizeToolMetadata(locale, toolJsonLd)} />
       <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
 
-      <nav className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)] pt-4 text-xs">
-        <ol className="flex items-center gap-1.5 text-muted-foreground">
-          <li>
-            <Link href="/" className="hover:text-foreground transition-colors">
-              <Home className="h-3.5 w-3.5" />
-            </Link>
-          </li>
-          <ChevronRight className="h-3 w-3" />
-          <li>
-            <Link href="/tools" className="hover:text-foreground transition-colors">{labels.tools}</Link>
-          </li>
-          <ChevronRight className="h-3 w-3" />
-          <li className="text-foreground font-medium">{labels.ppeCalculator}</li>
-        </ol>
-      </nav>
-
-      {/* Hero */}
-      <header data-tool-hero className={[theme.hero, "mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]"].join(" ")}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">{labels.planningToolFree}</p>
-        <h1 className="mb-5 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{labels.ppeQuantityCalculator}</h1>
-        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{labels.startWithAConstructionMiningOrWarehouseExample}</p>
-      </header>
+      <ToolIntro slug="ppe-calculator" locale={locale} />
 
       <div className="mx-auto max-w-[var(--tools-width)] px-[var(--tools-gutter)]">
         <PpeCalculator />

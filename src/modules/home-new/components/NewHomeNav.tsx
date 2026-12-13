@@ -9,6 +9,7 @@ import { Link, usePathname } from "@/i18n/navigation"
 import type { AlternatePaths } from "@/i18n/alternate-paths"
 import { MiniQuote } from "@/components/store/mini-quote"
 import type { buildProductCategoryNavigation } from "@/lib/product-category-navigation"
+import { salesEmail, salesPhone } from "@/lib/storefront-contacts"
 import { Mail, Menu, MessageCircle, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { QuoteDrawer } from "./QuoteRequestForm"
@@ -17,6 +18,7 @@ import { pointerPressHandlers } from "./pointerPress"
 import { ScrollProgress } from "./ScrollProgress"
 import { ProductsNavMenu } from "./ProductsNavMenu"
 import { LocaleCurrencySwitch } from "./LocaleCurrencySwitch"
+import { ContactLinks } from "./ContactMenu"
 
 const brandNameZh = "粤来发劳保"
 
@@ -45,8 +47,8 @@ export function NewHomeTopBar({ alternatePaths }: { alternatePaths?: AlternatePa
           <span>{t('22YearsPpeManufacturingOemOdmQuoteIn24Hours')}</span>
         </div>
         <div className={styles.topLinks}>
-          <a href="mailto:sales@laifappe.com">sales@laifappe.com</a>
-          <a href="tel:+8618029309938">+86 180 2930 9938</a>
+          <a href={`mailto:${salesEmail}`}>{salesEmail}</a>
+          <a href={salesPhone.tel}>{salesPhone.label}</a>
           <LocaleCurrencySwitch alternatePaths={alternatePaths} />
         </div>
       </div>
@@ -85,22 +87,25 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
       setMenuOpen(false)
       menuButtonRef.current?.focus()
     }
-    const outside = (event: globalThis.PointerEvent) => {
+    const outside = (event: globalThis.PointerEvent | FocusEvent) => {
       if (!(event.target instanceof Node) || headerRef.current?.contains(event.target)) return
-      const focusWasInMenu = menuRef.current?.contains(document.activeElement)
       setMenuOpen(false)
-      if (focusWasInMenu) menuButtonRef.current?.focus()
+      if (event.type === "pointerdown" && menuRef.current?.contains(document.activeElement)) {
+        menuButtonRef.current?.focus()
+      }
     }
     closeForDesktop()
     desktop.addEventListener("change", closeForDesktop)
     document.addEventListener("keydown", keydown)
     document.addEventListener("pointerdown", outside)
+    document.addEventListener("focusin", outside)
     const closeForNavigation = () => setMenuOpen(false)
     window.addEventListener("popstate", closeForNavigation)
     return () => {
       desktop.removeEventListener("change", closeForDesktop)
       document.removeEventListener("keydown", keydown)
       document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("focusin", outside)
       window.removeEventListener("popstate", closeForNavigation)
     }
   }, [menuOpen])
@@ -171,7 +176,7 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
             <a
               aria-label={t('email')}
               className={`${styles.navBtn} ${styles.btnEmailNav}`}
-              href="mailto:sales@laifappe.com"
+              href={`mailto:${salesEmail}`}
               title={t('email')}
             >
               <span className={styles.mailIcon} aria-hidden="true">
@@ -182,7 +187,7 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
             <a
               aria-label={t('whatsapp')}
               className={`${styles.navBtn} ${styles.btnWa}`}
-              href="https://wa.me/8618029309938"
+              href={salesPhone.whatsapp}
               title={t('whatsapp')}
             >
               <span className={styles.chatIcon} aria-hidden="true">
@@ -258,10 +263,7 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
           </nav>
           <LocaleCurrencySwitch alternatePaths={alternatePaths} mobile />
           <div className={styles.toolsMobileContacts}>
-            <a className={styles.btnEmailNav} href="mailto:sales@laifappe.com">
-              <Mail size={16} aria-hidden="true" />{t('emailSales')}</a>
-            <a className={styles.btnWa} href="https://wa.me/8618029309938">
-              <MessageCircle size={16} aria-hidden="true" />{t('whatsapp')}</a>
+            <ContactLinks />
           </div>
         </div>
       </header>

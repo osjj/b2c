@@ -1,11 +1,12 @@
 import { getDefaultCurrency } from '@/lib/currency/config'
 import { JsonLd } from '@/components/seo/json-ld'
-import { getToolCopy, localizeToolMetadata } from '@/lib/tool-copy'
+import { getToolCopy, localizeToolMetadata, type ToolMessageKey } from '@/lib/tool-copy'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { ArrowRight, Calculator, Check, ChevronRight, Hand, HardHat, Ruler, ScanLine, Sparkles, TableProperties } from 'lucide-react'
+import Image from 'next/image'
+import { ArrowRight, CircleCheck } from 'lucide-react'
 import styles from './tools.module.css'
 import { TOOLS_HUB_RELATED_GUIDES } from '@/lib/tool-related-guides'
 
@@ -50,65 +51,88 @@ export const generateMetadata = createPageMetadata('/tools', locale => localizeT
 }))
 
 interface ToolEntry {
-  href: string
+  slug: string
   title: string
   description: string
+  cardTitle: ToolMessageKey
+  summary: ToolMessageKey
+  action: ToolMessageKey
 }
 
 const TOOLS: ToolEntry[] = [
   {
-    href: '/tools/ai-quote',
-    title: 'AI Quote Generator',
+    slug: 'ppe-logo-preview',
+    title: 'PPE Custom Logo Preview',
     description:
-      'Describe your workforce, job site and hazards — get a customised PPE procurement quote in seconds, exportable to PDF and Excel.',
+      'Preview your company logo or text on safety helmets, hi-vis vests, reflective jackets, and coated work gloves locally in your browser before requesting an OEM quote.',
+    cardTitle: 'hubLogoTitle',
+    summary: 'hubLogoSummary',
+    action: 'hubLogoAction',
   },
   {
-    href: '/tools/ppe-calculator',
+    slug: 'ppe-calculator',
     title: 'PPE Quantity Calculator',
     description:
       'Estimate monthly PPE consumption by role, headcount and shift rotation. Plan replenishment with confidence.',
+    cardTitle: 'hubPlannerTitle',
+    summary: 'hubPlannerSummary',
+    action: 'hubPlannerAction',
   },
   {
-    href: '/tools/size-guide',
-    title: 'Safety Boot Size Guide',
-    description:
-      'Convert between US / EU / UK / China footwear sizing and match width fittings to your fleet.',
-  },
-  {
-    href: '/tools/compliance-checker',
-    title: 'Compliance Label Decoder',
-    description:
-      'Paste a footwear label with its standard and year to interpret supported markings and flag conflicts or unknown codes.',
-  },
-  {
-    href: '/tools/hard-hat-class-decoder',
-    title: 'Hard Hat Class Decoder',
-    description:
-      'Decode Type I vs Type II and Class G, Class E, and Class C before adding head protection to an RFQ.',
-  },
-  {
-    href: '/tools/footwear-size-allocation',
+    slug: 'footwear-size-allocation',
     title: 'Safety Footwear Bulk Size Allocator',
     description:
       'Combine size counts by model and color, add spare pairs, adjust final quantities, and export Excel or prepare an RFQ.',
+    cardTitle: 'hubAllocationTitle',
+    summary: 'hubAllocationSummary',
+    action: 'hubAllocationAction',
   },
   {
-    href: '/tools/glove-marking-decoder',
+    slug: 'compliance-checker',
+    title: 'Compliance Label Decoder',
+    description:
+      'Paste a footwear label with its standard and year to interpret supported markings and flag conflicts or unknown codes.',
+    cardTitle: 'hubFootwearTitle',
+    summary: 'hubFootwearSummary',
+    action: 'hubFootwearAction',
+  },
+  {
+    slug: 'glove-marking-decoder',
     title: 'Glove Marking Decoder',
     description:
       'Interpret supported EN388 and EN407 glove markings, check edition context, and keep unresolved text visible in a complete report.',
+    cardTitle: 'gloveMarkings',
+    summary: 'hubGlovesSummary',
+    action: 'hubGlovesAction',
+  },
+  {
+    slug: 'size-guide',
+    title: 'Safety Boot Size Guide',
+    description:
+      'Convert between US / EU / UK / China footwear sizing and match width fittings to your fleet.',
+    cardTitle: 'hubBootTitle',
+    summary: 'hubBootSummary',
+    action: 'hubBootAction',
+  },
+  {
+    slug: 'hard-hat-class-decoder',
+    title: 'Hard Hat Class Decoder',
+    description:
+      'Decode Type I vs Type II and Class G, Class E, and Class C before adding head protection to an RFQ.',
+    cardTitle: 'hubHelmetTitle',
+    summary: 'hubHelmetSummary',
+    action: 'hubHelmetAction',
+  },
+  {
+    slug: 'ai-quote',
+    title: 'AI Quote Generator',
+    description:
+      'Describe your workforce, job site and hazards — get a customised PPE procurement quote in seconds, exportable to PDF and Excel.',
+    cardTitle: 'aiQuoteGenerator2',
+    summary: 'hubQuoteSummary',
+    action: 'hubQuoteAction',
   },
 ]
-
-const TASK_DETAILS: Record<string, { input: string; output: string; action: string }> = {
-  '/tools/ai-quote': { input: 'Workforce, job site and hazards', output: 'PPE quote draft with PDF and Excel export', action: 'Open quote generator' },
-  '/tools/ppe-calculator': { input: 'Workforce, usage rates and unit prices', output: 'Consumption, whole-unit purchase plan and CSV', action: 'Plan PPE quantities' },
-  '/tools/size-guide': { input: 'Shoe size or foot measurements', output: 'Regional size equivalents and fit guidance', action: 'Convert boot sizes' },
-  '/tools/compliance-checker': { input: 'Footwear label, standard and edition year', output: 'Code meanings, edition conflicts and unknown tokens', action: 'Decode footwear labels' },
-  '/tools/hard-hat-class-decoder': { input: 'Hard hat type and electrical class', output: 'Impact coverage, class limits and buyer checks', action: 'Compare hard hat classes' },
-  '/tools/footwear-size-allocation': { input: 'Size counts by model, color and size system', output: 'Final size allocation, Excel and editable RFQ', action: 'Build a bulk size order' },
-  '/tools/glove-marking-decoder': { input: 'EN388 or EN407 glove markings and edition', output: 'Position-by-position meanings, warnings and report', action: 'Decode glove markings' },
-}
 
 export default async function ToolsIndexPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
@@ -145,7 +169,7 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
           inLanguage: locale,
           name: tool.title,
           description: tool.description,
-          url: `${siteUrl}${tool.href}`,
+          url: `${siteUrl}/tools/${tool.slug}`,
           applicationCategory: 'BusinessApplication',
           offers: { '@type': 'Offer', price: '0', priceCurrency: getDefaultCurrency(locale) },
         },
@@ -153,10 +177,6 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
     },
   }
 
-  const taskOrder = [TOOLS[1], TOOLS[5], TOOLS[3], TOOLS[6], TOOLS[2], TOOLS[4], TOOLS[0]]
-  const displayTitles = ['Quantity & budget planner', 'Bulk footwear size allocator', 'Footwear label decoder', 'Glove marking decoder', 'Boot size converter', 'Hard hat class decoder', 'AI quote generator']
-  const disciplines = ['Planning / CSV', 'Bulk sizing / Excel', 'Standards / Footwear', 'Standards / Gloves', 'Sizing / Footwear', 'Standards / Head protection', 'Quoting / AI-assisted']
-  const icons = [Calculator, TableProperties, ScanLine, Hand, Ruler, HardHat, Sparkles]
   const toolCount = String(TOOLS.length).padStart(2, '0')
 
   return (
@@ -165,50 +185,46 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
       <JsonLd data={localizeToolMetadata(locale, collectionJsonLd)} />
       <div className={styles.workbench}>
         <div className={styles.shell}>
-          <nav aria-label={labels.breadcrumb} className={styles.breadcrumb}>
-            <Link href="/">{labels.home}</Link><ChevronRight size={12} aria-hidden="true" /><span aria-current="page">{labels.tools}</span>
-          </nav>
           <header className={styles.intro} data-tool-hero>
             <div>
-              <p className={styles.kicker}><span aria-hidden="true" />{labels.procurementWorkbench}</p>
-              <h1>{labels.knowWhat}<br /> {labels.toOrder}<span>{labels.knowOrder}</span></h1>
-              <p className={styles.introCopy}>{labels.workOutQuantitiesCheckTheSpecificationGetThe}<br className={styles.desktopBreak} /> {labels.practicalPpeToolsForTheDecisionsBeforeAn}</p>
-              <Link href="/tools#tool-directory-title" className={styles.explore}>{labels.findYourTool}<ArrowRight size={17} aria-hidden="true" /></Link>
+              <h1 id="tool-directory-title">{labels.hubHeading} <span>{labels.hubHeadingAccent}</span></h1>
+              <p>{labels.hubIntro}</p>
             </div>
-            <div className={styles.introNote}>
-              <div className={styles.deskGraphic} aria-hidden="true">
-                <div className={styles.graphicSheet}><span>{labels.orderPlanning}</span><div className={styles.graphicBars}><i /><i /><i /><i /><i /></div><div className={styles.graphicRule} /><div className={styles.graphicRule} /></div>
-                <span className={styles.graphicCheck}><Check size={24} /></span>
-                <span className={styles.graphicRuler}><Ruler size={28} /></span>
-                <span className={styles.graphicScan}><ScanLine size={24} /></span>
-              </div>
-              <span className={styles.smallLabel}>{labels.builtForTheBuyingDesk}</span>
-              <p>{labels.fromWorkforceNumbers}<br />{labels.toAClearerSupplierBrief}</p>
-              <span className={styles.access}>{labels.freeToUse} <span aria-hidden="true">/</span> {labels.noSignup}</span>
+            <div className={styles.access}>
+              <span><CircleCheck size={17} aria-hidden="true" />{labels.freeToUse}</span>
+              <span><CircleCheck size={17} aria-hidden="true" />{labels.noSignup}</span>
             </div>
           </header>
 
-          <section aria-labelledby="tool-directory-title" className={styles.directory}>
-            <div className={styles.sectionLine}>
-              <h2 id="tool-directory-title">{labels.chooseYourTask}</h2>
-              <span className={styles.smallLabel}>01—{text(toolCount)} <span aria-hidden="true">/</span> {labels.tools}</span>
-            </div>
+          <section aria-labelledby="tool-directory-title">
             <div className={styles.toolGrid}>
-              {taskOrder.map((tool, index) => {
-                const Icon = icons[index]
-                return (
-                <Link key={tool.href} href={tool.href} data-tool-entry={index + 1} className={[styles.tool, index === 0 ? styles.featured : ''].join(' ')}>
-                  <div className={styles.toolMeta}><span className={styles.number}>{text(String(index + 1).padStart(2, '0'))}</span><span>{text(disciplines[index])}</span><ArrowRight size={19} aria-hidden="true" /></div>
-                  <span className={styles.toolIcon}><Icon size={24} strokeWidth={1.7} aria-hidden="true" /></span>
-                  <h3>{text(displayTitles[index])}</h3>
-                  <dl className={styles.toolDetails}>
-                    <div><dt>{labels.bring}</dt><dd>{text(TASK_DETAILS[tool.href].input)}</dd></div>
-                    <div><dt>{labels.get}</dt><dd>{text(TASK_DETAILS[tool.href].output)}</dd></div>
-                  </dl>
-                  {index === 0 && <svg className={styles.planDrawing} viewBox="0 0 144 90" fill="none" aria-hidden="true"><path d="M5 80H140M5 10V80" stroke="currentColor" strokeWidth="1" /><path d="M22 79V51H39V79M56 79V30H73V79M90 79V9H107V79" stroke="currentColor" strokeWidth="1.5" /><path d="M31 43L64 21L100 1" stroke="currentColor" strokeDasharray="3 4" /><path d="M118 79V48H134V79" fill="currentColor" /></svg>}
-                  <span className={styles.toolAction}>{text(TASK_DETAILS[tool.href].action)}<ArrowRight size={16} aria-hidden="true" /></span>
+              {TOOLS.map((tool, index) => (
+                <Link
+                  key={tool.slug}
+                  href={`/tools/${tool.slug}`}
+                  className={styles.tool}
+                  data-tool={tool.slug}
+                  data-tool-entry={index + 1}
+                >
+                  <div className={styles.art}>
+                    <span className={styles.number} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                    <Image
+                      src={`/tools/directory/${tool.slug}.webp`}
+                      alt=""
+                      fill
+                      unoptimized
+                      loading="eager"
+                    />
+                  </div>
+                  <div className={styles.toolBody}>
+                    <h2>{labels[tool.cardTitle]}</h2>
+                    <p>{labels[tool.summary]}</p>
+                    <span className={styles.toolAction}>
+                      {labels[tool.action]}<ArrowRight size={17} aria-hidden="true" />
+                    </span>
+                  </div>
                 </Link>
-              )})}
+              ))}
             </div>
             <p className={styles.directoryNote}>{labels.aPlanningStartingPointConfirmFitSiteRequirements}</p>
           </section>

@@ -1,0 +1,113 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
+  gap: 20px;
+  align-items: start;
+}
+.form,.result {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 28px);
+  line-height: 1.55;
+  font-size: 14px;
+}
+.top,.choice,.notice,.readout,.checks li,.links,.actions,.layout a,.top button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top { flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.layout svg { flex: none; }
+.layout a,.top button {
+  font-weight: 650;
+  font-size: 13px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--tool-deep);
+  text-decoration: none;
+}
+.top button { padding: 0 7px; min-width: 44px; justify-content: center; }
+.top button:hover,.guide:hover { text-decoration: underline; text-underline-offset: 3px; }
+.form fieldset { min-width: 0; margin-top: 16px; }
+.form fieldset + fieldset { margin-top: 24px; }
+.form legend { font-weight: 720; font-size: 16px; padding: 0; }
+.form legend span { color: var(--tools-accent); margin-right: 8px; font-size: 13px; }
+.options {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 9px;
+  background: #fff;
+  border: 1px solid var(--tools-line);
+  border-radius: 10px;
+  padding: 12px;
+  min-height: 66px;
+  font-weight: 620;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.choice input { grid-area: 1 / 3; accent-color: var(--tools-accent); width: 17px; height: 17px; cursor: pointer; }
+.choice svg { color: var(--tools-accent); }
+.choice:hover { border-color: var(--tools-accent); }
+.choice:has(:checked) {
+  background: var(--tool-tint);
+  color: var(--tool-deep);
+  border-color: var(--tools-accent);
+  box-shadow: inset 0 0 0 .5px var(--tools-accent);
+}
+.choice:has(:focus-visible) { outline: 2px solid var(--tools-accent); outline-offset: 3px; }
+.form fieldset p,.caveat { color: var(--tools-muted); font-size: 13px; }
+.layout .guide { width: fit-content; margin-top: 8px; }
+.layout .jump { display: none; }
+.readout {
+  padding: 16px 18px;
+  background: var(--tool-tint);
+  border-radius: 11px;
+  gap: 16px;
+  color: var(--tool-deep);
+}
+.readout h2 { font-size: clamp(25px,2.3vw,34px); letter-spacing: -.035em; line-height: 1.2; color: var(--tools-ink); }
+.readout p { font-size: 13px; font-weight: 600; }
+[data-motion='running'] .readout h2 { animation: update .22s ease-out; }
+@keyframes update { from { transform: translateY(4px); opacity: .65; } }
+.comparison { padding: 0 14px 12px; border-bottom: 1px solid var(--tools-line); font-size: 13px; }
+.comparison p + p { margin-top: 5px; color: var(--tools-muted); }
+.checks { display: grid; gap: 7px; margin: 16px 0; }
+.checks li,.notice { align-items: flex-start; }
+.checks svg,.notice svg { margin-top: 2px; color: var(--tools-accent); }
+.notice { padding: 12px 14px; background: #fff5df; color: #713c0b; border-radius: 8px; font-size: 13px; margin-top: 8px; }
+.caveat { margin: 14px 0 18px; }
+.actions,.links { flex-wrap: wrap; }
+.links { margin-top: 16px; border-top: 1px solid var(--tools-line); padding-top: 16px; }
+.links a,.layout .jump {
+  flex: 1 1 185px;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid var(--tools-line);
+  border-radius: 8px;
+  line-height: 1.3;
+  text-align: center;
+}
+.links a:first-child,.layout .jump { color: white; background: var(--tools-accent); border-color: var(--tools-accent); }
+.links a:hover,.layout .jump:hover { background: var(--tool-deep); color: #fff; }
+@media (max-width:1100px) {
+  .choice { font-size: 13px; padding: 10px; }
+  .choice svg { width: 18px; }
+}
+@media (max-width:900px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .layout .jump { display: flex; margin-top: 4px; }
+}
+@media (max-width:560px) {
+  .options { gap: 7px; }
+  .choice { grid-template-columns: 1fr auto; gap: 6px; align-content: start; overflow-wrap: anywhere; }
+  .choice input { grid-area: 1 / 2; }
+  .choice span { grid-column: 1 / -1; }
+  .readout { gap: 8px; padding: 14px 11px; }
+  .readout svg { width: 26px; }
+  .form fieldset { margin-top: 10px; }
+}

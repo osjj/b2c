@@ -5,11 +5,12 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { ArrowRight, BookOpen, ChevronRight, Home, ListChecks } from 'lucide-react'
+import { ArrowRight, BookOpen, ListChecks } from 'lucide-react'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
 import { GLOVE_BUYER_CHECKS, GLOVE_EDITIONS, GLOVE_REFERENCE_CHECKED, GLOVE_REFERENCE_SOURCES } from '@/lib/glove-marking-reference'
 import theme from '../tools-theme.module.css'
+import { ToolIntro } from '../tool-intro'
 import styles from './decoder.module.css'
 import { GloveMarkingDecoder } from './decoder-client'
 
@@ -62,20 +63,7 @@ export default async function GloveMarkingDecoderPage({ params }: LocalePageProp
   return (
     <div className={`${theme.page} ${styles.page}`}>
       <JsonLd data={localizeToolMetadata(locale, structuredData)} />
-      <nav className={styles.breadcrumb} aria-label={labels.breadcrumb}><ol>
-        <li><Link href="/" aria-label={labels.home}><Home size={14} aria-hidden="true" /></Link></li>
-        <li aria-hidden="true"><ChevronRight size={12} /></li>
-        <li><Link href="/tools">{labels.tools}</Link></li>
-        <li aria-hidden="true"><ChevronRight size={12} /></li>
-        <li aria-current="page">{labels.gloveMarkingDecoder}</li>
-      </ol></nav>
-
-      <header data-tool-hero className={`${theme.hero} ${styles.hero}`}>
-        <p>{labels.gloveMarkingsFreeReferenceTool}</p>
-        <h1>{labels.readTheCode}<br className={styles.mobileBreak} /> {labels.keepTheContext}</h1>
-        <p>{labels.decodeEn388AndEn407GloveMarkings}</p>
-        <div className={styles.heroFacts}><span>{labels.mechanicalAmpThermalMarkings}</span><span>{labels.editionSpecificInterpretation}</span><span>{labels.processedInYourBrowser}</span></div>
-      </header>
+      <ToolIntro slug="glove-marking-decoder" locale={locale} />
 
       <div className={styles.container}>
         <GloveMarkingDecoder />

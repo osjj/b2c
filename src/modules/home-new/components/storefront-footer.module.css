@@ -4,6 +4,11 @@
   --footer-muted: #c9c0b3;
   --footer-rule: #433a31;
   --footer-highlight: #ff8550;
+  --phone-accent: var(--footer-highlight);
+  --phone-rule: var(--footer-rule);
+  --phone-chat-ink: #89ebb0;
+  --phone-chat-bg: #193427;
+  --phone-chat-hover: #234a37;
   background: var(--footer-ink);
   border-top: 4px solid var(--catalog-accent, #c83a06);
   color: var(--footer-paper);
@@ -133,7 +138,7 @@
   border-block: 1px solid var(--footer-rule);
   display: grid;
   gap: 24px;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(258px, 1.35fr);
   padding-block: clamp(24px, 3vw, 42px);
 }
 
@@ -173,7 +178,8 @@
   width: fit-content;
 }
 
-.group a:hover,
+.group > a:hover,
+.contact a:hover,
 .bottom a:hover {
   color: var(--footer-paper);
   text-decoration: underline;
@@ -187,6 +193,11 @@
 
 .contact svg {
   color: var(--footer-highlight);
+}
+
+.contact {
+  border-top: 1px solid var(--footer-rule);
+  padding-top: 8px;
 }
 
 .bottom {
@@ -219,7 +230,7 @@
 
 @media (max-width: 760px) {
   .directory {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 1fr);
     gap: 22px 16px;
   }
 

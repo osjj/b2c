@@ -178,6 +178,7 @@
 
 .topLinks {
   font-weight: 700;
+  flex-shrink: 0;
   gap: 20px;
 }
 
@@ -5660,6 +5661,11 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true'] .navRight :is(.btnEmailNav,.btnWa) { padding-inline: 8px; }
 }
 
+@media (1024px <= width < 1152px) {
+  .nav:lang(fr) .navRight :is(.btnEmailNav,.btnWa) { width: 44px; }
+  .nav:lang(fr) .navRight :is(.btnEmailNav,.btnWa) .navBtnText { display: none; }
+}
+
 @media (max-width: 1023px) {
   .page:has(> .navSticky > .nav[data-industrial-page='true']) {
     --catalog-header-height: 60px;
@@ -5668,7 +5674,6 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true'] .mobileMenu {
     background: var(--catalog-paper);
     border-bottom: 1px solid var(--catalog-ink);
-    max-height: calc(100dvh - var(--catalog-header-height));
   }
 
   .nav[data-industrial-page='true'] .mobileMenu nav > a {
@@ -5680,6 +5685,12 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true'] .mobileMenu nav > a[aria-current='page'] {
     background: #e9dfd1;
     color: var(--catalog-accent);
+  }
+}
+
+@media (768px < width < 1024px) and (pointer: coarse) {
+  .nav[data-industrial-page='true'] .mobileMenu {
+    max-height: calc(100dvh - 56px - var(--catalog-header-height));
   }
 }
 
@@ -5708,18 +5719,11 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true'] .navRight :is(.btnEmailNav,.btnWa,.btnAccentNav) .navBtnText { display: none; }
   .nav[data-industrial-page='true'] .btnAccentNav .arr { font-size: 19px; }
 
-  .nav[data-industrial-page='true'] .toolsMobileContacts { display: flex; gap: 8px; padding: 0 12px 12px; }
-  .nav[data-industrial-page='true'] .toolsMobileContacts a {
-    align-items: center;
-    display: inline-flex;
-    flex: 1;
-    font-size: 13px;
-    gap: 8px;
-    justify-content: center;
-    min-height: 44px;
-    transition: background-color var(--home-duration-feedback) ease;
+  .nav[data-industrial-page='true'] .toolsMobileContacts {
+    display: block;
+    padding: 0 16px 12px;
+    border-top: 1px solid var(--catalog-line);
   }
-  .nav[data-industrial-page='true'] .toolsMobileContacts a::after { display: none; }
 }
 
 @media (max-width: 360px) {

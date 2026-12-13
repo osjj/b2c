@@ -4,5 +4,5 @@ export const storefrontStaticPaths: ReadonlySet<string> = new Set([
   '/faq', '/newpage', '/news', '/privacy', '/products', '/quote', '/solutions', '/terms',
   '/tools', '/tools/ai-quote', '/tools/compliance-checker', '/tools/footwear-size-allocation',
   '/tools/glove-marking-decoder', '/tools/hard-hat-class-decoder', '/tools/ppe-calculator',
-  '/tools/size-guide', '/login', '/register',
+  '/tools/ppe-logo-preview', '/tools/size-guide', '/login', '/register',
 ])

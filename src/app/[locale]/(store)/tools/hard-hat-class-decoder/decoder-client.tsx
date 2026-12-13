@@ -3,9 +3,11 @@ import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import theme from '../tools-theme.module.css'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from '@/i18n/navigation'
-import { ArrowRight, CheckCircle2, HardHat } from 'lucide-react'
+import { ArrowDown, ArrowDownToLine, ArrowRight, Check, Fan, HardHat, Info, Move, Pin, RotateCcw, Shield, Unplug, X, Zap } from 'lucide-react'
+import { CopyInterpretation } from '../copy-interpretation'
+import styles from './decoder.module.css'
 
 const LINK_SOURCE = 'tool-hard-hat-class-decoder'
 
@@ -48,14 +50,6 @@ const ELECTRICAL_OPTIONS = [
 type ImpactOptionId = (typeof IMPACT_OPTIONS)[number]['id']
 type ElectricalOptionId = (typeof ELECTRICAL_OPTIONS)[number]['id']
 
-function isImpactOptionId(value: string): value is ImpactOptionId {
-  return IMPACT_OPTIONS.some((option) => option.id === value)
-}
-
-function isElectricalOptionId(value: string): value is ElectricalOptionId {
-  return ELECTRICAL_OPTIONS.some((option) => option.id === value)
-}
-
 function getRecommendation(impact: ImpactOptionId, electrical: ElectricalOptionId) {
   const type = impact === 'top-side' ? 'Type II' : 'Type I'
   const classCode =
@@ -85,128 +79,156 @@ function getRecommendation(impact: ImpactOptionId, electrical: ElectricalOptionI
     warnings.push('Type II is useful for lateral impact risk, scaffold work, climbing-style helmets, and complex equipment zones.')
   }
 
-  return {
-    type,
-    classCode,
-    summary: `${type} ${classCode}`,
-    notes: warnings,
-  }
+  return { type, classCode, notes: warnings }
 }
+
+const ICONS = {
+  top: ArrowDownToLine,
+  'top-side': Move,
+  none: Unplug,
+  low: Shield,
+  high: Zap,
+  conductive: Fan,
+}
+
+interface Conditions {
+  impact: ImpactOptionId
+  electrical: ElectricalOptionId
+}
+
+const initial: Conditions = { impact: 'top', electrical: 'low' }
 
 export function HardHatDecoder() {
   const { labels, text } = useToolCopy()
-  const [impact, setImpact] = useState<ImpactOptionId>('top')
-  const [electrical, setElectrical] = useState<ElectricalOptionId>('low')
+  const [current, setCurrent] = useState(initial)
+  const [pinned, setPinned] = useState<Conditions | null>(null)
 
-  const recommendation = useMemo(
-    () => getRecommendation(impact, electrical),
-    [impact, electrical],
-  )
+  function describe({ impact, electrical }: Conditions) {
+    const result = getRecommendation(impact, electrical)
+    const impactOption = IMPACT_OPTIONS.find(option => option.id === impact) ?? IMPACT_OPTIONS[0]
+    const electricalOption = ELECTRICAL_OPTIONS.find(option => option.id === electrical) ?? ELECTRICAL_OPTIONS[1]
+    return {
+      ...result,
+      impactOption, electricalOption,
+      heading: `${text(result.type)} · ${text(result.classCode)}`,
+      choices: [text(impactOption.label), text(electricalOption.label)].join(' / '),
+      notes: result.notes.map(note => text(note)),
+    }
+  }
+
+  const result = describe(current)
+  const comparison = pinned && describe(pinned)
+  const sameChoices = pinned?.impact === current.impact && pinned.electrical === current.electrical
+  const report = [
+    labels.hardHatClassDecoder2, result.choices,
+    `${labels.recommendedStartingPoint} — ${result.heading}`,
+    text(result.impactOption.description), text(result.electricalOption.description),
+    ...result.notes, labels.useThisAsAPurchasingStartingPointThe,
+  ].join('\n')
 
   return (
-    <section id="hard-hat-decoder" data-tool-panel aria-labelledby="hard-hat-decoder-heading" tabIndex={-1} className={`${theme.panel} scroll-mt-24 p-5 sm:p-6`}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(320px,0.7fr)]">
-        <div className="space-y-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{labels.quickDecoder}</p>
-            <h2 id="hard-hat-decoder-heading" className="mt-2 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">{labels.chooseTheHardHatTypeAndClass}</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">{labels.useThisAsAPurchasingStartingPointThe}</p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="text-sm font-semibold text-foreground">{labels.impactExposure}</span>
-              <select
-                value={impact}
-                onChange={(event) => {
-                  const value = event.target.value
-                  if (isImpactOptionId(value)) {
-                    setImpact(value)
-                  }
-                }}
-                className="mt-2 min-h-11 w-full rounded-none border bg-background px-3 text-sm outline-none transition-colors focus:border-primary"
-              >
-                {IMPACT_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {text(option.label)}
-                  </option>
-                ))}
-              </select>
-              <span className="mt-2 block text-xs leading-5 text-muted-foreground">
-                {text(IMPACT_OPTIONS.find((option) => option.id === impact)?.description)}
-              </span>
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-semibold text-foreground">{labels.electricalExposure}</span>
-              <select
-                value={electrical}
-                onChange={(event) => {
-                  const value = event.target.value
-                  if (isElectricalOptionId(value)) {
-                    setElectrical(value)
-                  }
-                }}
-                className="mt-2 min-h-11 w-full rounded-none border bg-background px-3 text-sm outline-none transition-colors focus:border-primary"
-              >
-                {ELECTRICAL_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {text(option.label)}
-                  </option>
-                ))}
-              </select>
-              <span className="mt-2 block text-xs leading-5 text-muted-foreground">
-                {text(ELECTRICAL_OPTIONS.find((option) => option.id === electrical)?.description)}
-              </span>
-            </label>
-          </div>
+    <div className={styles.layout}>
+      <section id="hard-hat-decoder" data-tool-panel aria-labelledby="hard-hat-decoder-heading" tabIndex={-1}
+        className={`${theme.panel} ${styles.form}`}>
+        <div className={styles.top}>
+          <h2 id="hard-hat-decoder-heading" className={theme.stepTitle}>{labels.toolHatOptions}</h2>
+          <button type="button" onClick={() => { setCurrent(initial); setPinned(null) }}>
+            <RotateCcw size={15} aria-hidden="true" />{labels.reset}
+          </button>
         </div>
 
-        <aside data-tool-results className={[theme.results, "rounded-none border bg-primary/5 p-5"].join(" ")}>
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-none bg-primary text-primary-foreground">
-              <HardHat className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{labels.recommendedStartingPoint}</p>
-              <p className="mt-1 text-2xl font-semibold text-foreground">
-                {text(recommendation.summary)}
-              </p>
-            </div>
-          </div>
-
-          <ul className="mt-5 space-y-3 text-sm leading-6 text-muted-foreground">
-            <li className="flex gap-2">
-              <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>{text(recommendation.type)} {labels.matchesTheSelectedImpactDirectionStartingPoint}</span>
-            </li>
-            <li className="flex gap-2">
-              <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>{text(recommendation.classCode)} {labels.isTheElectricalClassStartingPointToVerify}</span>
-            </li>
-            {recommendation.notes.map((note) => (
-              <li key={note} className="flex gap-2">
-                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>{text(note)}</span>
-              </li>
+        <fieldset>
+          <legend><span>01</span>{labels.impactExposure}</legend>
+          <div className={styles.options}>
+            {IMPACT_OPTIONS.map(option => (
+              <Choice key={option.id} group="impact" option={option} selected={option.id === current.impact}
+                onChoose={() => setCurrent({ ...current, impact: option.id })} />
             ))}
-          </ul>
-
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col">
-            <Link
-              href="/downloads/construction-ppe-rfq-template"
-              data-source={LINK_SOURCE}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-none bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >{labels.addToRfqTemplate}<ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/quote"
-              data-source={LINK_SOURCE}
-              className="inline-flex min-h-11 items-center justify-center rounded-none border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-            >{labels.requestHeadProtectionQuote}</Link>
           </div>
-        </aside>
-      </div>
-    </section>
+          <p>{text(result.impactOption.description)}</p>
+        </fieldset>
+        <fieldset>
+          <legend><span>02</span>{labels.electricalExposure}</legend>
+          <div className={styles.options}>
+            {ELECTRICAL_OPTIONS.map(option => (
+              <Choice key={option.id} group="electrical" option={option} selected={option.id === current.electrical}
+                onChoose={() => setCurrent({ ...current, electrical: option.id })} />
+            ))}
+          </div>
+          <p>{text(result.electricalOption.description)}</p>
+        </fieldset>
+
+        <Link className={styles.guide} href="/blog/type-1-vs-type-2-hard-hats">
+          {labels.readTypeIIiGuide}<ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <a className={styles.jump} href="#hat-result">{result.heading}<ArrowDown size={17} aria-hidden="true" /></a>
+      </section>
+
+      <aside id="hat-result" data-tool-results tabIndex={-1} className={`${theme.panel} ${styles.result}`}>
+        <div className={styles.readout} aria-live="polite" aria-atomic="true">
+          <HardHat size={32} aria-hidden="true" />
+          <div>
+            <p>{labels.recommendedStartingPoint}</p>
+            <h2 key={result.heading}>{result.heading}</h2>
+          </div>
+        </div>
+        {comparison && (
+          <div className={styles.comparison}>
+            <div className={styles.top}>
+              <strong>{labels.toolPinnedReading}</strong>
+              <button type="button" aria-label={labels.toolUnpin} onClick={() => setPinned(null)}>
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <p><b>{comparison.heading}</b> · {comparison.choices}</p>
+            {sameChoices ? <p>{labels.toolCompareTip}</p> : (
+              <>
+                {comparison.notes.map(note => <p className={styles.notice} key={note}><Info size={16} aria-hidden="true" />{note}</p>)}
+                <p><b>{labels.toolHatChanged}</b> · {result.choices}</p>
+              </>
+            )}
+          </div>
+        )}
+
+        <ul className={styles.checks}>
+          <li><Check size={17} aria-hidden="true" /><span><b>{text(result.type)}</b> {labels.matchesTheSelectedImpactDirectionStartingPoint}</span></li>
+          <li><Check size={17} aria-hidden="true" /><span><b>{text(result.classCode)}</b> {labels.isTheElectricalClassStartingPointToVerify}</span></li>
+        </ul>
+        {result.notes.map(note => <p className={styles.notice} key={note}><Info size={16} aria-hidden="true" />{note}</p>)}
+        <p className={styles.caveat}>{labels.useThisAsAPurchasingStartingPointThe}</p>
+        <div className={styles.actions}>
+          <CopyInterpretation key={result.choices} report={report} selection />
+          <button type="button" className={theme.utility} onClick={() => setPinned(pinned ? null : current)}>
+            {pinned ? <X size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}
+            {pinned ? labels.toolUnpin : labels.toolComparePin}
+          </button>
+        </div>
+        <div className={styles.links}>
+          <Link href="/downloads/construction-ppe-rfq-template" data-source={LINK_SOURCE}>
+            {labels.addToRfqTemplate}<ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <Link href="/quote" data-source={LINK_SOURCE}>{labels.requestHeadProtectionQuote}</Link>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+interface ChoiceProps {
+  group: 'impact' | 'electrical'
+  option: (typeof IMPACT_OPTIONS | typeof ELECTRICAL_OPTIONS)[number]
+  selected: boolean
+  onChoose: () => void
+}
+
+function Choice({ group, option, selected, onChoose }: ChoiceProps) {
+  const { text } = useToolCopy()
+  const Icon = ICONS[option.id]
+  return (
+    <label className={styles.choice}>
+      <input type="radio" name={group} value={option.id} checked={selected} onChange={onChoose} />
+      <Icon size={21} aria-hidden="true" />
+      <span>{text(option.label)}</span>
+    </label>
   )
 }

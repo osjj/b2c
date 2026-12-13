@@ -18,6 +18,7 @@ const FOOTWEAR_ALLOCATION_TOOL_LASTMOD = new Date('2026-10-30')
 const COMPLIANCE_TOOL_LASTMOD = new Date('2026-04-25')
 const GLOVE_MARKING_TOOL_LASTMOD = new Date('2026-10-31')
 const HARD_HAT_DECODER_TOOL_LASTMOD = new Date('2026-06-08')
+const PPE_LOGO_PREVIEW_TOOL_LASTMOD = new Date('2026-12-13')
 const CONSTRUCTION_PPE_RFQ_TEMPLATE_LASTMOD = new Date('2026-06-08')
 const HOME_LASTMOD = new Date('2026-05-30')
 const PRODUCTS_HUB_LASTMOD = new Date('2026-04-23')
@@ -170,6 +171,18 @@ function buildStaticPages(baseUrl: string): MetadataRoute.Sitemap {
       lastModified: HARD_HAT_DECODER_TOOL_LASTMOD,
       changeFrequency: 'monthly',
       priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/tools/ppe-logo-preview`,
+      lastModified: PPE_LOGO_PREVIEW_TOOL_LASTMOD,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+      ...buildImageSitemapField(baseUrl, [
+        '/tools/logo-preview/helmet-preview.webp',
+        '/tools/logo-preview/vest-preview.webp',
+        '/tools/logo-preview/jacket-preview.webp',
+        '/tools/logo-preview/gloves-preview.webp',
+      ]),
     },
     {
       url: `${baseUrl}/downloads/construction-ppe-rfq-template`,

@@ -5,15 +5,14 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import theme from '../tools-theme.module.css'
+import { ToolIntro } from '../tool-intro'
 import { Link } from '@/i18n/navigation'
 import {
   ArrowRight,
   BookOpenCheck,
-  ChevronRight,
   ClipboardCheck,
   FileCheck2,
   HardHat,
-  Home,
   ShieldCheck,
   Zap,
 } from 'lucide-react'
@@ -172,40 +171,9 @@ export default async function HardHatClassDecoderPage({ params }: LocalePageProp
       <JsonLd data={localizeToolMetadata(locale, appJsonLd)} />
       <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
 
-      <nav aria-label={labels.breadcrumb} className="container mx-auto max-w-6xl px-4 py-2.5 text-xs lg:px-6">
-        <ol className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-          <li>
-            <Link href="/" className="hover:text-foreground" aria-label={labels.home}>
-              <Home className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </li>
-          <li aria-hidden="true"><ChevronRight className="size-3" /></li>
-          <li>
-            <Link href="/tools" className="hover:text-foreground">{labels.tools}</Link>
-          </li>
-          <li aria-hidden="true"><ChevronRight className="size-3" /></li>
-          <li aria-current="page" className="font-medium text-foreground">{labels.hardHatClassDecoder2}</li>
-        </ol>
-      </nav>
+      <ToolIntro slug="hard-hat-class-decoder" locale={locale} />
 
-      <header data-tool-hero className={[theme.hero, "container mx-auto max-w-6xl px-4 lg:px-6"].join(" ")}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary">{labels.headProtectionTool}</p>
-        <h1 className="mt-4 font-extrabold text-4xl leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">{labels.hardHatClassDecoder2}</h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{labels.decodeTypeIVsTypeIiAndClass}</p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <a
-            href="#hard-hat-decoder"
-            className="inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 max-[360px]:w-full sm:px-5"
-          >{labels.useTheDecoder}<ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-          <Link
-            href="/blog/type-1-vs-type-2-hard-hats"
-            className="inline-flex min-h-11 items-center justify-center border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted max-[360px]:w-full sm:px-5"
-          >{labels.readTypeIIiGuide}</Link>
-        </div>
-      </header>
-
-      <main className="container mx-auto max-w-6xl px-4 lg:px-6">
+      <div className={theme.workArea}>
         <HardHatDecoder />
 
         <section data-tool-reading className="mt-12 grid gap-px border bg-border md:grid-cols-3">
@@ -352,7 +320,7 @@ export default async function HardHatClassDecoderPage({ params }: LocalePageProp
             </div>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   )
 }

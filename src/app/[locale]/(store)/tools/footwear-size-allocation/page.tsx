@@ -4,10 +4,11 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { ArrowRight, ChevronRight, Home, Footprints } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
 import theme from '../tools-theme.module.css'
+import { ToolIntro } from '../tool-intro'
 import styles from './allocation.module.css'
 import { AllocationWorkbench } from './allocation-workbench'
 
@@ -47,26 +48,7 @@ export default async function FootwearSizeAllocationPage({ params }: LocalePageP
   return (
     <div className={`${theme.page} ${styles.page}`}>
       <JsonLd data={localizeToolMetadata(locale, breadcrumb)} />
-      <nav className={styles.breadcrumb} aria-label={labels.breadcrumb}>
-        <ol>
-          <li><Link href="/" aria-label={labels.home}><Home size={14} aria-hidden="true" /></Link></li>
-          <li aria-hidden="true"><ChevronRight size={12} /></li>
-          <li><Link href="/tools">{labels.tools}</Link></li>
-          <li aria-hidden="true"><ChevronRight size={12} /></li>
-          <li aria-current="page">{labels.footwearSizeAllocator}</li>
-        </ol>
-      </nav>
-
-      <header data-tool-hero className={`${theme.hero} ${styles.hero}`}>
-        <p>{labels.bulkFootwearPlanningFree}</p>
-        <h1>{labels.everySize}<br className={styles.mobileBreak} /> {labels.oneClearOrder}</h1>
-        <p>{labels.turnYourSafetyFootwearSizeCountsIntoA}</p>
-        <div className={styles.heroFacts}>
-          <span><Footprints size={15} aria-hidden="true" /> {labels.quantitiesInPairs}</span>
-          <span>{labels.euUkUsCnJp}</span>
-          <span>{labels.importProcessedInYourBrowser}</span>
-        </div>
-      </header>
+      <ToolIntro slug="footwear-size-allocation" locale={locale} />
 
       <div className={styles.container}>
         <AllocationWorkbench />

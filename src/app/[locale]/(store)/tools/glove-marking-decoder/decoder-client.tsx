@@ -4,7 +4,7 @@ import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from '@/i18n/navigation'
-import { ArrowRight, Clipboard, Copy, FileText, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, Clipboard, Copy, FileText, RotateCcw, Undo2 } from 'lucide-react'
 import { buildGloveMarkingReport, decodeGloveMarking, MAX_GLOVE_INPUT_LENGTH, type GloveDecodeContext, type GloveStandard } from '@/lib/glove-marking-decoder'
 import { GLOVE_EDITIONS, GLOVE_EXAMPLES } from '@/lib/glove-marking-reference'
 import { saveGloveMarkingInquiry } from '@/lib/glove-marking-inquiry'
@@ -23,6 +23,8 @@ export function GloveMarkingDecoder() {
   const [feedback, setFeedback] = useState('')
   const [actionError, setActionError] = useState('')
   const [manualReport, setManualReport] = useState<string | null>(null)
+  const [saved, setSaved] = useState<{ input: string; standard: GloveStandard | ''; edition: string } | null>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const revision = useRef(0)
   const reportTextarea = useRef<HTMLTextAreaElement>(null)
   const fallback = useMemo<GloveDecodeContext | undefined>(() => {
@@ -41,18 +43,25 @@ export function GloveMarkingDecoder() {
     setManualReport(null)
   }
 
-  function reset() {
+  function replaceInput(value: string) {
     clearFeedback()
-    setInput('')
+    if (standard || (input && !GLOVE_EXAMPLES.some(example => example.input === input))) {
+      setSaved({ input, standard, edition })
+    }
+    setInput(value)
     setStandard('')
     setEdition('')
+    if (!value) inputRef.current?.focus()
   }
 
-  function loadExample(example: string) {
+  function restoreInput() {
+    if (!saved) return
     clearFeedback()
-    setInput(example)
-    setStandard('')
-    setEdition('')
+    setInput(saved.input)
+    setStandard(saved.standard)
+    setEdition(saved.edition)
+    setSaved(null)
+    inputRef.current?.focus()
   }
 
   async function copyReport() {
@@ -92,20 +101,45 @@ export function GloveMarkingDecoder() {
   return (
     <div className={styles.workbench}>
       <section data-tool-panel className={`${theme.panel} ${styles.inputPanel}`} aria-labelledby="glove-input-title">
-        <div className={styles.panelHeading}><div className={styles.headingGroup}><span className={styles.step}>01</span><div><p className={styles.eyebrow}>{labels.startWithTheLabel}</p><h2 id="glove-input-title">{labels.pasteTheGloveMarking}</h2></div></div><button type="button" className={styles.textButton} onClick={reset}><RotateCcw size={15} aria-hidden="true" /> {labels.clearReset}</button></div>
+        <div className={styles.panelHeading}>
+          <h2 id="glove-input-title" className={theme.stepTitle}><span>01</span>{labels.pasteTheGloveMarking}</h2>
+          <button type="button" className={styles.textButton} onClick={() => replaceInput('')} disabled={!input && !standard}>
+            <RotateCcw size={15} aria-hidden="true" />{labels.clearReset}
+          </button>
+        </div>
         <p className={styles.panelDescription}>{labels.includeTheFullStandardReferenceItsEditionAnd}</p>
-
-        <div className={styles.editorGrid}>
-          <div className={styles.editor}>
-            <div className={styles.inputLabel}><label htmlFor="glove-marking-input">{labels.labelText}</label><span id="glove-character-limit" className={input.length > MAX_GLOVE_INPUT_LENGTH ? styles.overLimit : undefined}>{input.length.toLocaleString(locale)} / {MAX_GLOVE_INPUT_LENGTH.toLocaleString(locale)} {labels.wordCharacters}</span></div>
-            <textarea id="glove-marking-input" value={input} onChange={event => { clearFeedback(); setInput(event.target.value) }} placeholder={text('EN388:2016+A1:2018 4X43CP\nEN407:2020 X1XXXX')} spellCheck={false} aria-invalid={Boolean(result.inputError) || undefined} aria-describedby={`glove-input-help glove-character-limit${result.inputError ? ' glove-input-error' : ''}`} />
-            <p id="glove-input-help" className={styles.help}>{labels.upTo} {MAX_GLOVE_INPUT_LENGTH.toLocaleString(locale)} {labels.charactersAnd8StandardSectionsExtraTextIs}</p>
-            <div className={styles.examples}><span>{labels.tryAnExample}</span><div>{GLOVE_EXAMPLES.map(example => <button type="button" key={example.label} onClick={() => loadExample(example.input)}>{text(example.label)}<ArrowRight size={13} aria-hidden="true" /></button>)}</div></div>
+        <div className={styles.editor}>
+          <div className={styles.inputLabel}>
+            <label htmlFor="glove-marking-input">{labels.labelText}</label>
+            <span id="glove-character-limit" className={input.length > MAX_GLOVE_INPUT_LENGTH ? styles.overLimit : undefined}>
+              {input.length.toLocaleString(locale)} / {MAX_GLOVE_INPUT_LENGTH.toLocaleString(locale)} {labels.wordCharacters}
+            </span>
           </div>
+          <textarea id="glove-marking-input" ref={inputRef} value={input} rows={3} spellCheck={false}
+            onChange={event => { clearFeedback(); setSaved(null); setInput(event.target.value) }}
+            placeholder={'EN388:2016+A1:2018 4X43CP\nEN407:2020 X1XXXX'}
+            aria-invalid={Boolean(result.inputError) || undefined}
+            aria-describedby={`glove-input-help glove-character-limit${result.inputError ? ' glove-input-error' : ''}`} />
+          <p id="glove-input-help" className={styles.help}>{labels.upTo} {MAX_GLOVE_INPUT_LENGTH.toLocaleString(locale)} {labels.charactersAnd8StandardSectionsExtraTextIs}</p>
+          {saved && <button className={styles.textButton} type="button" onClick={restoreInput}>
+            <Undo2 size={15} aria-hidden="true" />{labels.toolUndoReplace}
+          </button>}
+          <div className={styles.examples}>
+            <h3>{labels.tryAnExample}</h3>
+            {GLOVE_EXAMPLES.map(example => (
+              <button type="button" key={example.label} onClick={() => replaceInput(example.input)}
+                aria-pressed={input === example.input && !standard}>
+                {text(example.label)}
+                {input === example.input && !standard ? <Check size={16} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </div>
 
-          <fieldset className={styles.contextPanel}>
-            <legend>{labels.codeOnlyContext} <span>{labels.optional}</span></legend>
-            <p>{labels.chooseBothValuesOnlyIfTheCodeIs}</p>
+        <fieldset className={styles.contextPanel}>
+          <legend>{labels.codeOnlyContext} <span>{labels.optional}</span></legend>
+          <p>{labels.chooseBothValuesOnlyIfTheCodeIs}</p>
+          <div>
             <label htmlFor="glove-standard">{labels.standard}</label>
             <select id="glove-standard" value={standard} onChange={event => {
               const value = event.target.value
@@ -113,19 +147,33 @@ export function GloveMarkingDecoder() {
               clearFeedback()
               setStandard(value)
               setEdition('')
-            }}><option value="">{labels.useLabelReferences}</option><option value="EN388">{labels.en388Mechanical}</option><option value="EN407">{labels.en407Thermal}</option></select>
+            }}>
+              <option value="">{labels.useLabelReferences}</option>
+              <option value="EN388">{labels.en388Mechanical}</option>
+              <option value="EN407">{labels.en407Thermal}</option>
+            </select>
+          </div>
+          <div>
             <label htmlFor="glove-edition">{labels.exactEdition}</label>
-            <select id="glove-edition" value={edition} disabled={!standard} onChange={event => { clearFeedback(); setEdition(event.target.value) }}><option value="">{labels.selectAnEditionExplicitly}</option>{standard && GLOVE_EDITIONS[standard].map(option => <option key={option.value} value={option.value}>{text(option.label)}</option>)}</select>
-            <p className={styles.contextState}>{fallback ? <>{labels.explicitContext} <strong>{text(fallback.standard === 'EN388' ? 'EN 388' : 'EN 407')}:{text(fallback.edition)}</strong>{labels.matchingMissingReferencesCanUseThisContext}</> : standard ? labels.selectAnEditionToActivateThisContextNo : labels.noFallbackSelectedMissingOrUnsupportedEditionsRemain}</p>
-          </fieldset>
-        </div>
+            <select id="glove-edition" value={edition} disabled={!standard} onChange={event => { clearFeedback(); setEdition(event.target.value) }}>
+              <option value="">{labels.selectAnEditionExplicitly}</option>
+              {standard && GLOVE_EDITIONS[standard].map(option => <option key={option.value} value={option.value}>{text(option.label)}</option>)}
+            </select>
+          </div>
+          <p className={styles.contextState}>{fallback ? <>{labels.explicitContext} <strong>{text(fallback.standard === 'EN388' ? 'EN 388' : 'EN 407')}:{text(fallback.edition)}</strong>{labels.matchingMissingReferencesCanUseThisContext}</> : standard ? labels.selectAnEditionToActivateThisContextNo : labels.noFallbackSelectedMissingOrUnsupportedEditionsRemain}</p>
+        </fieldset>
+        {hasInput && <a href="#glove-results" className={`${theme.utility} ${styles.jump}`}>{labels.toolReadResult}<ArrowDown size={16} aria-hidden="true" /></a>}
         <div className={styles.scopeNote}><Clipboard size={17} aria-hidden="true" /><p>{labels.thisExplainsMarkingTextItDoesNotValidate}</p></div>
       </section>
 
-      <section data-tool-results className={styles.resultsPanel} aria-labelledby="glove-results-title">
-        <div className={styles.panelHeading}><div className={styles.headingGroup}><span className={styles.step}>02</span><div><p className={styles.eyebrow}>{labels.readEachFieldInContext}</p><h2 id="glove-results-title">{labels.yourMarkingInterpretation}</h2></div></div><span className={styles.sectionCount}>{text(result.inputError ? 'Input needs attention' : `${result.sections.length} standard section${result.sections.length === 1 ? '' : 's'}`)}</span></div>
+      <section data-tool-results id="glove-results" tabIndex={-1} className={`${theme.panel} ${styles.resultsPanel}`} aria-labelledby="glove-results-title">
+        <div className={styles.panelHeading}>
+          <h2 id="glove-results-title" className={theme.stepTitle}><span>02</span>{labels.yourMarkingInterpretation}</h2>
+          {canUseReport && <a href="#glove-report-title" className={styles.textButton}>{labels.toolGloveJump}<ArrowDown size={15} aria-hidden="true" /></a>}
+        </div>
         <p className={styles.resultDescription}>{labels.fieldRatingsDescribeTheirIndividualTestCategoriesThey}</p>
         <DecodedSections result={result} hasInput={hasInput} />
+        {hasInput && <a href="#glove-marking-input" className={styles.textButton}>{labels.toolBackToInput}</a>}
       </section>
 
       <section className={styles.reportPanel} aria-labelledby="glove-report-title">

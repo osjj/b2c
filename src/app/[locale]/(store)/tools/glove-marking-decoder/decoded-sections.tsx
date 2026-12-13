@@ -1,4 +1,5 @@
 'use client'
+import { useState } from 'react'
 import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { AlertTriangle, Braces, HelpCircle } from 'lucide-react'
@@ -26,6 +27,7 @@ function UnresolvedText({ values, title }: { values: string[]; title: string }) 
 
 function DecodedSection({ section, index }: { section: GloveDecodedSection; index: number }) {
   const { labels, text } = useToolCopy()
+  const [selected, setSelected] = useState<number | null>(null)
   return (
     <article className={styles.standardSection} aria-labelledby={`glove-section-${index}`}>
       <header className={styles.standardHeader}>
@@ -33,11 +35,29 @@ function DecodedSection({ section, index }: { section: GloveDecodedSection; inde
         <span className={styles.parseBadge}>{text(section.complete ? 'Supplied fields read' : 'Unresolved details')}</span>
       </header>
       <dl className={styles.sectionContext}><div><dt>{labels.referenceContext}</dt><dd>{section.context || labels.noSupportedEditionEstablished}</dd></div><div><dt>{labels.observedMarking}</dt><dd><code>{section.marking || labels.noPerformanceCodeIdentified}</code></dd></div></dl>
-      {section.fields.length > 0 ? <div className={styles.fieldGrid}>{section.fields.map(field => <div key={`${field.position}-${field.name}`} className={`${styles.fieldCard} ${field.status === 'unresolved' ? styles.unresolvedField : ''}`}>
+      {section.fields.length > 0 ? <>
+        <div className={styles.explorer}>
+          <p>{labels.toolGlovePicker}</p>
+          <div>
+            {section.fields.map(field => (
+              <button type="button" key={field.position} aria-pressed={selected === field.position}
+                aria-label={`${labels.position} ${field.position} · ${field.code} · ${text(field.name)}`}
+                aria-controls={`glove-fields-${index}`}
+                onClick={() => setSelected(selected === field.position ? null : field.position)}>
+                {field.code}
+              </button>
+            ))}
+          </div>
+          {selected !== null && <button type="button" className={styles.textButton} onClick={() => setSelected(null)}>{labels.toolFullList}</button>}
+        </div>
+        <div className={styles.fieldGrid} id={`glove-fields-${index}`} aria-live="polite">
+          {section.fields.filter(field => selected === null || field.position === selected).map(field => <div key={`${field.position}-${field.name}`} className={`${styles.fieldCard} ${field.status === 'unresolved' ? styles.unresolvedField : ''}`}>
         <div className={styles.fieldTop}><div><p>{labels.position} {field.position}</p><h4>{text(field.name)}</h4></div><span className={styles.fieldCode}>{field.code}</span></div>
         <span className={styles.fieldStatus} data-status={field.status}>{text(STATUS_LABELS[field.status])}</span>
         <p className={styles.fieldMeaning}>{text(field.meaning)}</p>
-      </div>)}</div> : <div className={styles.noFields}><HelpCircle size={20} aria-hidden="true" /><p>{labels.noEditionDependentFieldsAreShownForThis}</p></div>}
+      </div>)}
+        </div>
+      </> : <div className={styles.noFields}><HelpCircle size={20} aria-hidden="true" /><p>{labels.noEditionDependentFieldsAreShownForThis}</p></div>}
       <MarkingWarnings warnings={section.warnings} />
       <UnresolvedText values={section.unknown} title={labels.unresolvedSectionText} />
     </article>
@@ -50,7 +70,7 @@ export function DecodedSections({ result, hasInput }: { result: GloveDecodeResul
   if (!hasInput) return <div className={styles.emptyResult}><Braces size={30} aria-hidden="true" /><h3>{labels.theLabelSDetailsWillAppearHere}</h3><p>{labels.pasteAFullStandardReferenceAndPerformanceCode}</p><div className={styles.emptyCodes} aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div></div>
 
   return <div className={styles.decodedContent}>
-    {result.sections.map((section, index) => <DecodedSection key={section.id} section={section} index={index} />)}
+    {result.sections.map((section, index) => <DecodedSection key={JSON.stringify([section.id, section.standard, section.edition, section.marking])} section={section} index={index} />)}
     <MarkingWarnings warnings={result.warnings} />
     <UnresolvedText values={result.unknown} title={labels.unresolvedInputText} />
     {!result.hasDecodedFields && <p className={styles.unresolvedHelp}>{labels.noPerformanceFieldsCouldBeDecodedWithA}</p>}

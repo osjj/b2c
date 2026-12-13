@@ -13,7 +13,7 @@ interface AllocationImportProps {
   onApply: (rows: AllocationInputRow[]) => void
   onSourceChange: () => void
   onDownloadTemplate: () => void
-  templateBusy: boolean
+  busy: 'template' | 'export' | null
 }
 
 interface ImportPreview {
@@ -21,7 +21,7 @@ interface ImportPreview {
   result: AllocationImportResult
 }
 
-export function AllocationImport({ existingRows, onApply, onSourceChange, onDownloadTemplate, templateBusy }: AllocationImportProps) {
+export function AllocationImport({ existingRows, onApply, onSourceChange, onDownloadTemplate, busy }: AllocationImportProps) {
   const { labels, text: translate } = useToolCopy()
   const [defaults, setDefaults] = useState<ImportDefaults>({ model: '', color: '', system: 'eu' })
   const [text, setText] = useState('')
@@ -81,7 +81,7 @@ export function AllocationImport({ existingRows, onApply, onSourceChange, onDown
       <div className={styles.importBody}>
         <div className={styles.importIntro}>
           <p>{labels.useCsvTabSeparatedTextOrAnExcel} <strong>{labels.headerSize}</strong> {labels.wordAnd} <strong>{labels.headerQuantity}</strong> {labels.areRequiredOptionalColumnsModelColorSystem}</p>
-          <button type="button" className={styles.textButton} onClick={onDownloadTemplate} disabled={templateBusy}><Download size={16} aria-hidden="true" /> {translate(templateBusy ? 'Preparing…' : 'Download XLSX template')}</button>
+          <button type="button" className={styles.textButton} onClick={onDownloadTemplate} disabled={busy !== null}><Download size={16} aria-hidden="true" /> {translate(busy === 'template' ? 'Preparing…' : 'Download XLSX template')}</button>
         </div>
 
         <fieldset className={styles.defaults} disabled={reading}>

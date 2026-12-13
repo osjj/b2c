@@ -5,10 +5,10 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata, getStorefrontBaseUrl } from '@/i18n/metadata'
 import { setRequestLocale } from 'next-intl/server'
 import theme from '../tools-theme.module.css'
+import { ToolIntro } from '../tool-intro'
 import { Link } from '@/i18n/navigation'
 import {
   ChevronRight,
-  Home,
   ShieldCheck,
   BookOpen,
   FileCheck,
@@ -158,30 +158,9 @@ export default async function CompliancePage({ params }: LocalePageProps) {
       <JsonLd data={localizeToolMetadata(locale, appJsonLd)} />
       <JsonLd data={localizeToolMetadata(locale, breadcrumbJsonLd)} />
 
-      <nav aria-label={labels.breadcrumb} className="container mx-auto max-w-5xl px-4 py-2.5 text-xs lg:px-6">
-        <ol className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-          <li>
-            <Link href="/" aria-label={labels.home} className="transition-colors hover:text-foreground">
-              <Home className="size-3.5" aria-hidden="true" />
-            </Link>
-          </li>
-          <li aria-hidden="true"><ChevronRight className="size-3" /></li>
-          <li>
-            <Link href="/tools" className="hover:text-foreground transition-colors">{labels.tools}</Link>
-          </li>
-          <li aria-hidden="true"><ChevronRight className="size-3" /></li>
-          <li aria-current="page" className="font-medium text-foreground">{labels.complianceChecker}</li>
-        </ol>
-      </nav>
+      <ToolIntro slug="compliance-checker" locale={locale} />
 
-      {/* Hero */}
-      <header data-tool-hero className={[theme.hero, "container mx-auto px-4 lg:px-6 max-w-5xl"].join(" ")}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-primary mb-4">{labels.complianceToolFree}</p>
-        <h1 className="font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight mb-5">{labels.safetyFootwearLabelDecoder}</h1>
-        <p className="text-muted-foreground text-base sm:text-lg leading-relaxed max-w-2xl">{labels.pasteAMarkingWithItsStandardAndYear}</p>
-      </header>
-
-      <div className="container mx-auto px-4 lg:px-6 max-w-5xl">
+      <div className={theme.workArea}>
         <ComplianceDecoder />
       </div>
 

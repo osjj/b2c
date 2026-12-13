@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { calculateAllocation, type AllocationInputRow } from '@/lib/footwear-size-allocation'
-import { buildTeamSizeBreakdown } from './data'
+import { buildTeamSizeBreakdown, TEAM_SIZING_PROFILES } from './data'
+
+test('crew profile labels cover the actual EU sizes in each allocation', () => {
+  for (const profile of TEAM_SIZING_PROFILES) {
+    const { rows } = buildTeamSizeBreakdown(100, 'eu', profile.id, 0)
+    const sizes = rows.map(row => Number(row.size))
+    assert.ok(profile.label.includes(`EU ${Math.min(...sizes)}–${Math.max(...sizes)}`), profile.label)
+  }
+})
 
 test('buildTeamSizeBreakdown distributes exact team size and matches calculateAllocation totals', () => {
   for (const teamSize of [17, 50, 100, 250]) {

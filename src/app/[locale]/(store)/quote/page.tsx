@@ -11,6 +11,7 @@ import { FRP_HELMET_INQUIRY_MESSAGE, FRP_HELMET_INQUIRY_SOURCE } from '@/lib/frp
 import { getProcurementInquiryMessage } from '@/lib/procurement-brief'
 import { FootwearAllocationInquiry } from '@/components/store/footwear-allocation-inquiry'
 import { GloveMarkingInquiry } from '@/components/store/glove-marking-inquiry'
+import { PpeLogoPreviewInquiry } from '@/components/store/ppe-logo-preview-inquiry'
 import styles from './quote-page.module.css'
 
 export const generateMetadata = createPageMetadata('/quote', async locale => {
@@ -73,6 +74,8 @@ export default async function QuotePage({ params: routeParams, searchParams }: Q
               <FootwearAllocationInquiry key={typeof params.draft === 'string' ? params.draft : 'missing-draft'} draftId={typeof params.draft === 'string' ? params.draft : ''} />
             ) : !context && params.tool === 'glove-marking-decoder' ? (
               <GloveMarkingInquiry key={typeof params.draft === 'string' ? params.draft : 'missing-glove-draft'} draftId={typeof params.draft === 'string' ? params.draft : ''} />
+            ) : !context && params.tool === 'ppe-logo-preview' ? (
+              <PpeLogoPreviewInquiry key={typeof params.draft === 'string' ? params.draft : 'missing-logo-draft'} draftId={typeof params.draft === 'string' ? params.draft : ''} />
             ) : (
               <QuoteRequestForm key={context?.slug ?? source} source={source} initialMessage={initialMessage} />
             )}

@@ -149,37 +149,34 @@
 
 .contacts {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1.1fr) minmax(0, 1fr);
   gap: clamp(10px, 1.5vw, 22px);
   margin: clamp(18px, 2.9vw, 36px) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.contacts > li {
-  min-width: 0;
-}
-
 .method {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 100%;
+  min-width: 0;
   padding: clamp(16px, 2.3vw, 30px);
   border: 1px solid var(--contact-rule);
   background: var(--contact-surface);
   color: var(--contact-ink);
-  text-decoration: none;
 }
 
-.featured .method {
-  border-block-start: 3px solid var(--contact-orange);
+.featured {
+  border-block-start-color: var(--contact-orange);
+  box-shadow: inset 0 2px var(--contact-orange);
 }
 
 .methodTop {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  min-height: 28px;
   gap: 8px;
   margin-block-end: 4px;
   color: var(--contact-orange);
@@ -216,17 +213,24 @@
   line-height: 1.5;
 }
 
-a.method:hover {
-  border-color: var(--contact-orange);
+.links {
+  display: grid;
+  justify-items: start;
 }
 
-a.method:hover .value {
+.links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.links a:hover {
   color: var(--contact-orange);
   text-decoration: underline;
   text-underline-offset: .18em;
 }
 
-.page :is(.action, a.method):focus-visible {
+.page :is(.action, .links a):focus-visible {
   outline: 2px solid var(--contact-orange);
   outline-offset: 3px;
   box-shadow: none;
@@ -238,7 +242,7 @@ a.method:hover .value {
   }
 
   .contacts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(300px, 1.1fr) minmax(0, 1fr);
   }
 
   .featured {
@@ -246,7 +250,7 @@ a.method:hover .value {
   }
 }
 
-@media (max-width: 570px) {
+@media (max-width: 600px) {
   .contacts {
     grid-template-columns: minmax(0, 1fr);
   }

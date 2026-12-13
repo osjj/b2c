@@ -7,6 +7,7 @@ import {
   Ruler,
   ShieldCheck,
   Sparkles,
+  Stamp,
   type LucideIcon,
 } from 'lucide-react'
 import type { ToolRecommendation } from '@/lib/tool-recommendations'
@@ -17,6 +18,7 @@ const ICONS: Record<ToolRecommendation['id'], LucideIcon> = {
   'size-guide': Ruler,
   'compliance-checker': ShieldCheck,
   'hard-hat-class-decoder': HardHat,
+  'ppe-logo-preview': Stamp,
 }
 
 interface ToolRecommendationsSectionProps {

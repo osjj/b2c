@@ -100,7 +100,7 @@ function buildMessage(plan: AllocationPlan, locale: Locale = 'en'): string {
       row.quantity, row.orderQuantity - row.quantity, row.orderQuantity, row.overridden ? labels.noteManual : '')
   })
   const message = [
-    labels.pleaseQuoteSafetyFootwearForThisConfirmedSize,
+    labels.footwearQuoteRequest,
     fillToolMessage(labels.allQuantitiesArePairsSuggestedSpareRateValue, plan.sparePercent),
     ...rows,
     fillToolMessage(labels.totalsBaseValueFinalSparesValueFinalOrder, plan.totals.workers, plan.totals.spares, plan.totals.order),

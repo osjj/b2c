@@ -1,10 +1,9 @@
 'use client'
-import { useLocale } from 'next-intl'
 import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from '@/i18n/navigation'
-import { AlertCircle, RotateCcw, ShieldCheck } from 'lucide-react'
+import { AlertCircle, ArrowDown, ListPlus, RotateCcw, ShieldCheck, Undo2 } from 'lucide-react'
 import { calculateAllocation, MAX_INPUT_ROWS, type AllocationInputRow } from '@/lib/footwear-size-allocation'
 import { buildAllocationTemplate, buildAllocationWorkbook } from '@/lib/footwear-size-allocation-files'
 import { saveFootwearInquiry } from '@/lib/footwear-size-inquiry'
@@ -31,31 +30,54 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
+interface ListSnapshot {
+  rows: AllocationInputRow[]
+  sparePercent: string
+  overrides: Record<string, string>
+}
+
+const firstRow: AllocationInputRow = { id: 'first', model: '', color: '', system: 'eu', size: '', quantity: '' }
+
 export function AllocationWorkbench() {
-  const { labels, text } = useToolCopy()
-  const locale = useLocale()
+  const { labels, text, locale } = useToolCopy()
   const router = useRouter()
-  const [rows, setRows] = useState<AllocationInputRow[]>([])
+  const [rows, setRows] = useState<AllocationInputRow[]>([firstRow])
   const [sparePercent, setSparePercent] = useState('0')
   const [overrides, setOverrides] = useState<Record<string, string>>({})
+  const [previousList, setPreviousList] = useState<ListSnapshot | null>(null)
   const [importVersion, setImportVersion] = useState(0)
   const [busy, setBusy] = useState<'export' | 'template' | null>(null)
   const [actionError, setActionError] = useState('')
   const [status, setStatus] = useState('')
+  const [exportReady, setExportReady] = useState(false)
   const nextRowId = useRef(0)
   const planRevision = useRef(0)
   const plan = useMemo(() => calculateAllocation(rows, sparePercent, overrides), [rows, sparePercent, overrides])
-  const hasRows = rows.length > 0
+  const hasRows = rows.length > 1 || Boolean(rows[0].model || rows[0].color || rows[0].quantity || rows[0].size || rows[0].system !== 'eu')
 
   function clearActionFeedback() {
     setActionError('')
     setStatus('')
+    setExportReady(false)
   }
 
-  function clearAdjustments() {
+  function clearAdjustments(rememberList = false) {
     planRevision.current += 1
+    setPreviousList(rememberList && (hasRows || sparePercent !== '0') ? { rows, sparePercent, overrides } : null)
     setOverrides({})
     clearActionFeedback()
+  }
+
+  function restoreList() {
+    if (!previousList) return
+    planRevision.current += 1
+    setRows(previousList.rows)
+    setSparePercent(previousList.sparePercent)
+    setOverrides(previousList.overrides)
+    setPreviousList(null)
+    setActionError('')
+    setExportReady(false)
+    setStatus(labels.allocationRestored)
   }
 
   function newRow(values: Partial<Omit<AllocationInputRow, 'id'>> = {}): AllocationInputRow {
@@ -63,11 +85,19 @@ export function AllocationWorkbench() {
     return { id: `allocation-${nextRowId.current}`, model: values.model ?? '', color: values.color ?? '', system: values.system ?? 'eu', size: values.size ?? '', quantity: values.quantity ?? '' }
   }
 
-  function addRow() {
+  function addRow(repeatProduct: boolean) {
     if (rows.length >= MAX_INPUT_ROWS) return
+    const { model, color, system } = rows[rows.length - 1]
     clearAdjustments()
-    const row = newRow()
+    const row = newRow(repeatProduct ? { model, color, system } : {})
     setRows(previous => [...previous, row])
+    requestAnimationFrame(() => document.getElementById(`${row.id}-${repeatProduct ? 'size' : 'model'}`)?.focus())
+  }
+
+  function updatePercent(value: string) {
+    if (value === sparePercent) return
+    clearAdjustments()
+    setSparePercent(value)
   }
 
   function editRow(id: string, patch: Partial<Pick<AllocationInputRow, 'model' | 'color' | 'system' | 'size' | 'quantity'>>) {
@@ -76,20 +106,19 @@ export function AllocationWorkbench() {
   }
 
   function loadExample() {
-    clearAdjustments()
+    clearAdjustments(true)
     setRows([
       newRow({ model: labels.exampleBoot, color: labels.black, size: '42', quantity: '10' }),
       newRow({ model: labels.exampleBoot, color: labels.black, size: '42', quantity: '5' }),
       newRow({ model: labels.exampleBoot, color: labels.black, size: '43', quantity: '8' }),
     ])
     setSparePercent('10')
-    setImportVersion(value => value + 1)
     setStatus('Example loaded: the two EU 42 rows combine into 15 base pairs, plus 2 suggested spare pairs.')
   }
 
   function reset() {
-    clearAdjustments()
-    setRows([])
+    clearAdjustments(true)
+    setRows([firstRow])
     setSparePercent('0')
     setImportVersion(value => value + 1)
     setStatus('Size list cleared. Start a new plan below.')
@@ -98,15 +127,14 @@ export function AllocationWorkbench() {
   async function exportPlan() {
     if (!plan.valid || plan.rows.length === 0 || busy) return
     setBusy('export')
-    setActionError('')
-    setStatus('')
+    clearActionFeedback()
     const exportRevision = planRevision.current
     try {
       const workbook = await buildAllocationWorkbook(plan, locale)
       if (!workbook) throw new Error('This order could not be exported. Review your size counts and final quantities, then try again.')
       if (exportRevision !== planRevision.current) throw new Error('Your plan changed while Excel was being prepared. Export again to use the latest final quantities.')
       downloadWorkbook(workbook, 'footwear-size-allocation.xlsx')
-      setStatus('Excel download prepared with your final order quantities.')
+      setExportReady(true)
     } catch (error) {
       setActionError(errorMessage(error, 'Excel export failed. Your plan is unchanged; please try again.'))
     } finally {
@@ -144,30 +172,45 @@ export function AllocationWorkbench() {
 
   return (
     <div className={styles.workbench}>
-      <section data-tool-panel className={`${theme.panel} ${styles.inputPanel}`} aria-labelledby="allocation-input-title">
+      <section data-tool-panel className={`${theme.panel} ${styles.inputPanel}`} id="allocation-input" tabIndex={-1} aria-labelledby="allocation-input-title">
         <div className={styles.panelHeading}>
           <div className={styles.headingGroup}><span className={styles.step}>01</span><div><p className={styles.eyebrow}>{labels.enterYourDemand}</p><h2 id="allocation-input-title">{labels.buildYourSizeList}</h2></div></div>
           <div className={styles.headerActions}>
-            <button type="button" className={styles.textButton} onClick={loadExample}>{labels.loadExample}</button>
+            <button type="button" className={styles.secondaryButton} onClick={loadExample}><ListPlus size={17} aria-hidden="true" /> {labels.loadExample}</button>
             <button type="button" className={styles.textButton} onClick={reset}><RotateCcw size={14} aria-hidden="true" /> {labels.reset}</button>
           </div>
         </div>
-        <p className={styles.panelDescription}>{labels.enterOneLinePerSizeCountModelAnd}</p>
-
-        <AllocationImport key={importVersion} existingRows={rows.length} onSourceChange={clearActionFeedback} onDownloadTemplate={downloadTemplate} templateBusy={busy === 'template'} onApply={importedRows => {
-          clearAdjustments()
+        <p className={styles.panelDescription}>{labels.allocationEntryHint}</p>
+        <AllocationImport key={importVersion} existingRows={hasRows ? rows.length : 0} onSourceChange={clearActionFeedback} onDownloadTemplate={downloadTemplate} busy={busy} onApply={importedRows => {
+          clearAdjustments(true)
           setRows(importedRows.map(row => newRow(row)))
           setStatus(`${importedRows.length} imported rows applied. Review your size list and order below.`)
         }} />
 
+        {(previousList || status || (rows.length > 4 && plan.valid)) && (
+          <div className={styles.feedback}>
+            <p role="status">{text(status)}</p>
+            {previousList && <button type="button" className={styles.textButton} onClick={restoreList}><Undo2 size={16} aria-hidden="true" />{labels.allocationUndo}</button>}
+            {plan.valid && <a href="#allocation-results" className={styles.textButton}>{labels.finalOrder} · {plan.totals.order.toLocaleString(locale)} {labels.pairs}<ArrowDown size={16} aria-hidden="true" /></a>}
+          </div>
+        )}
         <AllocationInputTable rows={rows} errors={plan.errors} onEdit={editRow} onAdd={addRow} onRemove={id => {
-          clearAdjustments()
-          setRows(previous => previous.filter(row => row.id !== id))
+          clearAdjustments(true)
+          setRows(previous => previous.length === 1 ? [firstRow] : previous.filter(row => row.id !== id))
+          setStatus(labels.allocationRemoved)
         }} />
 
         <div className={styles.spareRow}>
           <div><label htmlFor="spare-percent">{labels.sparePairsAllowance}</label><p>{labels.appliedToEachGroupedSizeThenRoundedUp}</p></div>
-          <div className={styles.percentField}><input id="spare-percent" value={sparePercent} inputMode="decimal" aria-describedby={invalidSparePercent ? 'spare-help allocation-errors' : 'spare-help'} aria-invalid={invalidSparePercent || undefined} onChange={event => { clearAdjustments(); setSparePercent(event.target.value) }} /><span aria-hidden="true">%</span></div>
+          <div className={styles.percentControls}>
+            <div role="group" aria-label={labels.allocationPicker} className={styles.percentOptions}>
+              {['0', '5', '10'].map(preset => (
+                <button type="button" key={preset} aria-pressed={!invalidSparePercent && Number(sparePercent) === Number(preset)} onClick={() => updatePercent(preset)}>{preset}%</button>
+              ))}
+            </div>
+            <div className={styles.percentField}><input id="spare-percent" value={sparePercent} inputMode="decimal" aria-describedby={invalidSparePercent ? 'spare-help allocation-errors' : 'spare-help'} aria-invalid={invalidSparePercent || undefined} onChange={event => updatePercent(event.target.value.replace(',', '.'))} /><span aria-hidden="true">%</span></div>
+          </div>
+          {plan.valid && <a href="#allocation-results" className={styles.primaryButton}>{labels.allocationQuickReview} · {plan.totals.order.toLocaleString(locale)} <ArrowDown size={17} aria-hidden="true" /></a>}
           <p id="spare-help" className={styles.help}>{labels.text0100UpTo2DecimalPlaces}</p>
         </div>
 
@@ -177,15 +220,15 @@ export function AllocationWorkbench() {
         })}</ul></div>}
       </section>
 
-      <AllocationResults plan={plan} overrides={overrides} exporting={busy === 'export'} onOverride={(key, value) => {
+      <AllocationResults plan={plan} overrides={overrides} busy={busy} onOverride={(key, value) => {
         planRevision.current += 1
+        setPreviousList(null)
         setOverrides(previous => ({ ...previous, [key]: value }))
-        setActionError('')
-        setStatus('')
+        clearActionFeedback()
       }} onExport={exportPlan} onInquiry={prepareInquiry} />
 
       {actionError && <div className={styles.errorBox} role="alert"><strong>{text(actionError)}</strong><p>{labels.yourSizeListIsRetainedYouCanContinue}</p></div>}
-      <p className={styles.liveStatus} role="status" aria-live="polite">{text(status)}</p>
+      {exportReady && <div className={styles.feedback}><p role="status">{labels.excelDownloadPreparedWithYourFinalOrderQuantities}</p></div>}
       <div className={styles.privacyNote}><ShieldCheck size={17} aria-hidden="true" /><p>{labels.filesAreProcessedLocallyInYourBrowserOnly}</p></div>
     </div>
   )

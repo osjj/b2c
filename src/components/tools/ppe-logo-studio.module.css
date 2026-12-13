@@ -1,0 +1,1010 @@
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  background: #fcfaf5;
+  border: 1px solid #c9bfb2;
+  color: #171410;
+}
+
+.studioModal {
+  border: 0;
+}
+
+.studioModal .controlsHeading {
+  padding-right: 44px;
+}
+
+.stageColumn {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(16px, 2.2vw, 26px);
+  background: #f4f4f1;
+  border-right: 1px solid #d9d2c7;
+}
+
+.stageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  font-size: 12px;
+  color: #5b5248;
+}
+
+.stageHeaderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewToggle {
+  display: inline-flex;
+  border: 1px solid #c9bfb2;
+  background: #fcfaf5;
+}
+
+button.viewToggleBtn {
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 11px;
+  border: 0;
+  background: transparent;
+  color: #4b433a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+button.viewToggleBtn:hover {
+  background: #f1e7d8;
+  color: #171410;
+}
+
+button.viewToggleBtnActive {
+  background: #171410;
+  color: #ffffff;
+}
+
+button.viewToggleBtnActive:hover {
+  background: #171410;
+  color: #ffffff;
+}
+
+.stageHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+
+button.resetBtn,
+button.zoomBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #c9bfb2;
+  background: #fcfaf5;
+  color: #171410;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+button.resetBtn:hover,
+button.zoomBtn:hover {
+  background: #f1e7d8;
+  border-color: #171410;
+}
+
+button.zoomBtn {
+  border-color: #171410;
+  background: #ffffff;
+}
+
+button.zoomBtn:hover {
+  background: #171410;
+  color: #ffffff;
+}
+
+.canvasWrap {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  background-color: #f4f4f1;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+  user-select: none;
+  overflow: hidden;
+  border: 1px solid #e4dfd5;
+}
+
+.safeGuide {
+  position: absolute;
+  border: 1px dashed rgba(200, 58, 6, 0.35);
+  background: rgba(200, 58, 6, 0.03);
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.artworkBox {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed transparent;
+  background: transparent;
+  cursor: move;
+  touch-action: none;
+  padding: 2px 4px;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.artworkBox:hover {
+  border-color: rgba(23, 20, 16, 0.28);
+}
+
+.artworkBoxSelected {
+  border-color: rgba(23, 20, 16, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.artworkBoxActive {
+  border-color: #c83a06;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.artworkBoxClean {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  pointer-events: none;
+}
+
+.artworkText {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-family: var(--catalog-font, Archivo, sans-serif);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+}
+
+.artworkImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Realistic branding material finishes */
+.finishMultiply {
+  mix-blend-mode: multiply;
+  opacity: 0.93;
+}
+
+.finishPrint {
+  opacity: 0.94;
+}
+
+.finishPadPrint {
+  opacity: 0.95;
+  filter: contrast(1.03);
+}
+
+.finishEmbroideryText {
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.34),
+    1px 1.5px 2px rgba(0, 0, 0, 0.28),
+    0 -0.5px 0 rgba(255, 255, 255, 0.28);
+  letter-spacing: 0.055em;
+}
+
+.finishEmbroideryImg {
+  filter: drop-shadow(0 1px 0.8px rgba(0, 0, 0, 0.32)) drop-shadow(0 -0.6px 0.4px rgba(255, 255, 255, 0.25)) contrast(1.05);
+}
+
+button.handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  min-width: 12px;
+  min-height: 12px;
+  background: #ffffff;
+  border: 2px solid #171410;
+  border-radius: 999px;
+  padding: 0;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+/* Full-screen zoom lightbox (sits above home modal z-1101) */
+.lightboxOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(17, 15, 12, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.lightboxContent {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1201;
+  transform: translate(-50%, -50%);
+  width: min(820px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  display: flex;
+  flex-direction: column;
+  background: #fcfaf5;
+  border: 1px solid #171410;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.lightboxTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #dfd8cd;
+  background: #fffdf8;
+}
+
+.lightboxTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #171410;
+}
+
+.lightboxMeta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #5b5248;
+}
+
+button.lightboxCloseBtn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid #c9bfb2;
+  background: #ffffff;
+  color: #171410;
+  cursor: pointer;
+  flex: none;
+}
+
+button.lightboxCloseBtn:hover {
+  background: #171410;
+  border-color: #171410;
+  color: #ffffff;
+}
+
+.lightboxStageWrap {
+  padding: clamp(14px, 2vw, 24px);
+  background: #f4f4f1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+
+.lightboxCanvas {
+  position: relative;
+  width: min(680px, 72dvh, calc(100vw - 64px));
+  aspect-ratio: 1;
+  background-color: #f4f4f1;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+  user-select: none;
+  overflow: hidden;
+}
+
+.lightboxFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-top: 1px solid #dfd8cd;
+  background: #fcfaf5;
+}
+
+.lightboxNote {
+  margin: 0;
+  font-size: 12px;
+  color: #5b5248;
+}
+
+button.lightboxDownloadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #171410;
+  background: #171410;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.lightboxDownloadBtn:hover {
+  background: #c83a06;
+  border-color: #c83a06;
+}
+
+button.handle:hover {
+  border-color: #c83a06;
+  background: #c83a06;
+}
+
+.handleNW { top: -6px; left: -6px; cursor: nwse-resize; }
+.handleNE { top: -6px; right: -6px; cursor: nesw-resize; }
+.handleSW { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.handleSE { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+.stageFooter {
+  display: grid;
+  gap: 8px;
+}
+
+.complianceBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fcfaf5;
+  border: 1px solid #d9d2c7;
+  border-left: 3px solid #c83a06;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #3f3831;
+}
+
+.complianceIcon {
+  flex: none;
+  color: #c83a06;
+  margin-top: 1px;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 11.5px;
+  color: #6b6156;
+  text-align: center;
+}
+
+.controlsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: clamp(18px, 2.4vw, 28px);
+}
+
+.controlsHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #e4dfd5;
+  padding-bottom: 12px;
+}
+
+.controlsHeading h2,
+.controlsHeading h3 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.moqBadge {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #933007;
+  background: #f1e7d8;
+  border: 1px solid #d9c5ae;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 7px;
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #4b433a;
+}
+
+.fieldValue {
+  font-size: 13px;
+  font-weight: 600;
+  color: #171410;
+}
+
+.itemGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pillButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid #c9bfb2;
+  background: #fffdf8;
+  color: #171410;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pillButton:hover {
+  background: #f1e7d8;
+  border-color: #171410;
+}
+
+.pillButtonActive {
+  background: #171410;
+  border-color: #171410;
+  color: #ffffff;
+}
+
+.pillButtonActive:hover {
+  background: #2b2620;
+  color: #ffffff;
+}
+
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+button.swatchBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 20, 16, 0.28);
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+button.swatchBtn:hover {
+  transform: scale(1.06);
+}
+
+.swatchBtnActive {
+  outline: 2px solid #c83a06;
+  outline-offset: 2px;
+}
+
+.methodSummary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #5b5248;
+}
+
+.artworkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.textInput {
+  min-height: 42px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #a6a096;
+  background: #fffdf8;
+  color: #171410;
+  font-size: 14px;
+}
+
+.textInput:focus-visible {
+  outline: 2px solid #c83a06;
+  outline-offset: 1px;
+}
+
+.uploadBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #171410;
+  background: #fffdf8;
+  color: #171410;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.uploadBtn:hover {
+  background: #f1e7d8;
+}
+
+.rolePresetsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rolePresetsLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b6156;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+button.roleChip {
+  min-height: 28px;
+  height: 28px;
+  padding: 2px 9px;
+  border: 1px solid #d5cbc0;
+  background: #fffdf8;
+  color: #3f3831;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+button.roleChip:hover {
+  background: #f1e7d8;
+  border-color: #171410;
+  color: #171410;
+}
+
+button.roleChipActive {
+  background: #171410;
+  border-color: #171410;
+  color: #ffffff;
+}
+
+.artworkMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #5b5248;
+}
+
+.inkSwatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button.inkDot {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 999px;
+  border: 1px solid #a6a096;
+  cursor: pointer;
+  padding: 0;
+}
+
+.inkDotActive {
+  outline: 2px solid #c83a06;
+  outline-offset: 2px;
+}
+
+.uploadedControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.uploadedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: #f1e7d8;
+  border: 1px solid #c9bfb2;
+  font-size: 12px;
+  color: #171410;
+  max-width: 100%;
+}
+
+.uploadedName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+}
+
+button.clearLogoBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #933007;
+  cursor: pointer;
+  padding: 2px;
+}
+
+button.removeBgBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  height: 30px;
+  padding: 4px 10px;
+  border: 1px solid #c9bfb2;
+  background: #fffdf8;
+  color: #171410;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+button.removeBgBtn:hover {
+  background: #f1e7d8;
+  border-color: #171410;
+}
+
+button.removeBgBtnActive {
+  background: #c83a06;
+  border-color: #c83a06;
+  color: #ffffff;
+}
+
+button.removeBgBtnActive:hover {
+  background: #a52e04;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 12px;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.actionsRow {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  width: 100%;
+  padding: 12px 18px;
+  border: 1px solid #c83a06;
+  background: #c83a06;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.primaryCta:hover {
+  background: #a52e04;
+}
+
+.secondaryCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid #c9bfb2;
+  background: #fffdf8;
+  color: #171410;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondaryCta:hover {
+  background: #f1e7d8;
+  border-color: #171410;
+}
+
+@media (max-width: 900px) {
+  .studio {
+    grid-template-columns: 1fr;
+  }
+
+  .stageColumn {
+    border-right: 0;
+    border-bottom: 1px solid #d9d2c7;
+  }
+}
+
+@media (max-width: 520px) {
+  .artworkRow {
+    grid-template-columns: 1fr;
+  }
+
+  .itemGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* The full tool shares its renderer with the homepage dialog. Keep page chrome local. */
+.studioPage {
+  --edge: var(--tools-line);
+  --blue: var(--tools-accent);
+  --pad: clamp(18px, 1.9vw, 26px);
+  background: none;
+  border: 0;
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  scroll-margin-top: calc(var(--catalog-header-height, 68px) + 18px);
+}
+.studioPage:focus { outline: none; }
+.studioPage :is(.stageColumn, .controlsColumn) {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 3px 8px #37281705;
+  background: var(--tools-panel);
+  padding: var(--pad);
+  gap: 16px;
+}
+.studioPage :is(button, input):focus-visible, .studioPage .artworkBox:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.studioPage :is(.stageColumn, .controlsColumn) svg { flex: none; }
+.previewHeading, .previewHeading a, .studioPage .controlsHeading h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.previewHeading, .studioPage .controlsHeading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.previewHeading h2, .studioPage .controlsHeading h2 {
+  font-size: clamp(18px, 1.65vw, 23px);
+  font-weight: 780;
+  line-height: 1.18;
+  letter-spacing: -.025em;
+}
+.previewHeading span { display: block; color: var(--tools-muted); font-size: 13px; margin-top: 4px; }
+.previewHeading a { min-height: 44px; font-size: 13px; font-weight: 670; color: var(--tool-deep); }
+.previewHeading a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.studioPage .controlsHeading h2 span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--tool-wash);
+  color: var(--tool-deep);
+  font-size: 14px;
+  border-radius: 10px;
+  letter-spacing: 0;
+}
+.studioPage .moqBadge {
+  white-space: normal;
+  background: var(--tool-tint);
+  border: none;
+  border-radius: 6px;
+  color: var(--tool-deep);
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.studioPage .stageHeader { display: contents; }
+.studioPage .stageHeaderActions { flex-wrap: wrap; gap: 6px; order: 1; }
+.studioPage .stageHint { order: 3; color: var(--tools-muted); font-size: 13px; font-weight: 500; justify-content: center; }
+.studioPage .stageFooter { order: 4; }
+.studioPage .viewToggle { border-radius: 8px; background: #fff; margin-right: auto; }
+.studioPage :is(button.viewToggleBtn, button.resetBtn, button.zoomBtn) {
+  height: auto;
+  min-height: 40px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.studioPage :is(button.resetBtn, button.zoomBtn) { background: #fff; border-color: var(--edge); }
+.studioPage button.resetBtn { margin-left: auto; }
+.studioPage button.zoomBtn { color: var(--tool-deep); background: var(--tool-tint); border-color: var(--tool-wash); }
+.studioPage :is(button.resetBtn, button.zoomBtn):hover { border-color: var(--blue); color: var(--blue); }
+.studioPage .canvasWrap { order: 2; border-radius: 12px; max-width: min(100%, 510px); border-color: #e5e1d9; }
+.studioPage :is(.artworkBoxSelected, .artworkBoxActive, button.handle) { border-color: var(--blue); }
+.studioPage button.handle:hover { background: var(--blue); }
+.studioPage button.handle::after { content: ''; position: absolute; inset: -6px; }
+.studioPage .complianceBox {
+  color: #354559;
+  background: var(--tool-tint);
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.studioPage .complianceIcon { color: var(--blue); }
+.studioPage .disclaimer { font-size: 12px; }
+.studioPage .fieldGroup { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.studioPage .fieldLabel { text-transform: none; font-size: 14px; letter-spacing: 0; color: var(--tools-ink); }
+.studioPage .fieldValue { color: var(--tool-deep); }
+.studioPage .textInput {
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid #c7c1b6;
+  border-radius: 8px;
+  color: var(--tools-ink);
+  background: white;
+  font-size: 15px;
+}
+.studioPage :is(.primaryCta, .secondaryCta, .uploadBtn, .pillButton, .removeBgBtn, .uploadedPill, button.roleChip) {
+  border-radius: 8px;
+  border-color: var(--edge);
+  background: white;
+}
+.studioPage :is(.uploadBtn, .pillButton, .secondaryCta) { min-height: 44px; }
+.studioPage :is(.primaryCta, .uploadBtn, button.viewToggleBtnActive, button.removeBgBtnActive) {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.studioPage :is(.primaryCta, .uploadBtn):hover { background: var(--tool-deep); }
+.studioPage :is(.pillButton, .secondaryCta, button.roleChip, button.removeBgBtn):hover,
+.studioPage :is(.pillButtonActive, button.roleChipActive) {
+  border-color: var(--blue);
+  background: var(--tool-tint);
+  color: var(--tool-deep);
+}
+.studioPage .rolePresetsLabel { text-transform: none; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.studioPage button.roleChip { font-size: 12px; min-height: 32px; height: auto; }
+.studioPage .inkSwatches { gap: 12px; }
+.studioPage .swatchRow { gap: 14px; padding: 4px; }
+.studioPage :is(.swatchBtnActive, .inkDotActive) { outline-color: var(--blue); }
+.studioPage .methodSummary { color: var(--tools-muted); font-size: 13px; }
+.studioPage .actionsRow { border-top: 1px solid var(--edge); padding-top: 16px; }
+.studioPage button:disabled { cursor: wait; opacity: .6; }
+@media (min-width: 961px) and (min-height: 780px) {
+  .studioPage .stageColumn { position: sticky; top: calc(var(--catalog-header-height, 68px) + 14px); }
+  .studioPage .canvasWrap { max-width: min(100%, clamp(340px, 100dvh - 442px, 510px)); }
+}
+@media (max-width: 960px) {
+  .studioPage { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .studioPage .canvasWrap { max-width: min(100%, 380px); }
+}
+@media (max-width: 615px) {
+  .studioPage { --pad: 14px; }
+  .studioPage :is(.controlsColumn, .stageColumn) { gap: 12px; }
+  .studioPage .controlsHeading h2 span { height: 30px; width: 30px; font-size: 12px; }
+  .studioPage .textInput { font-size: 16px; }
+  .studioPage .stageHint { font-size: 12px; }
+  .studioPage :is(.stageHeaderActions, .viewToggle) { justify-content: center; }
+  .studioPage .stageHeaderActions button { font-size: 12px; padding-inline: 8px; min-height: 42px; }
+  .studioPage .stageHeaderActions { row-gap: 6px; }
+  .studioPage .viewToggle { margin-right: 0; }
+  .studioPage button.resetBtn { margin-left: 0; }
+  .previewHeading a { min-height: 36px; font-size: 12px; gap: 4px; }
+  .studioPage :is(.removeBgBtn, button.roleChip) { min-height: 36px; }
+  .studioPage .rolePresetsLabel { flex-basis: 100%; }
+  .studioPage .inkSwatches { min-height: 38px; }
+}
+
+.modalBar { display: contents; }
+.miniPreview { display: none; }
+.fittedText { width: 100%; height: 100%; pointer-events: none; user-select: none; font-family: Arial, sans-serif; }
+.studioPage .artworkBox, .artworkBoxClean:has(.fittedText) { padding: 0; }
+@media (max-width: 960px) {
+  .editorBar {
+    position: sticky;
+    top: var(--catalog-header-height, 68px);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -6px -5px 0;
+    padding: 6px 5px 9px;
+    background: var(--tools-panel);
+    border-bottom: 1px solid var(--edge);
+  }
+  .editorBar .controlsHeading { border: none; padding: 0; flex-direction: column; align-items: start; }
+  .studioPage .miniPreview {
+    display: block;
+    position: relative;
+    flex: none;
+    width: clamp(68px, 20vw, 100px);
+    aspect-ratio: 1;
+    border-radius: 9px;
+    border: 1px solid var(--edge);
+    background-size: 200% 200%;
+    background-repeat: no-repeat;
+    cursor: zoom-in;
+  }
+  .miniPreview .artworkBoxClean { padding: 0; }
+  .miniPreview > svg { position: absolute; bottom: 2px; right: 2px; color: var(--tool-deep); background: #fffefa; border-radius: 3px; padding: 2px; }
+  .studioPage .controlsColumn :is(button, input) { scroll-margin-top: 190px; }
+}
+@media (max-height: 510px) { .editorBar { position: static; } }

@@ -9,8 +9,10 @@ import { getPublishedFrPaths } from "@/lib/published-fr-paths"
 import { getCategories } from "@/actions/categories"
 import { ViewportImage } from "@/components/ui/viewport-image"
 import { buildCategoryPagePath } from "@/lib/category-pagination"
+import { StorefrontPhoneList } from "@/components/store/storefront-phone-list"
+import { storefrontEmails } from "@/lib/storefront-contacts"
 import { Suspense, type CSSProperties, type ReactNode } from "react"
-import { ArrowDown, CheckCircle2, Clock3, Globe, Mail, MapPin, Monitor, MoveRight, Phone, Shield } from "lucide-react"
+import { ArrowDown, CheckCircle2, Clock3, Globe, Mail, MapPin, Monitor, MoveRight, Shield } from "lucide-react"
 import { getHomeFeaturedProducts, getHomeSolutions } from "../lib/home-data"
 import { formatUsageSceneLabel, USAGE_SCENES, type UsageScene } from "@/types/solution"
 import { ASSET_BASE, getCatalogProofProducts, getProtectionCards, getFacilityImages, getTestimonials, type CategoryCard } from "./data"
@@ -18,6 +20,7 @@ import { BackToTop } from "./BackToTop"
 import { DeferredBackgroundSection } from "./DeferredBackgroundSection"
 import { FactoryTourDialog } from "./FactoryTourDialog"
 import { HeroBackground } from "./HeroBackground"
+import { HomeLogoPreviewStrip } from "./HomeLogoPreviewStrip"
 import { HomeMotion } from "./HomeMotion"
 import { StorefrontNav } from "./StorefrontNav"
 import { PagePathsProvider } from "./PageAlternatePaths"
@@ -108,7 +111,7 @@ export function NewHomePage({ locale }: { locale: AppLocale }) {
         <HomeBuyerProof />
         <TrustStrip />
         <WhyUsSection />
-        <OemOdmSection />
+        <OemOdmSection locale={locale} />
         <Suspense fallback={<HomeSectionPlaceholder section="products" />}>
           <FeaturedProducts locale={locale} />
         </Suspense>
@@ -1099,7 +1102,7 @@ function QuoteSection() {
   )
 }
 
-function OemOdmSection() {
+function OemOdmSection({ locale }: { locale: AppLocale }) {
   const t = useTranslations('Home')
 
   const capabilities = [
@@ -1165,6 +1168,7 @@ function OemOdmSection() {
         <li>{t('pilotOrdersAccepted')}</li>
         <li>{t('repeatProgramsManaged')}</li>
       </ul>
+      <HomeLogoPreviewStrip locale={locale} />
     </section>
   )
 }
@@ -1231,17 +1235,15 @@ export function NewHomeFooter() {
           </nav>
           <div className={footer.group}>
             <h3>{t('contactUs')}</h3>
+            <StorefrontPhoneList />
             <ul className={footer.contact}>
-              <li>
-                <a href="tel:+8618029309938">
-                  <Phone size={15} aria-hidden="true" /> +86 180 2930 9938
-                </a>
-              </li>
-              <li>
-                <a href="mailto:sales@laifappe.com">
-                  <Mail size={15} aria-hidden="true" /> sales@laifappe.com
-                </a>
-              </li>
+              {storefrontEmails.map(email => (
+                <li key={email}>
+                  <a href={`mailto:${email}`}>
+                    <Mail size={15} aria-hidden="true" /> {email}
+                  </a>
+                </li>
+              ))}
               <li>
                 <a href="https://www.laifappe.com" rel="noopener noreferrer" target="_blank">
                   <Globe size={15} aria-hidden="true" />{' '}{t('wwwLaifappeCom')}</a>

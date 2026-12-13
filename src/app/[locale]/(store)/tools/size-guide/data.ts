@@ -87,7 +87,7 @@ export interface TeamSizingProfile {
 export const TEAM_SIZING_PROFILES: TeamSizingProfile[] = [
   {
     id: 'standard-industrial',
-    label: 'Standard industrial crew (EU 40–46)',
+    label: 'Standard industrial crew (EU 40–47)',
     description: 'Bell-curve ratio typical for construction, mining, and logistics crews.',
     weights: [
       { mm: 250, percent: 6 },

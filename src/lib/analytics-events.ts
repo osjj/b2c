@@ -23,6 +23,7 @@ const rfqSources = new Set([
   'tool-footwear-size-allocation', 'tool-glove-marking-decoder',
   'tool-footwear-label-glove-decoder', 'tool-hard-hat-class-decoder',
   'tool-compliance-checker', 'tool-ppe-calculator', 'tool-ppe-calculator-csv-export',
+  'tool-ppe-logo-preview', 'home-logo-preview',
 ])
 
 type BusinessEvent =

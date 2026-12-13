@@ -1,0 +1,87 @@
+.list {
+  container-type: inline-size;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-block: 8px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--phone-rule, #d8cdbc);
+}
+
+.call,
+.whatsapp {
+  display: inline-flex;
+  justify-content: center;
+  min-height: 44px;
+  line-height: 1.25;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.call {
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--phone-accent, #b73809);
+  font-size: 12px;
+}
+
+.weChat {
+  font-weight: 500;
+  color: var(--phone-muted, #65594c);
+}
+
+.whatsapp {
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  background: var(--phone-chat-bg, #e5f4e9);
+  color: var(--phone-chat-ink, #08653b);
+  font-size: 13px;
+}
+
+.call:hover .number,
+.call:active .number {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.whatsapp:hover,
+.whatsapp:active {
+  background: var(--phone-chat-hover, #c9ebd6);
+}
+
+.list a:focus-visible {
+  outline: 2px solid var(--phone-accent, #b73809);
+  outline-offset: 2px;
+}
+
+@container (width < 280px) {
+  .call { font-size: .875rem; }
+  .line { font-size: 11px; gap: 4px; }
+  .whatsapp { padding-inline: 7px; gap: 4px; font-size: 12px; }
+}
+
+@container (width < 236px) {
+  .whatsapp { width: 100%; }
+}

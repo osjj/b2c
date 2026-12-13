@@ -343,4 +343,12 @@ export const TOOL_RELATED_GUIDES = {
     'mining-safety-helmet-buyer-guide',
     'bulk-construction-ppe-procurement',
   ]),
+  'ppe-logo-preview': pickBuyerGuides([
+    'hard-hat-color-codes-construction-sites',
+    'high-visibility-clothing-construction',
+    'construction-gloves-selection-guide',
+    'ppe-sample-approval-pre-shipment-checklist',
+    'bulk-construction-ppe-procurement',
+    'mining-high-visibility-workwear-guide',
+  ]),
 } satisfies Record<string, ToolRelatedGuide[]>

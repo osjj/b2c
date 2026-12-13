@@ -7,6 +7,7 @@ export type ToolRecommendationId =
   | 'size-guide'
   | 'compliance-checker'
   | 'hard-hat-class-decoder'
+  | 'ppe-logo-preview'
 
 export interface ToolRecommendation {
   id: ToolRecommendationId
@@ -60,6 +61,14 @@ function getToolCatalog(locale: Locale): Record<ToolRecommendationId, ToolRecomm
       cta: labels.decodeHardHats,
       eyebrow: labels.reference,
     },
+    'ppe-logo-preview': {
+      id: 'ppe-logo-preview',
+      href: '/tools/ppe-logo-preview',
+      title: labels.ppeCustomLogoPreviewTitle,
+      description: labels.ppeLogoPreviewRecDesc,
+      cta: labels.previewLogoOnPpe,
+      eyebrow: labels.ppeLogoPreviewRecEyebrow,
+    },
   }
 }
 
@@ -73,9 +82,9 @@ const FALLBACK_ORDER: ToolRecommendationId[] = [
 
 const BLOG_TOOL_OVERRIDES: Record<string, ToolRecommendationId[]> = {
   'ppe-sample-approval-pre-shipment-checklist': [
+    'ppe-logo-preview',
     'ppe-calculator',
     'size-guide',
-    'compliance-checker',
   ],
   'construction-safety-footwear-guide': [
     'size-guide',
@@ -83,10 +92,12 @@ const BLOG_TOOL_OVERRIDES: Record<string, ToolRecommendationId[]> = {
     'ppe-calculator',
   ],
   'construction-gloves-selection-guide': [
+    'ppe-logo-preview',
     'ppe-calculator',
     'ai-quote',
   ],
   'high-visibility-clothing-construction': [
+    'ppe-logo-preview',
     'ppe-calculator',
     'ai-quote',
   ],
@@ -96,8 +107,8 @@ const BLOG_TOOL_OVERRIDES: Record<string, ToolRecommendationId[]> = {
   ],
   'construction-hard-hat-types': [
     'hard-hat-class-decoder',
+    'ppe-logo-preview',
     'ppe-calculator',
-    'ai-quote',
   ],
   'fiberglass-vs-abs-vs-hdpe-safety-helmets': [
     'hard-hat-class-decoder',

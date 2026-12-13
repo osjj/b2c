@@ -1,0 +1,108 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr);
+  align-items: start;
+  gap: 20px;
+}
+.editor,.output {
+  min-width: 0;
+  padding: clamp(16px,2vw,28px);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.layout :is(button,a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+}
+.layout button:disabled { opacity: .55; cursor: default; }
+.layout svg { flex: none; }
+.heading,.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+}
+.heading { margin-bottom: 16px; }
+.actions { margin-top: 18px; }
+.layout .textButton {
+  color: var(--tool-deep);
+  font-size: 13px;
+  font-weight: 650;
+}
+.textButton:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
+.editor label { display: block; font-weight: 600; margin-bottom: 7px; }
+.editor textarea {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  font: 600 16px/1.65 var(--font-geist-mono,monospace);
+  resize: vertical;
+  color: var(--tools-ink);
+  border: 1px solid #b5aabe;
+  scroll-margin-top: 170px;
+}
+.stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 4px; font-size: 13px; color: var(--tools-muted); }
+.stats strong { color: var(--tool-deep); font-size: 17px; margin-right: 6px; }
+.stats [data-attention='true'],.stats [data-attention='true'] strong { color: #9c420c; font-weight: 650; }
+.editor .jump { display: none; }
+.editor h3 { margin: 15px 0 10px; font-weight: 700; }
+.samples { display: grid; gap: 6px; }
+.samples button {
+  justify-content: space-between;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid var(--tools-line);
+  font: 550 13px/1.45 var(--font-geist-mono,monospace);
+  border-radius: 8px;
+}
+.samples button:is(:hover,[aria-pressed='true']) { background: var(--tool-tint); border-color: var(--tools-accent); color: var(--tool-deep); }
+.note { display: flex; align-items: flex-start; gap: 9px; margin-top: 18px; color: var(--tools-muted); font-size: 13px; }
+.note svg { color: var(--tools-accent); margin-top: 2px; }
+.output h3 { font-size: 16px; font-weight: 720; letter-spacing: -.015em; }
+.output p { color: var(--tools-muted); }
+.sampleBadge { background: var(--tool-tint); color: var(--tool-deep); border-radius: 7px; font-size: 12px; font-weight: 650; padding: 6px 11px; }
+.warning { background: #fff4e0; padding: 14px; border: 1px solid #ebd1a4; border-radius: 10px; margin: 10px 0; color: #804314; font-size: 13px; }
+.warning ul { list-style: disc; padding-left: 17px; }
+.warning p,.warning ul { margin-top: 5px; }
+.codes { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0 17px; }
+.codes button:not(.textButton),.readings li > code {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 11px;
+  background: var(--tool-tint);
+  color: var(--tool-deep);
+  font: 700 16px/1.25 var(--font-geist-mono,monospace);
+  border-radius: 8px;
+}
+.codes button:not(.textButton) { min-width: 46px; border: 1px solid var(--tool-wash); flex-direction: column; }
+.codes button:not(.textButton):hover { border-color: var(--tools-accent); }
+.codes button[aria-pressed='true']:not(.textButton) { color: #fff; background: var(--tools-accent); border-color: var(--tools-accent); }
+.codes small { font-size: 11px; }
+.readings li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 13px;
+  align-items: start;
+  padding: 16px 0;
+  border-block-start: 1px solid var(--tools-line);
+}
+.readings li:last-child { padding-bottom: 0; }
+.readings li > code { padding: 7px; min-width: 52px; font-size: 14px; }
+.readings small { color: var(--tool-deep); }
+.readings p { margin-top: 5px; }
+.placeholder { border-block: 1px dashed var(--tools-line); padding: 20px 0; }
+@media(max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .editor .jump { display: flex; background: var(--tools-accent); color: white; justify-content: center; border-radius: 8px; font-weight: 650; margin-top: 10px; }
+  .readings li { gap: 9px; }
+  .readings li > code { min-width: 40px; font-size: 13px; }
+}
