@@ -292,6 +292,7 @@
   "casesMetaDescription": "Explore documented PPE procurement projects: buyer requirements, order quantities, customization and the sample-to-shipment process.",
   "blogMetaTitle": "Blog · PPE Guides & Industry Solutions",
   "blogMetaDescription": "PPE selection guides, industry solutions and procurement checklists for construction, mining, warehouse and workshop buyers.",
+  "articleQuoteQuantity": "Quote quantity: {quantity}",
   "quantityWithUnit": "Quote quantity ({unit}): {quantity}",
   "orderUnits": {
     "pieces": "pieces",

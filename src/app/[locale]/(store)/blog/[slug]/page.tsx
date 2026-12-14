@@ -115,19 +115,22 @@ export default async function BlogDetailPage({ params }: Props) {
 
   const displayDate = post.publishedAt ?? post.createdAt
   const content = post.content as EditorContent
+  const commercialLinks = getBlogCommercialLinks(slug, locale)
   const [inlineProducts, publishedFrPaths] = await Promise.all([
-    getInlineProductCards(slug, content?.blocks ?? [], locale),
+    getInlineProductCards(slug, content?.blocks ?? [], locale, commercialLinks?.products),
     locale === 'fr' ? getPublishedFrPaths() : undefined,
   ])
   const tocItems = extractTocFromContent(content)
   const faqItems = extractFaqFromContent(content)
   const readingMinutes = estimateReadingTime(content)
-  const commercialLinks = getBlogCommercialLinks(slug, locale)
   const blocks = content?.blocks ?? []
   const articleAfterBlocks = new Map(inlineProducts ?? [])
-  const featuredCategory = commercialLinks?.featuredCategory
+  const inlineCategory = commercialLinks?.inlineCategory
+  const featuredCategory = inlineCategory && (!publishedFrPaths || canShowStorefrontLink(inlineCategory.href, publishedFrPaths))
+    ? inlineCategory
+    : commercialLinks?.featuredCategory
   if (
-    featuredCategory
+    commercialLinks && featuredCategory
     && blocks.length >= 6
     && (!publishedFrPaths || canShowStorefrontLink(featuredCategory.href, publishedFrPaths))
   ) {

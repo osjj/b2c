@@ -8,7 +8,7 @@
 
 | 发布波次 | 包含阶段 | 当前代码状态 | 最佳发布时机 | 核心目标 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Wave 1** | **P0 + P1 合并发布** | **已完成（待你验收部署）** | **本周内一次性上线** | 17 个一/二级商业分类页升级 + 35 篇博客全覆盖商业大卡片/中段导流 + 工具页直连分类页，形成完整权重闭环 |
+| **Wave 1** | **P0 + P1 合并发布** | **本轮改动待本地验收** | **验收后安排** | 17 个一、二级商业分类页，37 篇博客的英法推荐配置，工具结果预填询价单。发布与效果另行核验。 |
 | **观察窗口** | Wave 1 线上校验 | 待部署后执行 | **上线后第 1–2 周** | 确认新 Title 被收录、数据库旧字段未覆盖、分类页开始出商业词展示、询盘归因正常 |
 | **Wave 2** | **阶段 P2** | 待开发 | **第 3–4 周（Wave 1 稳定后）** | 上线 3 个全新 BOFU 商业服务页（OEM / 批发拼柜 / 质量认证）+ 产品页 B2B SEO 与通用采购摘要升级 |
 | **Wave 3** | **阶段 P3** | 持续滚动 | **第 5–8 周起（双周迭代）** | 油气、电力、化工、制造业按“方案 + 商业分类强化 + 采购决策文”双轮模板扩量 + 双周 GSC 复盘 |
@@ -22,7 +22,7 @@
 
 ## 二、Wave 1（P0 + P1）：已完成的任务与上线操作清单
 
-### 2.1 代码层已完成项（可直接部署）
+### 2.1 本地实现与验收范围
 
 - [x] **P0-1 分类页组件升级**
   - `src/app/[locale]/(store)/categories/[slug]/[child]/page.tsx`：二级分类页正式支持 `headingTitle`（商业 H1）与顶部 `topSummary`（B2B 摘要、认证/MOQ 徽章、询盘按钮）。
@@ -31,20 +31,26 @@
   - 已升级 `respiratory-protection`、`hand-protection`、`foot-protection`、`body-protection`、`fall-protection`、`eye-protection`（含商业 Title/Description、H1、`topSummary`、采购对比表 `comparisonTable`、B2B FAQ）。
 - [x] **P0-3 11 个高价值二级分类商业化（EN & FR 同步）**
   - 已升级 `welding-gloves`、`cut-resistant-gloves`、`nitrile-coated-gloves`、`safety-shoes`、`safety-boots`、`flame-resistant-coveralls`、`disposable-coveralls`、`safety-harness`、`safety-vests`、`hi-vis-workwear`、`half-face-respirators`。
-- [x] **P1-1 35/35 篇博客 100% 接入商业大卡片（EN & FR 同步）**
-  - `src/content/blog-commercial-links/en.ts` 与 `fr.ts`：新增 8 套类目商业推荐卡（手套、安全鞋、高反光、呼吸、眼面、坠落、听力、一站式 PPE），覆盖全部 35 篇博客。
+  - 11 个二级分类均有英法采购对比表，表格询价使用 `category-{slug}-comparison`。法文旧版默认标题和描述按字段精确匹配后回退至新文案，保留后台其他编辑。
+- [x] **P1-1 英法各 37 条博客推荐配置**
+  - 补齐反光雨衣采购指南及大货收货验收清单。核对时已发布英文 37 篇、法文 7 篇。推荐配置不会发布文章或翻译。
+  - 11 个重点二级分类均有站内入口。一次性防护服在收货清单中关联包装核对，避免把目录中的食品加工款推荐给拆除作业买家。
 - [x] **P1-2 博客商业锚文本升级 & 补齐 6 篇空产品位**
   - 将泛化锚文本（如 `Hand protection options`、`Foot protection options`）升级为商业锚文本（如 `Wholesale industrial work gloves`、`Wholesale safety shoes & work boots`）。
   - 为原先 `products: []` 为空的 6 篇文章补齐了真实在售 SKU 链接。
+  - 面屏与白色 FRP 安全帽使用规范路径。正文按文章位置展示最多 2 张在售商品卡，选项未确定的商品先查看详情，避免默认选款。商品下载资料仅列公开规格。
 - [x] **P1-3 博客正文约 40% 位置植入中段商业导流卡**
   - `src/components/store/blog/blog-commercial-links-section.tsx` 与 `src/app/[locale]/(store)/blog/[slug]/page.tsx`：新增 `BlogInlineCategoryCallout`，在文章中段自动展示对应批发分类入口与快速询盘链接（自动避让已有内嵌商品卡的段落）。
-- [x] **P1-4 工具页直连商业分类页**
+- [x] **P1-4 工具页直连商业分类页并预填询价**
+  - PPE 计算器带入人数、班次、周期、采购清单、整包数量和估算预算。合规查询带入原始标记、解释、冲突与未识别项。
+  - 两个工具在同一标签页内保存两小时的草稿，地址仅携带来源、工具名和草稿编号。用户可在询价页编辑，草稿失效时提示重新生成或手动填写。
   - `src/app/[locale]/(store)/tools/compliance-checker/page.tsx`：`Browse Safety Footwear` 由 `/products` 改为直连 `/categories/foot-protection`。
   - `src/app/[locale]/(store)/tools/hard-hat-class-decoder/page.tsx`：底部转化区新增直连 `/categories/head-protection` 的商业分类入口。
 
 ### 2.2 Wave 1 上线前必查（部署前花 10 分钟核对）
 
-- [ ] **核对后台数据库 Category 表字段**：检查生产库中上述 17 个分类的 `metaTitle` / `metaDescription` 是否有旧的手动填值（代码中 `category.metaTitle || seoContent.metaTitle` 优先取数据库值；如有旧值请清空或同步为新商业标题）。
+- [ ] **复核英法页面元数据**。确认 HTML、Open Graph 和分享卡片使用预期文案，保留有效的后台手动设置。无需批量清空旧字段。
+- [ ] **英法交互验收**。在 `/tools/ppe-calculator` 切换月度和年度，在 `/tools/compliance-checker` 输入带未知标记的示例，检查询价页来源和可编辑正文。检查法文 `/fr/blog/bulk-ppe-receiving-inspection-checklist` 的窄屏卡片与询价清单。
 - [ ] **本地/预发目视验收 4 个代表页面**：
   - [ ] `/categories/hand-protection`（检查顶部商业摘要卡 + 采购对比表 + 询盘按钮）
   - [ ] `/categories/foot-protection/safety-boots`（检查二级分类顶部商业摘要卡与商业 H1）

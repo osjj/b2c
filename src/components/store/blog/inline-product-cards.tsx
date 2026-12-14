@@ -5,21 +5,32 @@ import { Link } from '@/i18n/navigation'
 import { AddToQuoteButton } from '@/components/store/add-to-quote-button'
 import { calculateTierPrice } from '@/lib/pricing'
 import type { AppLocale } from '@/i18n/routing'
-import { getProductBySlug } from '@/actions/products'
-import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
+import { getProductBySlug, getProducts } from '@/actions/products'
+import type { BlogCommercialLink } from '@/lib/blog-commercial-links'
+import {
+  getArticleProductSlugs, getArticleProductSlots, getArticleProductSpecs, getArticleQuoteQuantity,
+} from '@/lib/blog-product-cards'
 import { getSiteUrl } from '@/lib/site-url'
 import styles from './inline-product-cards.module.css'
 
 type ProductPlacement = {
   slug: string
   variantSku?: string
-  fields: string[]
-  unit: 'pieces' | 'pairs' | 'packages'
-  note: string
+  fields?: string[]
+  unit?: 'pieces' | 'pairs' | 'packages'
+  note?: string
 }
 
-export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<{ type: string }>, locale: AppLocale = 'en') {
+export async function getInlineProductCards(
+  slug: string,
+  blocks: ReadonlyArray<{ type: string }>,
+  locale: AppLocale,
+  links: BlogCommercialLink[] = [],
+) {
+  const slots = getArticleProductSlots(blocks)
+  if (!slots.length) return
   const t = await getTranslations({ locale, namespace: 'Content' })
+  const catalog = await getTranslations({ locale, namespace: 'Catalog' })
   const guides = new Map<string, ProductPlacement[]>([
     ['construction-respiratory-protection', [
       {
@@ -30,7 +41,7 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
       },
       {
         slug: 'half-face-chemical-respirator-with-safety-goggles',
-        fields: ['Model Number', 'Material', 'Dimensions', 'Weight', 'Packaging', 'Minimum Order Quantity'],
+        fields: ['Model Number', 'Material', 'Dimensions', 'Weight', 'Packing', 'MOQ'],
         unit: 'pieces',
         note: t('confirmTheKitContentsAndCartridgePartNumber'),
       },
@@ -45,37 +56,41 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
       {
         slug: 'blue-nitrile-coated-safety-work-gloves-n518',
         variantSku: 'SG-GE-518-BLU-12P-THK',
-        fields: ['SKU Option', 'Size / Length', 'Minimum Order', 'Material', 'Color', 'Package'],
+        fields: ['SKU Option', 'Size / Length', 'MOQ', 'Material', 'Color', 'Packing'],
         unit: 'packages',
         note: t('orderQuantitiesForThisThickCoatedOptionAre'),
       },
     ]],
   ])
-  const placements = guides.get(slug)
-  if (!placements || blocks.length < 2) return
+  const guide = guides.get(slug)
+  const slugs = getArticleProductSlugs(links)
+  const placements: ProductPlacement[] = guide ?? slugs.map(slug => ({ slug }))
+  if (!placements.length) return
 
-  const products = await Promise.all(placements.map((entry) => getProductBySlug(entry.slug, locale)))
+  // The two curated guides include option-specific notes. Other articles share one
+  // active, localized catalog lookup and keep the editor's shortlist order.
+  const products = guide
+    ? await Promise.all(guide.map(entry => getProductBySlug(entry.slug, locale)))
+    : (await getProducts({ slugs, activeOnly: true, requireImage: true, limit: slugs.length }, locale)).products
 
   const cards = new Map<number, ReactNode>()
-  for (const [slot, entry] of placements.entries()) {
+  for (const entry of placements) {
+    if (cards.size >= slots.length) break
     const product = products.find((item) => item?.slug === entry.slug)
     if (!product?.isActive) continue
-    const variant = product.variants.find((item) => item.sku === entry.variantSku)
-    if ((entry.variantSku || product.requiresVariantSelection || product.variants.length > 0) && !variant) continue
-
-    const visible = getStorefrontVisibleProductSpecifications(product.specifications)
-    const specs = entry.fields.flatMap((field) => visible.filter((spec) =>
-      (spec.name === field || spec.key?.toLowerCase() === field.toLowerCase().replace(/\s+/g, '_')) && spec.value.trim(),
-    ))
+    const variant = entry.variantSku && 'variants' in product
+      ? product.variants.find(item => item.sku === entry.variantSku) : undefined
+    if (entry.variantSku && !variant) continue
+    const hasOptions = 'variants' in product ? product.variants.length > 0 : product._count.variants > 0
+    const specs = getArticleProductSpecs(product.specifications, entry.fields)
     if (!specs.length) continue
-    const moq = specs.find(spec => /^(moq|minimumorder(?:quantity)?)$/i.test((spec.key || spec.name).replace(/[\s_-]/g, '')))
-    const minimum = Number(moq?.value.match(/^(\d+)\s+(?:pcs|pièces|pieces|packages|paquets|pairs|paires)$/i)?.[1] ?? 1)
-    const quantity = Math.max(minimum, product.priceTiers[0]?.minQuantity ?? 1)
+    const quantity = !variant && (hasOptions || product.requiresVariantSelection)
+      ? null : getArticleQuoteQuantity(product.specifications, product.priceTiers)
     const basePrice = Number(product.price)
     const optionPrice = variant ? Number(variant.price) : basePrice
-    const tiers = product.priceTiers.map((tier) => ({ ...tier, price: Number(tier.price) }))
-    const price = Math.max(0, calculateTierPrice(tiers, quantity, basePrice) + (optionPrice - basePrice))
+    const price = quantity ? Math.max(0, calculateTierPrice(product.priceTiers, quantity, basePrice) + (optionPrice - basePrice)) : 0
     const href = `/products/${product.slug}`
+    const source = `blog-${slug}`
     const sku = variant?.sku ?? product.sku ?? undefined
     const name = variant ? `${product.name} - ${variant.name}` : product.name
     const image = product.images[0]?.url
@@ -83,19 +98,22 @@ export async function getInlineProductCards(slug: string, blocks: ReadonlyArray<
       t('lAIFAPPEProductSpecificationSheet'), name, ...(sku ? [`SKU: ${sku}`] : []),
       `${getSiteUrl()}${locale === 'fr' ? '/fr' : ''}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
     ].join('\r\n')
-    const start = Math.round(blocks.length * [0.3, 0.8][slot]) - 1
-    const index = blocks.findIndex((block, i) => i >= start && ['paragraph', 'list', 'table'].includes(block.type))
-    if (index < 0) continue
-    cards.set(index, (
+    cards.set(slots[cards.size], (
       <aside className={styles.card} aria-label={product.name} data-article-product={product.slug}>
-        {image && <Link href={href} aria-label={product.name}><Image src={image} alt={product.name} width={160} height={160} className={styles.photo} sizes="(max-width: 600px) 80px, 140px" /></Link>}
+        {image && <Link href={href} data-source={source} aria-label={product.name}><Image src={image} alt={product.name} width={160} height={160} className={styles.photo} sizes="(max-width: 600px) 80px, 140px" /></Link>}
         <div className={styles.details}>
-          <Link className={styles.name} href={href}>{product.name}</Link>
+          <Link className={styles.name} href={href} data-source={source}>{product.name}</Link>
           <dl>{specs.slice(0, 3).map((spec) => <div key={spec.name}><dt>{spec.name}</dt><dd>{spec.value}</dd></div>)}</dl>
-          <p>{entry.note}</p>
-          <p>{t('quantityWithUnit', { unit: t(`orderUnits.${entry.unit}`), quantity: quantity.toLocaleString(locale) })}</p>
+          {entry.note && <p>{entry.note}</p>}
+          {quantity && <p>{entry.unit
+            ? t('quantityWithUnit', { unit: t(`orderUnits.${entry.unit}`), quantity: quantity.toLocaleString(locale) })
+            : t('articleQuoteQuantity', { quantity: quantity.toLocaleString(locale) })}</p>}
           <div className={styles.actions}>
-            <AddToQuoteButton type="button" size="sm" productId={product.id} productName={name} productPrice={price} productImage={image} sku={sku} variantId={variant?.id} quantity={quantity} />
+            {quantity ? (
+              <AddToQuoteButton type="button" size="sm" productId={product.id} productName={name} productPrice={price} productImage={image} sku={sku} variantId={variant?.id} quantity={quantity} />
+            ) : (
+              <Link href={href} data-source={source}>{catalog('productDetails')}</Link>
+            )}
             <a download={`${sku ?? product.slug}-specifications.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(sheet)}`}>{t('downloadSpecSheetTxt')}</a>
           </div>
         </div>

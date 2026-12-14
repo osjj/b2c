@@ -15,6 +15,7 @@ import { CategorySeoContent } from '@/components/store/category-seo-content'
 import { CategoryJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
 import { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import { getCategorySeoContent } from '@/lib/category-seo-content'
+import { resolveChildCategoryMetadata } from '@/lib/child-category-metadata'
 import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
 
@@ -73,8 +74,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const alternates = getPageAlternates(buildCategoryPagePath(category.slug, parent.slug, page), locale, translations.availableLocales)
   const seoContent = getCategorySeoContent(category, parent, locale)
 
-  const title = buildCategoryPageTitle(category.metaTitle || seoContent.metaTitle, page, locale)
-  const description = category.metaDescription || seoContent.metaDescription
+  const { metaTitle, metaDescription: description } = resolveChildCategoryMetadata(category, seoContent, locale)
+  const title = buildCategoryPageTitle(metaTitle, page, locale)
 
   return {
     title: {

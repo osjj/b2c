@@ -39,6 +39,8 @@
 
 .featuredCategoryCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 1rem;
   padding: clamp(1rem, 2.8vw, 1.5rem);
   border-bottom: 1px solid var(--blog-ink, #171410);
@@ -70,7 +72,7 @@
   max-width: 62ch;
 }
 
-.featuredCategoryBadges {
+.featuredCategoryCard .featuredCategoryBadges {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -79,7 +81,9 @@
   list-style: none;
 }
 
-.featuredCategoryBadges li {
+.featuredCategoryCard .featuredCategoryBadges li {
+  margin: 0;
+  max-width: 100%;
   border: 1px solid var(--blog-rule, #d1c5b6);
   background: var(--blog-surface, #fffaf2);
   padding: 0.22rem 0.55rem;
@@ -88,7 +92,7 @@
   font-weight: 700;
 }
 
-.featuredCategoryCta {
+.featuredCategoryCard .featuredCategoryCta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,21 +106,29 @@
   font-size: 0.9rem;
   font-weight: 750;
   text-decoration: none;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+  text-align: center;
 }
 
-.featuredCategoryCta:hover {
+.featuredCategoryCard .featuredCategoryCta:hover {
   background: #a92f06;
+  color: #fff;
+}
+
+.featuredCategoryCard svg {
+  flex-shrink: 0;
 }
 
 @media (min-width: 660px) {
   .featuredCategoryCard {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 36%);
     align-items: center;
     gap: 1.5rem;
   }
 
-  .featuredCategoryCta {
+  .featuredCategoryCard .featuredCategoryCta {
     justify-self: end;
   }
 }
@@ -130,13 +142,19 @@
 .inlineCalloutActions {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  min-width: 0;
+  align-items: center;
   gap: 0.55rem;
 }
 
-.inlineQuoteLink {
+.inlineCalloutActions .inlineQuoteLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.4;
   gap: 0.35rem;
   color: var(--blog-ink, #171410);
   font-size: 0.84rem;
@@ -145,14 +163,13 @@
   text-underline-offset: 0.2em;
 }
 
-.inlineQuoteLink:hover {
+.inlineCalloutActions .inlineQuoteLink:hover {
   color: var(--blog-orange, #c83a06);
 }
 
 @media (min-width: 660px) {
   .inlineCalloutActions {
-    align-items: flex-end;
-    justify-self: end;
+    justify-self: stretch;
   }
 }
 

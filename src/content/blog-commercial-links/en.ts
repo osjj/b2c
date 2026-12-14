@@ -11,13 +11,13 @@ const HEAD_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
 }
 
 const HAND_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
-  eyebrow: 'Wholesale Hand Protection Catalog',
-  title: 'Source Cut-Resistant, Nitrile, Leather & Welding Gloves in Bulk',
+  eyebrow: 'Bulk glove orders',
+  title: 'Check each glove size against the packing list',
   description:
-    'Compare HPPE cut-resistant gloves, smooth/foam/sandy nitrile grip gloves, and cowhide leather welding gauntlets with EN 388 & ANSI options, OEM logo printing, and mixed size cartons.',
-  highlights: ['EN 388 & ANSI Cut Options', 'Nitrile · Leather · HPPE', 'OEM Print & Bulk MOQ'],
+    'Match the coating and liner to the approved pair, then count pairs by size. When reordering, request a separate line for each size and the number of pairs in each pack.',
+  highlights: ['Model reference', 'Size breakdown', 'Pairs per pack'],
   href: '/categories/hand-protection',
-  ctaLabel: 'Browse Wholesale Work Gloves',
+  ctaLabel: 'Compare work gloves in bulk',
 }
 
 const FOOT_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
@@ -61,13 +61,13 @@ const EYE_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
 }
 
 const FALL_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
-  eyebrow: 'Wholesale Fall Protection Catalog',
-  title: 'Source EN 361 & ANSI Z359 Full-Body Safety Harnesses & Lanyards',
+  eyebrow: 'Fall protection procurement',
+  title: 'Check harness and lanyard documentation before ordering',
   description:
-    'Browse 1-point and multi-point full-body safety harnesses, twin-leg shock-absorbing lanyards, and pre-packed elevated-work kits with batch traceability and OEM storage bags.',
-  highlights: ['EN 361 & ANSI Z359 Options', 'Harness + Lanyard Kits', 'Batch Labels & Bulk MOQ'],
+    'For work at height, list the exact harness and lanyard references in the purchase request. Ask for the model instructions, compatibility evidence and batch identification for each item.',
+  highlights: ['Model instructions', 'Compatibility records', 'Batch labels'],
   href: '/categories/fall-protection',
-  ctaLabel: 'Browse Wholesale Fall Protection',
+  ctaLabel: 'Browse fall protection equipment',
 }
 
 const HEARING_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
@@ -90,7 +90,188 @@ const WHOLESALE_PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
   ctaLabel: 'Browse Full Wholesale PPE Catalog',
 }
 
+const WELDING_GLOVES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Welding glove orders',
+  title: 'Compare leather welding gloves by cuff and thumb design',
+  description:
+    'Ask for a sample pair in each shortlisted size. Check the cuff length, thumb reinforcement and seam construction against the specification before pricing the full order.',
+  highlights: ['Cuff length', 'Thumb reinforcement', 'Pairs per carton'],
+  href: '/categories/hand-protection/welding-gloves',
+  ctaLabel: 'Compare welding gloves',
+}
+
+const NITRILE_GLOVES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Bulk orders for maintenance crews',
+  title: 'Compare nitrile palm coatings for a handling trial',
+  description:
+    'Shortlist a glove by liner and palm finish. Ask for samples in crew sizes and compare the price per pair, including the pack quantity for each size.',
+  highlights: ['Palm finish', 'Liner construction', 'Pack sizes'],
+  href: '/categories/hand-protection/nitrile-coated-gloves',
+  ctaLabel: 'Browse nitrile-coated gloves',
+}
+
+const CUT_RESISTANT_GLOVES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Bulk hand protection',
+  title: 'Shortlist cut-resistant gloves for a crew trial',
+  description:
+    'Match each model to its test report before comparing palm coatings, dexterity and the cost of a mixed-size order. Include the required test method and cut rating in your request.',
+  highlights: ['Model reports', 'Palm coatings', 'Size breakdown'],
+  href: '/categories/hand-protection/cut-resistant-gloves',
+  ctaLabel: 'Compare cut-resistant gloves',
+}
+
+const SAFETY_SHOES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Bulk safety footwear',
+  title: 'Compare low-cut safety shoes before ordering a full size run',
+  description:
+    'Request the model marking, toe-cap material and size chart with each sample. List quantities by size so you can compare like-for-like offers.',
+  highlights: ['Toe-cap material', 'Size chart', 'Sample pairs'],
+  href: '/categories/foot-protection/safety-shoes',
+  ctaLabel: 'Browse low-cut safety shoes',
+}
+
+const SAFETY_BOOTS_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Mine and quarry footwear orders',
+  title: 'Build a shortlist of work boots for each site',
+  description:
+    'Compare shaft height, outsole construction and the markings on each pair. Send the site specification and size breakdown to request sample and bulk pricing separately.',
+  highlights: ['Shaft height', 'Outsole', 'Sizes by site'],
+  href: '/categories/foot-protection/safety-boots',
+  ctaLabel: 'Compare industrial safety boots',
+}
+
+const BODY_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Workwear purchasing',
+  title: 'Compare workwear layers for outdoor crews',
+  description:
+    'Ask for garment weight, fabric composition and fit samples for each layer. Specify the site requirements and sizes with your order quantities.',
+  highlights: ['Fabric weight', 'Garment fit', 'Size mix'],
+  href: '/categories/body-protection',
+  ctaLabel: 'Browse protective workwear',
+}
+
+const SAFETY_VESTS_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Bulk orders for site teams',
+  title: 'Compare reflective vests for operator kits',
+  description:
+    'Check the closure, reflective tape layout and garment dimensions over the intended outer layer. Include any logo placement in the sample request.',
+  highlights: ['Closure', 'Tape layout', 'Logo position'],
+  href: '/categories/body-protection/safety-vests',
+  ctaLabel: 'Browse reflective safety vests',
+}
+
+const FR_COVERALLS_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Reflective workwear orders',
+  title: 'When the site also specifies flame resistance',
+  description:
+    'Compare reflective coveralls by fabric, trim and size range. Request separate evidence for visibility and flame resistance on the exact garment before approving a sample.',
+  highlights: ['Fabric specification', 'Reflective trim', 'Model documents'],
+  href: '/categories/body-protection/flame-resistant-coveralls',
+  ctaLabel: 'Compare flame-resistant coveralls',
+}
+
+const SAFETY_HARNESS_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Scaffolding equipment orders',
+  title: 'Compare full-body harnesses and kit contents',
+  description:
+    'Request the harness size range, attachment-point layout and itemized kit list for each model. Check the documents for the exact proposed combination before approving a bulk order.',
+  highlights: ['Harness sizes', 'Attachment points', 'Kit contents'],
+  href: '/categories/fall-protection/safety-harness',
+  ctaLabel: 'Compare safety harnesses',
+}
+
+const HALF_FACE_RESPIRATORS_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Respirator purchasing',
+  title: 'Compare reusable half-mask assemblies',
+  description:
+    'If your respiratory protection program specifies a half mask, request the exact facepiece and filter references together. Compare documentation and replacement pack costs for each assembly.',
+  highlights: ['Facepiece size', 'Filter references', 'Replacement packs'],
+  href: '/categories/respiratory-protection/half-face-respirators',
+  ctaLabel: 'Compare reusable half masks',
+}
+
+const RAINWEAR_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Bulk reflective rainwear',
+  title: 'Compare long raincoats and two-piece rain suits',
+  description:
+    'Ask for a sample in the intended size, then compare hood fit, seam sealing and tape layout. Specify whether each order line is a coat or a complete jacket and trouser set.',
+  highlights: ['Coat or set', 'Seam sealing', 'Reflective tape'],
+  href: '/categories/body-protection/rainwear',
+  ctaLabel: 'Compare work rainwear',
+}
+
 export const commercialLinks: Record<string, BlogCommercialLinks> = {
+  'reflective-rainwear-bulk-buying-guide': {
+    featuredCategory: RAINWEAR_CATEGORY_CARD,
+    solution: {
+      href: '/solutions/ppe-for-road-and-bridge-construction-projects',
+      label: 'Road and bridge crew PPE',
+    },
+    categories: [
+      { href: '/categories/body-protection/rainwear', label: 'Bulk work raincoats and rain suits' },
+      { href: '/categories/body-protection/hi-vis-workwear', label: 'Reflective jackets and workwear sets' },
+      { href: '/categories/body-protection/safety-vests', label: 'High-visibility vests for team orders' },
+    ],
+    products: [
+      {
+        href: '/products/300d-reflective-rain-suits-and-long-raincoats',
+        label: '300D reflective rain suits and long raincoats',
+      },
+      {
+        href: '/products/long-reflective-hooded-work-raincoat',
+        label: 'Long reflective work raincoat with hood',
+      },
+      {
+        href: '/products/yellow-pvc-polyester-waterproof-chemical-resistant',
+        label: 'Yellow PVC and polyester raincoat',
+      },
+    ],
+    cta: { href: '/quote', label: 'Request rainwear samples and bulk pricing' },
+    resources: [
+      { href: '/blog/ppe-sample-approval-pre-shipment-checklist', label: 'Sample approval and pre-shipment checks' },
+      { href: '/downloads/construction-ppe-rfq-template', label: 'PPE request for quotation template' },
+    ],
+  },
+  'bulk-ppe-receiving-inspection-checklist': {
+    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
+    inlineCategory: {
+      eyebrow: 'Receiving check · Disposable coveralls',
+      title: 'Count garments, packs and cartons separately',
+      description: 'If the delivery includes disposable coveralls, match the fabric and size on each pack to the approved sample. Check packs per carton and pieces per pack before recording the total.',
+      highlights: ['Fabric code', 'Size labels', 'Pieces per pack'],
+      href: '/categories/body-protection/disposable-coveralls',
+      ctaLabel: 'Compare disposable coveralls',
+    },
+    solution: {
+      href: '/solutions/construction-site-ppe-solution',
+      label: 'Construction site PPE orders',
+    },
+    categories: [
+      { href: '/categories/hand-protection', label: 'Work gloves by size and coating' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets by model and suspension' },
+      { href: '/categories/foot-protection/safety-boots', label: 'Work boots by model and size' },
+      { href: '/categories/body-protection/disposable-coveralls', label: 'Disposable coveralls by fabric and pack size' },
+    ],
+    products: [
+      {
+        href: '/products/hppe-cut-resistant-nitrile-palm-coated-anti-slip-work',
+        label: 'HPPE gloves with a nitrile-coated palm',
+      },
+      {
+        href: '/products/en397-abs-safety-helmet-with-6-point-suspension',
+        label: 'ABS safety helmet with six-point suspension',
+      },
+      {
+        href: '/products/s3-anti-static-waterproof-steel-toe-puncture-resistant',
+        label: 'S3 waterproof steel-toe work boots',
+      },
+    ],
+    cta: { href: '/quote', label: 'Request itemized pricing and packing details' },
+    resources: [
+      { href: '/blog/ppe-sample-approval-pre-shipment-checklist', label: 'Approved samples and pre-shipment records' },
+      { href: '/blog/bulk-construction-ppe-procurement', label: 'Bulk PPE procurement guide' },
+    ],
+  },
   'ppe-sample-approval-pre-shipment-checklist': {
     featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
@@ -126,17 +307,27 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-maintenance-welding-cutting-grinding-ppe': {
-    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
+    featuredCategory: WELDING_GLOVES_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',
     },
     categories: [
-      { href: '/categories/hand-protection', label: 'Wholesale work & welding gloves' },
+      { href: '/categories/hand-protection/welding-gloves', label: 'Bulk leather welding gloves' },
+      { href: '/categories/body-protection/flame-resistant-coveralls', label: 'Flame-resistant coveralls for bulk orders' },
+      { href: '/categories/hand-protection', label: 'Industrial handling gloves in bulk' },
       { href: '/categories/eye-protection', label: 'Wholesale safety glasses & face shields' },
-      { href: '/categories/body-protection', label: 'Wholesale FR & protective workwear' },
+      { href: '/categories/body-protection', label: 'Protective workwear for maintenance crews' },
     ],
     products: [
+      {
+        href: '/products/14-inch-split-cowhide-welding-gloves-reinforced-thumb',
+        label: '14-inch leather welding gloves with reinforced thumb',
+      },
+      {
+        href: '/products/heavy-duty-cowhide-split-leather-welding-gloves-with-long',
+        label: 'Split leather welding gloves with long gauntlet cuffs',
+      },
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
         label: 'A5 cut-resistant TPR impact mechanic gloves',
@@ -157,16 +348,22 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-high-visibility-workwear-guide': {
-    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
+    featuredCategory: FR_COVERALLS_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',
     },
     categories: [
+      { href: '/categories/body-protection/flame-resistant-coveralls', label: 'Flame-resistant coveralls for bulk orders' },
+      { href: '/categories/body-protection/safety-vests', label: 'Reflective safety vests for crew orders' },
       { href: '/categories/body-protection/hi-vis-workwear', label: 'Wholesale hi-vis workwear & jackets' },
       { href: '/categories/body-protection', label: 'Wholesale protective workwear & coveralls' },
     ],
     products: [
+      {
+        href: '/products/flame-retardant-reflective-worker-coveralls-for-mining',
+        label: 'Flame-retardant reflective mining coveralls',
+      },
       {
         href: '/products/mens-reflective-safety-work-vest-v-neck-zipper-front',
         label: 'Reflective safety work vest',
@@ -174,10 +371,6 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       {
         href: '/products/250gsm-cotton-hi-vis-reflective-jacket-and-pants-workwear',
         label: '250gsm cotton hi-vis reflective jacket and pants',
-      },
-      {
-        href: '/products/flame-retardant-reflective-worker-coveralls-for-mining',
-        label: 'Flame-retardant reflective mining coveralls',
       },
     ],
     cta: { href: '/quote', label: 'Request mining workwear options and documents' },
@@ -196,7 +389,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       { href: '/categories/eye-protection', label: 'Wholesale eye & face protection PPE' },
       { href: '/categories/eye-protection/safety-glasses', label: 'Bulk safety glasses' },
       { href: '/categories/eye-protection/safety-goggles', label: 'Bulk dust & splash goggles' },
-      { href: '/categories/head-protection/face-shields', label: 'Industrial face shields' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields' },
     ],
     products: [
       {
@@ -219,7 +412,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-work-gloves-maintenance-material-handling': {
-    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
+    featuredCategory: NITRILE_GLOVES_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',
@@ -251,12 +444,13 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-gloves-selection-guide': {
-    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
+    featuredCategory: CUT_RESISTANT_GLOVES_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Complete construction PPE solution',
     },
     categories: [
+      { href: '/categories/hand-protection/welding-gloves', label: 'Bulk leather welding gloves' },
       { href: '/categories/hand-protection', label: 'Wholesale industrial work gloves' },
       {
         href: '/categories/hand-protection/cut-resistant-gloves',
@@ -301,7 +495,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-safety-footwear-guide': {
-    featuredCategory: FOOT_PROTECTION_CATEGORY_CARD,
+    featuredCategory: SAFETY_SHOES_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction PPE sourcing solution',
@@ -351,9 +545,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/head-protection/face-shields', label: 'Face shields' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields for bulk orders' },
     ],
     products: [
       {
@@ -395,9 +589,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/head-protection/face-shields', label: 'Face shields' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields for bulk orders' },
     ],
     products: [
       {
@@ -439,9 +633,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/head-protection/face-shields', label: 'Face shields' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields for bulk orders' },
     ],
     products: [
       {
@@ -483,9 +677,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/head-protection/face-shields', label: 'Face shields' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields for bulk orders' },
     ],
     products: [
       {
@@ -527,9 +721,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/head-protection/face-shields', label: 'Face shields' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields for bulk orders' },
     ],
     products: [
       {
@@ -571,9 +765,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/head-protection/face-shields', label: 'Face shields' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields for bulk orders' },
     ],
     products: [
       {
@@ -611,15 +805,15 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Construction head protection solution',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
       {
         href: '/categories/head-protection/safety-helmets',
-        label: 'Safety helmets',
+        label: 'Industrial safety helmets in bulk',
       },
     ],
     products: [
       {
-        href: '/products/industrial-white-fiberglass-frp-safety-helmet',
+        href: '/products/industrial-white-fiberglass-reinforced-plastic-frp-safety',
         label: 'Fiberglass FRP safety helmet',
       },
       {
@@ -657,6 +851,8 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Bulk construction PPE solution',
     },
     categories: [
+      { href: '/categories/hand-protection/welding-gloves', label: 'Bulk leather welding gloves' },
+      { href: '/categories/body-protection/flame-resistant-coveralls', label: 'Flame-resistant coveralls for bulk orders' },
       { href: '/categories/hand-protection', label: 'Wholesale work gloves' },
       { href: '/categories/foot-protection', label: 'Wholesale safety footwear' },
       { href: '/categories/head-protection', label: 'Wholesale safety helmets' },
@@ -740,7 +936,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'osha-ppe-requirements-construction': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: FALL_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'OSHA-ready construction PPE solution',
@@ -809,7 +1005,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'construction-respiratory-protection': {
-    featuredCategory: RESPIRATORY_PROTECTION_CATEGORY_CARD,
+    featuredCategory: HALF_FACE_RESPIRATORS_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-demolition-and-concrete-cutting-work',
       label: 'Respiratory PPE for demolition and concrete cutting',
@@ -861,7 +1057,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       { href: '/categories/eye-protection', label: 'Wholesale eye & face PPE' },
       { href: '/categories/eye-protection/safety-glasses', label: 'Bulk safety glasses' },
       { href: '/categories/eye-protection/safety-goggles', label: 'Bulk dust & splash goggles' },
-      { href: '/categories/head-protection/face-shields', label: 'Industrial face shields' },
+      { href: '/categories/eye-protection/face-shields', label: 'Industrial face shields' },
     ],
     products: [
       {
@@ -936,12 +1132,13 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'heat-stress-ppe-construction-workers': {
-    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
+    featuredCategory: BODY_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-road-and-bridge-construction-projects',
       label: 'Road and outdoor construction PPE solution',
     },
     categories: [
+      { href: '/categories/body-protection', label: 'Workwear for outdoor crews' },
       { href: '/categories/body-protection/hi-vis-workwear', label: 'Wholesale hi-vis workwear' },
       { href: '/categories/body-protection/safety-vests', label: 'Bulk mesh safety vests' },
       { href: '/categories/head-protection/safety-helmets', label: 'Wholesale vented safety helmets' },
@@ -971,12 +1168,13 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'heavy-equipment-operator-ppe-checklist': {
-    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
+    featuredCategory: SAFETY_VESTS_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-heavy-equipment-operators-on-construction-sites',
       label: 'Heavy equipment operator PPE solution',
     },
     categories: [
+      { href: '/categories/body-protection/safety-vests', label: 'Reflective safety vests for crew orders' },
       { href: '/categories/body-protection/hi-vis-workwear', label: 'Wholesale hi-vis workwear' },
       {
         href: '/categories/head-protection/hearing-protection',
@@ -1016,6 +1214,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Night and low-visibility PPE solution',
     },
     categories: [
+      { href: '/categories/body-protection/flame-resistant-coveralls', label: 'Flame-resistant coveralls for bulk orders' },
       { href: '/categories/body-protection/hi-vis-workwear', label: 'Wholesale hi-vis workwear & jackets' },
       { href: '/categories/body-protection/safety-vests', label: 'Bulk custom logo safety vests' },
       { href: '/categories/body-protection/rainwear', label: 'Industrial reflective rainwear' },
@@ -1057,9 +1256,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Helmet PPE for elevated work',
     },
     categories: [
-      { href: '/categories/head-protection', label: 'Head protection' },
-      { href: '/categories/head-protection/safety-helmets', label: 'Safety helmets' },
-      { href: '/categories/fall-protection/safety-harness', label: 'Safety harnesses' },
+      { href: '/categories/head-protection', label: 'Wholesale head protection for site crews' },
+      { href: '/categories/head-protection/safety-helmets', label: 'Industrial safety helmets in bulk' },
+      { href: '/categories/fall-protection/safety-harness', label: 'Full-body harnesses for crew orders' },
     ],
     products: [
       {
@@ -1180,6 +1379,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: 'Civil construction PPE solution',
     },
     categories: [
+      { href: '/categories/foot-protection', label: 'Safety footwear for construction crews' },
       { href: '/categories/head-protection/safety-helmets', label: 'Wholesale safety helmets' },
       { href: '/categories/body-protection/hi-vis-workwear', label: 'Wholesale hi-vis workwear' },
       { href: '/categories/foot-protection/safety-boots', label: 'Wholesale waterproof safety boots' },
@@ -1210,7 +1410,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'scaffolding-ppe-checklist': {
-    featuredCategory: FALL_PROTECTION_CATEGORY_CARD,
+    featuredCategory: SAFETY_HARNESS_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-scaffolding-and-elevated-platforms',
       label: 'Scaffolding and elevated work PPE solution',
@@ -1363,7 +1563,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'mining-quarry-safety-boots-guide': {
-    featuredCategory: FOOT_PROTECTION_CATEGORY_CARD,
+    featuredCategory: SAFETY_BOOTS_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',
@@ -1377,6 +1577,14 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       },
     ],
     products: [
+      {
+        href: '/products/s3-anti-static-waterproof-steel-toe-puncture-resistant',
+        label: 'S3 waterproof steel-toe work boots',
+      },
+      {
+        href: '/products/mens-mid-calf-waterproof-anti-slip-cushioned-work-boots',
+        label: 'Waterproof mid-calf work boots',
+      },
       {
         href: '/products/pvc-steel-toe-safety-rain-boots-for-mining-and-industrial',
         label: 'PVC steel toe safety rain boots',
@@ -1416,8 +1624,8 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
     products: [
       {
-        href: '/products/industrial-white-fiberglass-frp-safety-helmet',
-        label: 'Fiberglass FRP high-heat safety helmet',
+        href: '/products/industrial-white-fiberglass-reinforced-plastic-frp-safety',
+        label: 'White fiberglass FRP safety helmet',
       },
       {
         href: '/products/en397-abs-safety-helmet-with-6-point-suspension',

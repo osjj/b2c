@@ -30,9 +30,6 @@ const DESCRIPTION =
   'Free decoder for safety boot labels. Instantly explain S1, S2, S3, S4, S5, SRC, HRO, ASTM F2413-18, I/75, C/75, EH, PR and supported EN ISO 20345 and ASTM markings, with edition and ambiguity checks.'
 const SEO_TITLE = 'What Does S3 SRC HRO Mean? Safety Footwear Label Decoder'
 
-const QUOTE_HREF = '/quote'
-const QUOTE_SOURCE = 'tool-compliance-checker'
-
 export const generateMetadata = createPageMetadata('/tools/compliance-checker', locale => localizeToolMetadata(locale, {
   title: SEO_TITLE,
   description: DESCRIPTION,
@@ -414,11 +411,9 @@ Size 10 W`)}
                 .
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link
-                  href={QUOTE_HREF}
-                  data-source={QUOTE_SOURCE}
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:shadow-md transition-all"
-                >{labels.getAQuote}</Link>
+                <button type="submit" form="compliance-checker-inquiry" data-source="tool-compliance-checker"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:shadow-md transition-all"
+                >{labels.complianceInquiryAction}</button>
                 <Link
                   href="/categories/foot-protection"
                   data-source="tool-compliance-checker-footwear-category"

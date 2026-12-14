@@ -253,6 +253,52 @@
   border-bottom: 0;
 }
 
+.scrollHint { display: none; }
+
+@container (max-width: 42.5rem) {
+  .scrollHint {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-block: .75rem .4rem;
+    font-size: .825rem;
+    font-weight: 600;
+  }
+
+  .tableWrap {
+    --row-label: clamp(5.5rem, 30cqi, 7.25rem);
+    scroll-padding-inline-start: var(--row-label);
+    scroll-snap-type: x proximity;
+  }
+
+  .comparisonTable {
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .comparisonTable :is(th, td) {
+    padding: .6rem;
+    hyphens: auto;
+  }
+
+  .comparisonTable th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: var(--row-label);
+    max-width: var(--row-label);
+    width: var(--row-label);
+    white-space: normal;
+    box-shadow: 1px 0 var(--catalog-line);
+  }
+
+  .comparisonTable thead th:not(:first-child) {
+    min-width: min(18rem, calc(100cqi - var(--row-label) - 2.6rem));
+    scroll-snap-align: start;
+  }
+}
+
 .tableActions {
   display: flex;
   flex-wrap: wrap;

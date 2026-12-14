@@ -963,6 +963,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['MIG and stick welding', 'TIG precision fabrication', 'Shipbuilding & steel erection', 'Foundry & hot metal handling'],
     differentiatorsTitle: 'What bulk welding glove buyers compare',
     differentiators: ['Cowhide split vs. grain leather grade', 'Gauntlet cuff length & lining', 'EN 12477 / EN 407 marking options', 'OEM cuff logo & carton MOQ'],
+    comparisonTable: {
+      title: 'Split or grain leather for a welding glove order?',
+      intro:
+        'Ask for two sample pairs in the same size. Record the welding process, cuff length and required markings so suppliers can quote comparable gloves.',
+      headers: ['Order detail', 'Lined split-leather gauntlet', 'Supple grain-leather glove'],
+      rows: [
+        [
+          'Job to specify',
+          'MIG or stick welding, shift length and sleeve overlap',
+          'TIG welding, torch controls and wire handling',
+        ],
+        [
+          'Sample checks',
+          'Compare lining thickness, cuff length and seam finish',
+          'Compare fingertip seams, thumb movement and palm feel',
+        ],
+        [
+          'Cost per pair',
+          'Ask for separate prices for palm reinforcement and lining',
+          'Ask which leather grade and stitch options the price includes',
+        ],
+        [
+          'Packing and MOQ',
+          'Confirm pairs per bundle and minimum per cuff length',
+          'Check size mixes and the minimum for an embossed cuff logo',
+        ],
+      ],
+      guideLabel: 'Check the glove markings',
+      guideHref: '/tools/glove-marking-decoder',
+      ctaLabel: 'Request welding glove samples and prices',
+      ctaHref: '/quote?source=category-welding-gloves-comparison',
+    },
     faqTitle: 'Wholesale welding gloves FAQ',
     faqs: [
       {
@@ -1019,6 +1051,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Sheet metal & stamping', 'Glass & glazing handling', 'Automotive & appliance assembly', 'Construction & HVAC ductwork'],
     differentiatorsTitle: 'What bulk cut-glove buyers compare',
     differentiators: ['EN 388 / ANSI cut rating markings', 'PU vs. sandy nitrile palm grip', 'Thumb-crotch wear reinforcement', 'OEM logo print, packing & MOQ'],
+    comparisonTable: {
+      title: 'Compare palm coatings on cut-resistant gloves',
+      intro:
+        'Keep the required cut marking and size range fixed across quotes. Ask for the report for each finished glove and record any change in liner gauge.',
+      headers: ['Buying criterion', 'PU palm', 'Sandy nitrile palm', 'Foam nitrile palm'],
+      rows: [
+        [
+          'Handling trial',
+          'Small, dry assembly parts',
+          'Parts with traces of oil or moisture',
+          'Repeated handling of lightly oiled parts',
+        ],
+        [
+          'Sample checks',
+          'Finger fit and control of small parts',
+          'Palm texture and wear at the thumb',
+          'Finger flex and comfort over a shift',
+        ],
+        [
+          'Cost comparison',
+          'Base price for the specified liner',
+          'Extra cost of a reinforced thumb crotch',
+          'Price at the same gauge and cuff length',
+        ],
+        [
+          'Packing and MOQ',
+          'Minimum per size for colour-coded cuffs',
+          'Pairs per carton for each reinforcement option',
+          'Minimum for a mixed-size run with printed backs',
+        ],
+      ],
+      guideLabel: 'Read EN 388 glove markings',
+      guideHref: '/tools/glove-marking-decoder',
+      ctaLabel: 'Get prices by coating and size',
+      ctaHref: '/quote?source=category-cut-resistant-gloves-comparison',
+    },
     faqTitle: 'Wholesale cut-resistant gloves FAQ',
     faqs: [
       {
@@ -1075,6 +1143,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Mechanical & oil maintenance', 'Warehouse & logistics handling', 'Automotive & parts assembly', 'General construction labor'],
     differentiatorsTitle: 'What bulk nitrile glove buyers compare',
     differentiators: ['Smooth vs. foam vs. sandy nitrile grip', 'Palm-dip vs. 3/4-dip oil coverage', 'Abrasion wear life per shift', 'Carton yield, OEM logo & bulk MOQ'],
+    comparisonTable: {
+      title: 'Smooth, micro-foam or sandy nitrile?',
+      intro:
+        'Ask for the liner, gauge and coated area on each sample card. A price for a palm coating and one for a three-quarter dip cover different amounts of material.',
+      headers: ['Quote detail', 'Smooth nitrile', 'Micro-foam nitrile', 'Sandy nitrile'],
+      rows: [
+        [
+          'Trial conditions',
+          'Workshop parts and incidental oil contact',
+          'Long picking shifts with repeated finger movement',
+          'Wet or oily components with varied surface finishes',
+        ],
+        [
+          'What to inspect',
+          'Where the coating stops on the back of the hand',
+          'Liner stretch and flexibility at the knuckles',
+          'Consistency of the textured finish across pairs',
+        ],
+        [
+          'Cost check',
+          'Price palm and three-quarter dips separately',
+          'Compare the same finish on 13G and 15G liners',
+          'Compare cost per shift using trial replacement counts',
+        ],
+        [
+          'Packing and MOQ',
+          'Minimum order for each dip depth',
+          'Mixed sizes per carton and printed bag minimum',
+          'Pairs per bundle and minimum repeat order',
+        ],
+      ],
+      guideLabel: 'Read the work glove buying guide',
+      guideHref: '/blog/construction-gloves-selection-guide',
+      ctaLabel: 'Compare bulk nitrile glove prices',
+      ctaHref: '/quote?source=category-nitrile-coated-gloves-comparison',
+    },
     faqTitle: 'Wholesale nitrile-coated gloves FAQ',
     faqs: [
       {
@@ -1453,6 +1557,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Warehouse & e-commerce fulfillment', 'Electronics & plant assembly', 'Light construction & contracting', 'Logistics & fleet delivery'],
     differentiatorsTitle: 'What bulk safety shoe buyers compare',
     differentiators: ['Steel vs. composite toe weight', 'S1P anti-puncture & slip rating', 'Breathable upper & sole cushioning', 'Mixed size-run MOQ & OEM boxes'],
+    comparisonTable: {
+      title: 'Steel and composite toe caps in low-cut safety shoes',
+      intro:
+        'Compare both options in the same size and width. List the required footwear marking, midsole and outsole separately so a change in construction is visible in the price.',
+      headers: ['Order detail', 'Steel toe', 'Composite toe'],
+      rows: [
+        [
+          'Work setting',
+          'Describe warehouse surfaces and time spent walking',
+          'Specify assembly tasks and any site restrictions on metal parts',
+        ],
+        [
+          'Fit sample',
+          'Check toe clearance and flex at the ball of the foot',
+          'Compare toe box width and pair weight in the same size',
+        ],
+        [
+          'Price per pair',
+          'Request separate prices for the upper and midsole options',
+          'Ask for the toe cap price difference with the same sole and upper',
+        ],
+        [
+          'Size runs and MOQ',
+          'Ask if less common sizes can share a carton',
+          'Confirm the minimum by width and any separate box sizes',
+        ],
+      ],
+      guideLabel: 'Build a footwear size breakdown',
+      guideHref: '/tools/footwear-size-allocation',
+      ctaLabel: 'Get a quote for your size mix',
+      ctaHref: '/quote?source=category-safety-shoes-comparison',
+    },
     faqTitle: 'Wholesale safety shoes FAQ',
     faqs: [
       {
@@ -1509,6 +1645,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Construction & civil engineering', 'Mining & quarry operations', 'Oil, gas & heavy utilities', 'Outdoor plant & rail maintenance'],
     differentiatorsTitle: 'What bulk safety boot buyers compare',
     differentiators: ['S3 water resistance & ankle support', 'Cowhide thickness & abrasion durability', 'PU/PU vs. rubber outsole performance', 'Size-run MOQ, carton CBM & OEM logo'],
+    comparisonTable: {
+      title: 'Compare safety boot closures and landed cost',
+      intro:
+        'Send the same site specification and size list for each style. Ask suppliers to document the exact marking, such as S3 or EH where required, and price the sole construction separately.',
+      headers: ['Quote detail', 'Lace-up boot', 'Side-zip boot', 'Pull-on rigger boot'],
+      rows: [
+        [
+          'Site trial',
+          'Walking routes and uneven ground',
+          'Frequent changes between work areas',
+          'Outdoor shifts with mud or debris',
+        ],
+        [
+          'Fit and finish',
+          'Check ankle fit and eyelets with work socks',
+          'Check zip travel, gusset and lining on the sample',
+          'Record shaft opening, calf fit and heel movement',
+        ],
+        [
+          'Cost breakdown',
+          'Compare PU and rubber sole prices on the same upper',
+          'Separate the zip and gusset cost from the base pair',
+          'Request carton volume and freight per pair for the tall shaft',
+        ],
+        [
+          'Packing and MOQ',
+          'Confirm minimums for mixed sizes and spare laces',
+          'Ask if the zip version has a separate production minimum',
+          'Check pairs per carton and minimums by shaft height',
+        ],
+      ],
+      guideLabel: 'Check a safety footwear label',
+      guideHref: '/tools/compliance-checker',
+      ctaLabel: 'Request a boot quote by style and size',
+      ctaHref: '/quote?source=category-safety-boots-comparison',
+    },
     faqTitle: 'Wholesale safety boots FAQ',
     faqs: [
       {
@@ -1605,6 +1777,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Oil, gas & petrochemical fields', 'Electrical utilities & substations', 'Welding & hot-work maintenance', 'Mining & smelter operations'],
     differentiatorsTitle: 'What bulk FR coverall buyers compare',
     differentiators: ['FR fabric GSM & wash durability', 'Anti-static & reflective tape spec', 'FR-safe zipper & thread hardware', 'Custom colors, logo & size-run MOQ'],
+    comparisonTable: {
+      title: 'Compare treated cotton and inherent FR fabric quotes',
+      intro:
+        'Use the same garment pattern and documented project requirements for both quotes. Request evidence for the finished coverall, including the proposed trim and embroidery.',
+      headers: ['Buying criterion', 'FR-treated cotton', 'Inherent FR fabric'],
+      rows: [
+        [
+          'Work and laundry',
+          'Specify shift conditions and the site laundry process',
+          'Specify the same shifts, wash process and issue schedule',
+        ],
+        [
+          'Fabric records',
+          'Ask for treatment details, fabric weight and wash test results',
+          'Ask for fibre composition, fabric weight and care limits',
+        ],
+        [
+          'Cost per issue',
+          'Itemise fabric, reflective tape and concealed fasteners',
+          'Separate the fabric price difference from trims and embroidery',
+        ],
+        [
+          'Colour and MOQ',
+          'Confirm the minimum dye lot and size mix per carton',
+          'Check the mill minimum by blend and colour for repeat orders',
+        ],
+      ],
+      guideLabel: 'Review the sample approval checklist',
+      guideHref: '/blog/ppe-sample-approval-pre-shipment-checklist',
+      ctaLabel: 'Request a coverall fabric comparison',
+      ctaHref: '/quote?source=category-flame-resistant-coveralls-comparison',
+    },
     faqTitle: 'Wholesale FR coveralls FAQ',
     faqs: [
       {
@@ -1661,6 +1865,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Spray painting & coating booths', 'Dust & insulation abatement', 'Food processing & sanitation', 'Chemical handling & clean-up'],
     differentiatorsTitle: 'What bulk disposable coverall buyers compare',
     differentiators: ['SMS vs. microporous barrier grade', 'Fabric GSM & seam construction', 'Type 5/6 compliance documentation', 'Carton yield, CBM & private label'],
+    comparisonTable: {
+      title: 'Compare disposable coveralls by material and carton yield',
+      intro:
+        'Ask for a sample in its proposed packaging. If your order specifies Type 5 or Type 6, request the supporting documents for that exact garment and seam construction.',
+      headers: ['Order detail', 'PP nonwoven', 'SMS nonwoven', 'Microporous laminate'],
+      rows: [
+        [
+          'Process to describe',
+          'Visitor entry and hygiene routines',
+          'Dusty processes and time spent in the garment',
+          'Painting or cleaning process and materials involved',
+        ],
+        [
+          'Sample checks',
+          'Fabric weight, elastic edges and size label',
+          'Hood shape, seam finish and room over workwear',
+          'Film, zip flap and seam treatment',
+        ],
+        [
+          'Unit cost',
+          'Compare bulk packing with individual bags',
+          'Compare fabric weights using the same seam finish',
+          'Separate the laminate cost from seam sealing and extras',
+        ],
+        [
+          'Carton and MOQ',
+          'Count pieces per carton and ask for the minimum per size',
+          'Confirm the size mix and minimum for printed bags',
+          'Compare packed volume and minimums per seam type',
+        ],
+      ],
+      guideLabel: 'Review the incoming inspection checklist',
+      guideHref: '/blog/bulk-ppe-receiving-inspection-checklist',
+      ctaLabel: 'Get coverall prices per piece and carton',
+      ctaHref: '/quote?source=category-disposable-coveralls-comparison',
+    },
     faqTitle: 'Wholesale disposable coveralls FAQ',
     faqs: [
       {
@@ -1768,6 +2008,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
       'Pre-paired shock-absorbing lanyard kits',
       'OEM carry bags, manuals & bulk MOQ',
     ],
+    comparisonTable: {
+      title: 'Compare harness-only and packaged kit prices',
+      intro:
+        'Send the equipment list approved for your project. Ask suppliers to identify each component and provide documentation for the exact combination quoted.',
+      headers: ['Order detail', 'Harness only', 'Harness with a lanyard kit'],
+      rows: [
+        [
+          'Project scope',
+          'List the harness references and sizes needed for replacement orders',
+          'List the approved parts needed for each new crew kit',
+        ],
+        [
+          'Records to check',
+          'Match the model label, batch code and instructions to the sample',
+          'Check the harness, lanyard and connector references against the kit list',
+        ],
+        [
+          'Cost per worker',
+          'Quote the harness, buckles and padding options separately',
+          'Show each component price, bag cost and total per complete kit',
+        ],
+        [
+          'Packing and MOQ',
+          'Ask for the size mix and minimum by harness model',
+          'Confirm kits per carton and minimums for labelled bags and manuals',
+        ],
+      ],
+      guideLabel: 'Review the fall protection procurement guide',
+      guideHref: '/solutions/fall-protection-construction',
+      ctaLabel: 'Request an itemised harness quote',
+      ctaHref: '/quote?source=category-safety-harness-comparison',
+    },
     faqTitle: 'Wholesale safety harness FAQ',
     faqs: [
       {
@@ -1824,6 +2096,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Roadside & traffic control', 'Logistics & warehouse yards', 'Construction & contractor crews', 'Utility, airport & visitor ID'],
     differentiatorsTitle: 'What bulk safety vest buyers compare',
     differentiators: ['ANSI 107 / EN ISO 20471 tape spec', 'Mesh vs. solid tricot fabric GSM', 'Multi-pocket & breakaway options', 'Custom logo MOQ & turnaround'],
+    comparisonTable: {
+      title: 'Compare vest fabrics and logo costs',
+      intro:
+        'Send the same artwork and size breakdown for both fabrics. Ask for a layout showing the logo, pockets and reflective tape on the smallest size in your order.',
+      headers: ['Buying criterion', 'Mesh vest', 'Solid tricot vest'],
+      rows: [
+        [
+          'Crew requirements',
+          'Describe outdoor shifts, airflow needs and visitor use',
+          'Describe role identification, badge holders and pocket contents',
+        ],
+        [
+          'Print sample',
+          'Check fine lettering and ink coverage on the mesh',
+          'Check logo edges and placement around zips and pockets',
+        ],
+        [
+          'Price breakdown',
+          'Separate the blank vest cost from print setup and colours',
+          'Ask for the price per print location and per added pocket',
+        ],
+        [
+          'Packing and MOQ',
+          'Confirm the minimum per logo and mixed sizes per carton',
+          'Confirm minimums by vest colour and department print',
+        ],
+      ],
+      guideLabel: 'Preview a logo on a vest',
+      guideHref: '/tools/ppe-logo-preview',
+      ctaLabel: 'Request a price for printed safety vests',
+      ctaHref: '/quote?source=category-safety-vests-comparison',
+    },
     faqTitle: 'Wholesale safety vests FAQ',
     faqs: [
       {
@@ -1880,6 +2184,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Highway & rail maintenance crews', 'Ports, airports & logistics yards', 'Outdoor construction & utilities', 'Cold-weather industrial fleets'],
     differentiatorsTitle: 'What bulk hi-vis workwear buyers compare',
     differentiators: ['ANSI Class 2/3 & EN 20471 compliance', 'Waterproof shell denier & taped seams', 'Thermal liner & breathability options', 'OEM logo, neck labels & size-run MOQ'],
+    comparisonTable: {
+      title: 'Build a high-visibility clothing order by season',
+      intro:
+        'List the garments issued to each worker and the required markings for each item or ensemble. Compare the total cost of the seasonal issue, including any replacement pieces.',
+      headers: ['Order detail', 'Work shirt', 'Reflective jacket', 'Lined parka'],
+      rows: [
+        [
+          'Shift conditions',
+          'Record indoor temperatures and wash frequency',
+          'Describe yard work, rain exposure and layers worn underneath',
+          'Specify winter shifts and the required liner arrangement',
+        ],
+        [
+          'Sample review',
+          'Check sleeve fit and tape layout after washing',
+          'Check reach, cuff adjustment and pocket access',
+          'Review liner attachment, hood and fit over other layers',
+        ],
+        [
+          'Cost per worker',
+          'Multiply the unit price by shirts issued per worker',
+          'Itemise shell, seam finish and logo charges',
+          'Ask whether the liner is included and price a spare separately',
+        ],
+        [
+          'Packing and MOQ',
+          'Confirm minimums by colour and printed size run',
+          'Check mixed-size cartons and label minimums',
+          'Check packed volume and minimums for separate liners',
+        ],
+      ],
+      guideLabel: 'Preview a jacket logo',
+      guideHref: '/tools/ppe-logo-preview',
+      ctaLabel: 'Get a quote for your seasonal clothing list',
+      ctaHref: '/quote?source=category-hi-vis-workwear-comparison',
+    },
     faqTitle: 'Wholesale hi-vis workwear FAQ',
     faqs: [
       {
@@ -2056,6 +2396,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ['Spray painting & coating', 'Silica dust & concrete grinding', 'Chemical & solvent handling', 'Plant & agricultural maintenance'],
     differentiatorsTitle: 'What bulk half-face respirator buyers compare',
     differentiators: ['Silicone vs. TPE facepiece seal', 'Cartridge & pre-filter supply continuity', 'Model filtration documentation', 'Kit packaging, OEM box & bulk MOQ'],
+    comparisonTable: {
+      title: 'Compare half-mask kits and refill orders',
+      intro:
+        'Use the component list approved for your workplace. Ask for exact part numbers and manufacturer documentation for the quoted assembly before comparing initial and repeat orders.',
+      headers: ['Purchase detail', 'Reusable half-mask kit', 'Replacement filters and cartridges'],
+      rows: [
+        [
+          'Site requirements',
+          'Record the work process and approved facepiece models and sizes',
+          'List the installed models and approved refill references for each site',
+        ],
+        [
+          'What to verify',
+          'Match the facepiece, filters and retainers to the kit contents',
+          'Match part numbers, pack quantities, lot codes and expiry dates',
+        ],
+        [
+          'Cost comparison',
+          'Separate the facepiece cost from the first set of filters',
+          'Convert box prices to a cost per complete replacement set',
+        ],
+        [
+          'Packing and MOQ',
+          'Confirm the minimum kit order per facepiece size',
+          'Ask for sealed packs per carton and minimums by refill code',
+        ],
+      ],
+      guideLabel: 'Check incoming PPE deliveries',
+      guideHref: '/blog/bulk-ppe-receiving-inspection-checklist',
+      ctaLabel: 'Request kit and refill prices',
+      ctaHref: '/quote?source=category-half-face-respirators-comparison',
+    },
     faqTitle: 'Wholesale half-face respirators FAQ',
     faqs: [
       {

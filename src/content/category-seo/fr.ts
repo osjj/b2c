@@ -963,6 +963,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Soudage MIG et électrode enrobée", "Soudage TIG de précision", "Construction navale et charpente acier", "Fonderie et métaux chauds"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Croûte vs pleine fleur de vachette", "Longueur de manchette et doublure", "Options de marquage EN 12477 / EN 407", "Logo OEM sur manchette et QMC carton"],
+    comparisonTable: {
+      title: "Croûte ou pleine fleur pour vos gants de soudage ?",
+      intro:
+        "Demandez deux paires d’essai de même taille. Indiquez le procédé de soudage, la longueur de manchette et les marquages exigés pour comparer les offres.",
+      headers: ["Critère d’achat", "Gant doublé en croûte de cuir", "Gant souple en cuir pleine fleur"],
+      rows: [
+        [
+          "Poste à décrire",
+          "Soudage MIG ou à l’électrode, durée du poste et recouvrement de la manche",
+          "Soudage TIG, commandes de la torche et manipulation du fil",
+        ],
+        [
+          "Essai sur échantillon",
+          "Épaisseur de la doublure, longueur de manchette et finition des coutures",
+          "Coutures au bout des doigts, mobilité du pouce et souplesse de la paume",
+        ],
+        [
+          "Prix à la paire",
+          "Faire chiffrer séparément le renfort de paume et la doublure",
+          "Vérifier la qualité du cuir et les coutures comprises dans le prix",
+        ],
+        [
+          "Colisage et minimum",
+          "Confirmer les paires par lot et le minimum par longueur de manchette",
+          "Vérifier le panachage des tailles et le minimum pour un logo en relief",
+        ],
+      ],
+      guideLabel: "Vérifier les marquages des gants",
+      guideHref: '/tools/glove-marking-decoder',
+      ctaLabel: "Demander des échantillons et des prix",
+      ctaHref: '/quote?source=category-welding-gloves-comparison',
+    },
     faqTitle: "FAQ sur les gants de soudage en gros",
     faqs: [
       {
@@ -1019,6 +1051,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Tôlerie et emboutissage", "Manutention du verre et vitrage", "Assemblage automobile et électroménager", "Construction et gaines CVC"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Marquages de coupure EN 388 / ANSI", "Prise paume PU vs nitrile sablé", "Renfort d’usure pouce-index", "Logo OEM, colisage et QMC"],
+    comparisonTable: {
+      title: "Comparer les enductions des gants anticoupure",
+      intro:
+        "Conservez le même niveau de coupure exigé et la même répartition des tailles. Demandez le rapport de chaque gant fini et relevez tout changement de jauge du support.",
+      headers: ["Critère d’achat", "Paume en PU", "Paume en nitrile sablé", "Paume en mousse de nitrile"],
+      rows: [
+        [
+          "Essai de prise",
+          "Petites pièces sèches à assembler",
+          "Pièces portant des traces d’huile ou d’humidité",
+          "Manipulations répétées de pièces légèrement huilées",
+        ],
+        [
+          "Sur l’échantillon",
+          "Ajustement des doigts et précision du geste",
+          "Texture de la paume et usure à la base du pouce",
+          "Flexion des doigts et confort sur la durée du poste",
+        ],
+        [
+          "Comparaison des prix",
+          "Prix de base pour le support demandé",
+          "Surcoût du renfort entre le pouce et l’index",
+          "Prix à jauge et longueur de poignet identiques",
+        ],
+        [
+          "Colisage et minimum",
+          "Minimum par taille pour les poignets à code couleur",
+          "Paires par carton selon le renfort",
+          "Minimum pour un lot de tailles assorties avec impression au dos",
+        ],
+      ],
+      guideLabel: "Lire les marquages EN 388 des gants",
+      guideHref: '/tools/glove-marking-decoder',
+      ctaLabel: "Demander les tarifs par enduction et par taille",
+      ctaHref: '/quote?source=category-cut-resistant-gloves-comparison',
+    },
     faqTitle: "FAQ sur les gants anti-coupure en gros",
     faqs: [
       {
@@ -1075,6 +1143,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Maintenance mécanique et huileuse", "Manutention en entrepôt et logistique", "Assemblage automobile et pièces", "Travaux généraux de chantier"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Finition nitrile lisse vs mousse vs sablé", "Enduction paume vs 3/4 contre les huiles", "Durée de vie abrasion par poste", "Rendement carton, logo OEM et QMC"],
+    comparisonTable: {
+      title: "Nitrile lisse, micro-mousse ou sablé ?",
+      intro:
+        "Faites préciser le support, la jauge et la surface enduite pour chaque échantillon. Une enduction de la paume et une enduction aux trois quarts n’emploient pas la même quantité de matière.",
+      headers: ["Élément du devis", "Nitrile lisse", "Nitrile micro-mousse", "Nitrile sablé"],
+      rows: [
+        [
+          "Conditions d’essai",
+          "Pièces d’atelier avec traces occasionnelles d’huile",
+          "Préparation de commandes avec mouvements répétés des doigts",
+          "Pièces humides ou huileuses de textures variées",
+        ],
+        [
+          "Points à contrôler",
+          "Limite de l’enduction sur le dos de la main",
+          "Élasticité du support et souplesse aux articulations",
+          "Régularité du grain d’une paire à l’autre",
+        ],
+        [
+          "Coût à comparer",
+          "Chiffrer séparément la paume et l’enduction aux trois quarts",
+          "Comparer la même finition sur supports 13G et 15G",
+          "Calculer le coût par poste selon les remplacements observés",
+        ],
+        [
+          "Colisage et minimum",
+          "Minimum par surface enduite",
+          "Tailles par carton et minimum pour les sachets imprimés",
+          "Paires par lot et minimum de réassort",
+        ],
+      ],
+      guideLabel: "Lire le guide d’achat des gants de travail",
+      guideHref: '/blog/construction-gloves-selection-guide',
+      ctaLabel: "Comparer les prix de gros des gants en nitrile",
+      ctaHref: '/quote?source=category-nitrile-coated-gloves-comparison',
+    },
     faqTitle: "FAQ sur les gants enduits nitrile en gros",
     faqs: [
       {
@@ -1453,6 +1557,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Entrepôts et logistique e-commerce", "Assemblage électronique et industriel", "Chantiers légers et second œuvre", "Livraison et flottes logistiques"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Poids embout acier vs composite", "Anti-perforation S1P et antidérapance", "Respirabilité et amorti semelle", "QMC multi-pointures et boîtes OEM"],
+    comparisonTable: {
+      title: "Embout acier ou composite pour des chaussures de sécurité basses ?",
+      intro:
+        "Comparez les deux versions à pointure et largeur égales. Détaillez le marquage exigé, la semelle intermédiaire et la semelle d’usure pour repérer les écarts de prix liés à la construction.",
+      headers: ["Élément du devis", "Embout acier", "Embout composite"],
+      rows: [
+        [
+          "Poste de travail",
+          "Décrire les sols de l’entrepôt et le temps de marche",
+          "Préciser les tâches d’assemblage et les éventuelles restrictions sur les pièces métalliques",
+        ],
+        [
+          "Essayage",
+          "Vérifier l’espace aux orteils et la flexion de l’avant-pied",
+          "Comparer la largeur à l’avant et le poids de la paire à pointure égale",
+        ],
+        [
+          "Prix à la paire",
+          "Faire détailler les variantes de tige et de semelle intermédiaire",
+          "Demander l’écart de prix de l’embout à tige et semelle identiques",
+        ],
+        [
+          "Pointures et minimum",
+          "Vérifier si les pointures peu courantes peuvent partager un carton",
+          "Confirmer le minimum par largeur et les formats de boîte éventuels",
+        ],
+      ],
+      guideLabel: "Préparer la répartition des pointures",
+      guideHref: '/tools/footwear-size-allocation',
+      ctaLabel: "Demander un devis par pointure",
+      ctaHref: '/quote?source=category-safety-shoes-comparison',
+    },
     faqTitle: "FAQ sur les chaussures de sécurité basses en gros",
     faqs: [
       {
@@ -1509,6 +1645,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Construction et génie civil", "Mines et carrières", "Pétrole, gaz et réseaux lourds", "Maintenance extérieure et ferroviaire"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Étanchéité S3 et maintien cheville", "Épaisseur du cuir et abrasion", "Performance semelle PU/PU vs caoutchouc", "QMC multi-pointures, CBM carton et OEM"],
+    comparisonTable: {
+      title: "Fermeture et coût rendu des bottes de sécurité",
+      intro:
+        "Envoyez le même cahier des charges et les mêmes pointures pour chaque modèle. Demandez un justificatif du marquage précis exigé, par exemple S3 ou EH selon le projet, et un chiffrage séparé des semelles.",
+      headers: ["Élément du devis", "Bottes à lacets", "Bottes à zip latéral", "Bottes à enfiler"],
+      rows: [
+        [
+          "Essai sur site",
+          "Marche et sols irréguliers",
+          "Changements fréquents de zone de travail",
+          "Travail en extérieur dans la boue ou les débris",
+        ],
+        [
+          "Coupe et finition",
+          "Vérifier les œillets et le maintien avec les chaussettes de travail",
+          "Contrôler la course du zip, le soufflet et la doublure",
+          "Relever l’ouverture de la tige, le tour de mollet et le jeu au talon",
+        ],
+        [
+          "Coût à détailler",
+          "Comparer les semelles PU et caoutchouc à tige identique",
+          "Isoler le coût du zip et du soufflet dans le prix de la paire",
+          "Demander le volume du carton et le fret par paire pour la tige haute",
+        ],
+        [
+          "Colisage et minimum",
+          "Confirmer les minimums pour les pointures assorties et les lacets de rechange",
+          "Vérifier le minimum de production de la version à zip",
+          "Préciser les paires par carton et le minimum par hauteur de tige",
+        ],
+      ],
+      guideLabel: "Vérifier le marquage des chaussures",
+      guideHref: '/tools/compliance-checker',
+      ctaLabel: "Demander un devis par modèle et pointure",
+      ctaHref: '/quote?source=category-safety-boots-comparison',
+    },
     faqTitle: "FAQ sur les bottes de sécurité en gros",
     faqs: [
       {
@@ -1605,6 +1777,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Sites pétroliers, gaziers et pétrochimiques", "Réseaux électriques et postes sources", "Soudage et maintenance à chaud", "Mines et fonderies"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Grammage FR et tenue aux lavages", "Spécifications antistatique et bandes FR", "Fermetures et fils compatibles FR", "Coloris sur mesure, logo et QMC"],
+    comparisonTable: {
+      title: "Comparer le coton ignifugé et les tissus à fibres intrinsèquement résistantes à la flamme",
+      intro:
+        "Utilisez la même coupe et les mêmes exigences documentées pour les deux devis. Demandez les justificatifs de la combinaison finie avec les bandes et la broderie proposées.",
+      headers: ["Critère d’achat", "Coton traité ignifuge", "Tissu à fibres intrinsèquement résistantes à la flamme"],
+      rows: [
+        [
+          "Poste et entretien",
+          "Décrire les conditions de travail et le lavage sur site",
+          "Préciser les mêmes conditions, le lavage et le rythme de dotation",
+        ],
+        [
+          "Dossier textile",
+          "Demander le traitement, le grammage et les résultats après lavage",
+          "Demander la composition, le grammage et les limites d’entretien",
+        ],
+        [
+          "Coût par dotation",
+          "Détailler le tissu, les bandes réfléchissantes et les fermetures cachées",
+          "Isoler le surcoût du tissu des accessoires et de la broderie",
+        ],
+        [
+          "Coloris et minimum",
+          "Confirmer le lot minimal de teinture et les tailles par carton",
+          "Vérifier le minimum du fabricant par mélange et coloris au réassort",
+        ],
+      ],
+      guideLabel: "Consulter la liste de contrôle des échantillons",
+      guideHref: '/blog/ppe-sample-approval-pre-shipment-checklist',
+      ctaLabel: "Demander un comparatif des tissus pour combinaisons",
+      ctaHref: '/quote?source=category-flame-resistant-coveralls-comparison',
+    },
     faqTitle: "FAQ sur les combinaisons FR en gros",
     faqs: [
       {
@@ -1661,6 +1865,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Cabines de peinture et revêtements", "Dépoussiérage et isolation", "Agroalimentaire et nettoyage sanitaire", "Manipulation chimique et décontamination"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Niveau barrière SMS vs microporeux", "Grammage GSM et type de coutures", "Documentation de conformité Type 5/6", "Rendement carton, CBM et marque privée"],
+    comparisonTable: {
+      title: "Comparer les combinaisons jetables par matière et par carton",
+      intro:
+        "Demandez un échantillon dans son emballage prévu. Si le marché exige un type 5 ou 6, demandez les justificatifs correspondant au modèle et aux coutures proposés.",
+      headers: ["Élément du devis", "Non-tissé PP", "Non-tissé SMS", "Laminé microporeux"],
+      rows: [
+        [
+          "Activité à décrire",
+          "Accès des visiteurs et règles d’hygiène",
+          "Travaux poussiéreux et durée de port",
+          "Procédés de peinture ou de nettoyage et produits employés",
+        ],
+        [
+          "Échantillon",
+          "Grammage, élastiques et étiquette de taille",
+          "Forme de la capuche, finition des coutures et aisance sur la tenue",
+          "Film, rabat du zip et traitement des coutures",
+        ],
+        [
+          "Coût unitaire",
+          "Comparer le vrac et le sachet individuel",
+          "Comparer les grammages à coutures identiques",
+          "Distinguer le coût du laminé, de l’étanchéité des coutures et des options",
+        ],
+        [
+          "Carton et minimum",
+          "Relever les pièces par carton et le minimum par taille",
+          "Confirmer les tailles assorties et le minimum pour les sachets imprimés",
+          "Comparer le volume emballé et les minimums par type de couture",
+        ],
+      ],
+      guideLabel: "Consulter la liste de contrôle à réception",
+      guideHref: '/blog/bulk-ppe-receiving-inspection-checklist',
+      ctaLabel: "Demander les prix à la pièce et au carton",
+      ctaHref: '/quote?source=category-disposable-coveralls-comparison',
+    },
     faqTitle: "FAQ sur les combinaisons jetables en gros",
     faqs: [
       {
@@ -1768,6 +2008,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
       "Kits pré-assemblés avec longe à absorbeur",
       "Sacs de transport OEM, notices et QMC",
     ],
+    comparisonTable: {
+      title: "Comparer le prix du harnais seul et celui du kit avec longe",
+      intro:
+        "Envoyez la liste du matériel validé pour votre projet. Demandez les références de chaque élément et les justificatifs de la combinaison exacte proposée.",
+      headers: ["Élément du devis", "Harnais seul", "Kit harnais et longe"],
+      rows: [
+        [
+          "Besoins du chantier",
+          "Lister les références et les tailles à remplacer",
+          "Lister les éléments validés pour chaque nouveau kit d’équipe",
+        ],
+        [
+          "Traçabilité",
+          "Rapprocher l’étiquette du modèle, le code de lot et la notice de l’échantillon",
+          "Vérifier les références du harnais, de la longe et des connecteurs sur la liste du kit",
+        ],
+        [
+          "Coût par personne",
+          "Faire chiffrer le harnais, les boucles et les rembourrages séparément",
+          "Détailler le prix de chaque élément, du sac et du kit complet",
+        ],
+        [
+          "Colisage et minimum",
+          "Demander les tailles assorties et le minimum par modèle de harnais",
+          "Confirmer les kits par carton et les minimums pour les sacs marqués et les notices",
+        ],
+      ],
+      guideLabel: "Consulter le guide d’achat pour la protection antichute",
+      guideHref: '/solutions/fall-protection-construction',
+      ctaLabel: "Demander un devis détaillé pour les harnais",
+      ctaHref: '/quote?source=category-safety-harness-comparison',
+    },
     faqTitle: "FAQ sur les harnais antichute en gros",
     faqs: [
       {
@@ -1824,6 +2096,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Interventions routières et trafic", "Plateformes logistiques et entrepôts", "Équipes de chantier et sous-traitants", "Réseaux, aéroports et visiteurs"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Bandes ANSI 107 / EN ISO 20471", "Grammage maille vs tricot plein", "Options multipoches et détachables", "QMC impression logo et délais"],
+    comparisonTable: {
+      title: "Comparer les tissus des gilets et le coût du marquage",
+      intro:
+        "Envoyez le même visuel et les mêmes quantités par taille pour les deux tissus. Demandez une maquette avec le logo, les poches et les bandes réfléchissantes dans la plus petite taille commandée.",
+      headers: ["Critère d’achat", "Gilet en maille ajourée", "Gilet en tricot plein"],
+      rows: [
+        [
+          "Besoins de l’équipe",
+          "Préciser le travail en extérieur, l’aération et l’accueil de visiteurs",
+          "Décrire le marquage par fonction, les porte-badges et le contenu des poches",
+        ],
+        [
+          "Essai d’impression",
+          "Vérifier les petits caractères et la couverture d’encre sur la maille",
+          "Contrôler les contours du logo et son emplacement près du zip et des poches",
+        ],
+        [
+          "Détail du prix",
+          "Distinguer le gilet vierge, les frais de préparation et les couleurs d’impression",
+          "Demander le prix par emplacement imprimé et par poche ajoutée",
+        ],
+        [
+          "Colisage et minimum",
+          "Confirmer le minimum par logo et les tailles assorties par carton",
+          "Confirmer les minimums par coloris de gilet et par marquage de service",
+        ],
+      ],
+      guideLabel: "Prévisualiser un logo sur un gilet",
+      guideHref: '/tools/ppe-logo-preview',
+      ctaLabel: "Demander le prix des gilets personnalisés",
+      ctaHref: '/quote?source=category-safety-vests-comparison',
+    },
     faqTitle: "FAQ sur les gilets de sécurité en gros",
     faqs: [
       {
@@ -1880,6 +2184,42 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Équipes autoroutières et ferroviaires", "Ports, aéroports et parcs logistiques", "Chantiers extérieurs et réseaux", "Flottes industrielles par temps froid"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Conformité ANSI classe 2/3 et EN 20471", "Denier imperméable et coutures étanchées", "Options doublure thermique et respirabilité", "Logo OEM, étiquettes et QMC multi-tailles"],
+    comparisonTable: {
+      title: "Préparer une commande de vêtements haute visibilité par saison",
+      intro:
+        "Listez les vêtements remis à chaque personne et les marquages exigés pour chaque pièce ou ensemble. Comparez le coût total de la dotation saisonnière, pièces de rechange comprises.",
+      headers: ["Élément du devis", "Polo de travail", "Blouson réfléchissant", "Parka doublée"],
+      rows: [
+        [
+          "Conditions de travail",
+          "Indiquer la température intérieure et la fréquence des lavages",
+          "Préciser le travail sur parc, l’exposition à la pluie et les couches portées dessous",
+          "Décrire les postes en hiver et le type de doublure demandé",
+        ],
+        [
+          "Essai sur échantillon",
+          "Vérifier les manches et la disposition des bandes après lavage",
+          "Contrôler la liberté des bras, le réglage des poignets et l’accès aux poches",
+          "Examiner la fixation de la doublure, la capuche et l’aisance sur la tenue",
+        ],
+        [
+          "Coût par personne",
+          "Multiplier le prix unitaire par le nombre de polos distribués",
+          "Détailler le tissu extérieur, les coutures et le marquage",
+          "Vérifier si la doublure est comprise et chiffrer une doublure de rechange",
+        ],
+        [
+          "Colisage et minimum",
+          "Confirmer les minimums par coloris et par série imprimée",
+          "Vérifier les cartons de tailles assorties et les minimums d’étiquettes",
+          "Vérifier le volume emballé et le minimum pour les doublures seules",
+        ],
+      ],
+      guideLabel: "Prévisualiser un logo sur un blouson",
+      guideHref: '/tools/ppe-logo-preview',
+      ctaLabel: "Demander un devis pour la dotation saisonnière",
+      ctaHref: '/quote?source=category-hi-vis-workwear-comparison',
+    },
     faqTitle: "FAQ sur les vêtements haute visibilité en gros",
     faqs: [
       {
@@ -2056,6 +2396,38 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     applications: ["Peinture au pistolet et revêtements", "Poussières de silice et meulage béton", "Manipulation chimique et solvants", "Maintenance industrielle et agricole"],
     differentiatorsTitle: "Critères comparés par les acheteurs en volume",
     differentiators: ["Joint facial silicone vs TPE", "Continuité des cartouches et préfiltres", "Documentation de filtration par modèle", "Boîtes kits OEM et QMC par paliers"],
+    comparisonTable: {
+      title: "Comparer les kits de demi-masques et les commandes de recharges",
+      intro:
+        "Partez de la liste des composants validés pour le poste. Demandez les références exactes et la documentation du fabricant relative à l’ensemble proposé pour comparer achat initial et réassort.",
+      headers: ["Élément du devis", "Kit avec demi-masque réutilisable", "Filtres et cartouches de rechange"],
+      rows: [
+        [
+          "Besoins du site",
+          "Indiquer le procédé de travail, les modèles de masque validés et les tailles",
+          "Lister les modèles en service et les références de rechange validées par site",
+        ],
+        [
+          "Points à vérifier",
+          "Vérifier le masque, les filtres et les supports sur la liste du kit",
+          "Contrôler les références, les quantités par boîte, les lots et les dates de péremption",
+        ],
+        [
+          "Coût à comparer",
+          "Séparer le prix du masque de celui du premier jeu de filtres",
+          "Ramener le prix de la boîte au coût d’un jeu complet de rechange",
+        ],
+        [
+          "Colisage et minimum",
+          "Confirmer le minimum de kits par taille de masque",
+          "Demander le nombre de lots scellés par carton et le minimum par référence",
+        ],
+      ],
+      guideLabel: "Contrôler les EPI à réception",
+      guideHref: '/blog/bulk-ppe-receiving-inspection-checklist',
+      ctaLabel: "Demander les prix des kits et des recharges",
+      ctaHref: '/quote?source=category-half-face-respirators-comparison',
+    },
     faqTitle: "FAQ sur les demi-masques respiratoires en gros",
     faqs: [
       {

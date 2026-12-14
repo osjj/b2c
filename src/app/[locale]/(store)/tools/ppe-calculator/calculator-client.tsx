@@ -10,6 +10,8 @@ import { Link } from '@/i18n/navigation'
 import { useToolCopy } from '@/i18n/use-tool-copy'
 import type { Currency } from '@/lib/currency/config'
 import { convertMoneyUnits, formatMoney } from '@/lib/currency/money'
+import { ResultInquiryAction } from '../result-inquiry-action'
+import { calculatorInquiry } from './inquiry'
 import { EXPOSURES, PLANNING_PRESETS, ROLES, SHIFTS, type Exposure, type PlanningPreset, type RoleKey, type Shift } from './data'
 import { ASSUMPTIONS_DATE, REUSABLE_KEYS, calculatePlan, defaultAssumptions, exportPlanCsv, selectPresetItems, type Assumptions, type ItemAssumption } from './calculation'
 import { BudgetPreview, PurchasePlan } from './plan-report'
@@ -57,6 +59,25 @@ export function PpeCalculator() {
   const itemError = !dateValid || Object.keys(plan.errors).some(key => key !== 'headcount')
   const included = plan.applicableItems.filter(item => assumptions[item.key].enabled)
   const allSelected = included.length === plan.applicableItems.length
+  const categories = [
+    { items: ['disposable-gloves', 'cut-gloves', 'welding-gloves'], path: 'hand-protection', label: labels.handProtection },
+    { items: ['safety-glasses', 'welding-helmet-lens'], path: 'eye-protection', label: labels.eyeAndFaceProtection },
+    { items: ['hard-hat'], path: 'head-protection', label: labels.headProtection2 },
+    { items: ['hi-vis'], path: 'body-protection/hi-vis-workwear', label: labels.highVisibilityClothing },
+    { items: ['safety-boots'], path: 'foot-protection/safety-boots', label: labels.safetyBoots },
+    { items: ['n95', 'respirator-cartridges'], path: 'respiratory-protection', label: labels.respiratoryProtection },
+    { items: ['earplugs', 'earmuffs'], path: 'head-protection/hearing-protection', label: labels.hearingProtection },
+    { items: ['coveralls'], path: 'body-protection/disposable-coveralls', label: labels.calculatorCoveralls },
+    { items: ['fall-arrest-harness'], path: 'fall-protection/safety-harness', label: labels.calculatorHarnesses },
+  ].filter(category => plan.rows.some(row => category.items.includes(row.key)))
+
+  function prepareInquiry() {
+    return calculatorInquiry.save({
+      role, shift, exposure, headcount: Number(headcount), annual, priceDate,
+      currency, roundingDecimals: settings.roundingDecimals,
+      items: plan.rows.map(({ key, price, usage, pack }) => ({ key, price, usage, pack })),
+    }, locale)
+  }
 
   function change(patch: Partial<PlanInputs>, reversible = false) {
     setPrevious(reversible ? inputs : null)
@@ -192,7 +213,8 @@ export function PpeCalculator() {
               {error('items')}
             </div>
           )}
-          <button type="button" className={styles.primary} disabled={!valid} data-download-asset="ppe-plan-csv"
+          <ResultInquiryAction tool="ppe-calculator" valid={valid} prepare={prepareInquiry} className={styles.primary} />
+          <button type="button" className={styles.secondary} disabled={!valid} data-download-asset="ppe-plan-csv"
             data-download-source={CSV_DOWNLOAD_SOURCE} onClick={exportCsv}>
             <Download size={18} aria-hidden="true" />{labels.exportCsv}
           </button>
@@ -255,10 +277,17 @@ export function PpeCalculator() {
 
       {valid && <>
         <PurchasePlan {...report} priceDate={priceDate} headcount={headcount} />
-        <div className={styles.next}>
+        <div className={styles.next} data-tool-results>
           <p>{labels.reviewTheInputsAboveOrExportThemWith}</p>
           <Link href="/products" className={styles.secondary}>{labels.browsePpeProducts}</Link>
-          <Link href="/quote" data-source="tool-ppe-calculator" className={styles.primary}>{labels.requestASupplierQuote}</Link>
+          <button type="submit" form="ppe-calculator-inquiry" data-source="tool-ppe-calculator" className={styles.primary}>{labels.calculatorInquiryAction}</button>
+          {categories.length > 0 && (
+            <nav aria-label={labels.calculatorCategories} className={styles.categories}>
+              {categories.map(({ path, label }) => (
+                <Link key={path} href={`/categories/${path}`} data-source="tool-ppe-calculator" prefetch={false}>{label}</Link>
+              ))}
+            </nav>
+          )}
         </div>
       </>}
     </div>

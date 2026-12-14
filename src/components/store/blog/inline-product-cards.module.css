@@ -9,6 +9,7 @@
   background: var(--blog-paper);
 }
 .photo { width: clamp(5rem, 12vw, 8.75rem); height: auto; aspect-ratio: 1; object-fit: contain; background: white; }
+.details { min-width: 0; overflow-wrap: anywhere; }
 .details:only-child { grid-column: 1 / -1; }
 .details .name { font-size: 1.1rem; font-weight: 700; color: var(--blog-ink); }
 .details dl { display: grid; gap: .35rem; margin-block: .7rem; font-size: .9rem; }
@@ -17,7 +18,8 @@
 .details dd { margin: 0; }
 .card .details p { margin-block: .55rem; font-size: .93rem; line-height: 1.5; }
 .actions { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: center; }
-.actions a { font-size: .9rem; }
+.actions a { display: inline-flex; align-items: center; font-size: .9rem; }
+.actions :is(a, button) { min-height: 44px; max-width: 100%; white-space: normal; }
 @media (max-width: 600px) {
   .card { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
   .photo { width: 5rem; }

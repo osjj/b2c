@@ -26,6 +26,7 @@ export interface BlogCommercialLinks {
   cta: BlogCommercialLink
   resources?: BlogCommercialLink[]
   featuredCategory?: BlogFeaturedCategoryCard
+  inlineCategory?: BlogFeaturedCategoryCard
 }
 
 function normalizeBlogCommercialLink(
@@ -46,6 +47,8 @@ export function getBlogCommercialLinks(slug: string, locale: AppLocale = 'en'): 
   }
 
   const source = `blog-${slug}`
+  const normalizeCard = (card?: BlogFeaturedCategoryCard) =>
+    card && { ...card, ...normalizeInternalAttributionLink(card.href, source) }
 
   return {
     solution: normalizeBlogCommercialLink(links.solution, source),
@@ -53,11 +56,7 @@ export function getBlogCommercialLinks(slug: string, locale: AppLocale = 'en'): 
     products: links.products.map((link) => normalizeBlogCommercialLink(link, source)),
     cta: normalizeBlogCommercialLink(links.cta, source),
     resources: links.resources?.map((link) => normalizeBlogCommercialLink(link, source)),
-    featuredCategory: links.featuredCategory
-      ? {
-          ...links.featuredCategory,
-          ...normalizeInternalAttributionLink(links.featuredCategory.href, source),
-        }
-      : undefined,
+    featuredCategory: normalizeCard(links.featuredCategory),
+    inlineCategory: normalizeCard(links.inlineCategory),
   }
 }

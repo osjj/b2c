@@ -16,9 +16,6 @@ const TITLE = 'PPE Quantity Calculator — Monthly Consumption & Budget Planner'
 const DESCRIPTION =
   'Estimate PPE quantities and costs for construction, mining or warehouse crews. Edit headcount and usage rates, then export a monthly and annual plan as CSV.'
 
-const QUOTE_HREF = '/quote'
-const QUOTE_SOURCE = 'tool-ppe-calculator'
-
 export const generateMetadata = createPageMetadata('/tools/ppe-calculator', locale => localizeToolMetadata(locale, {
   title: TITLE,
   description: DESCRIPTION,
@@ -277,11 +274,9 @@ export default async function PpeCalculatorPage({ params }: LocalePageProps) {
                 .
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link
-                  href={QUOTE_HREF}
-                  data-source={QUOTE_SOURCE}
-                  className="inline-flex items-center gap-2 rounded-none bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                >{labels.requestQuote}</Link>
+                <button type="submit" form="ppe-calculator-inquiry" data-source="tool-ppe-calculator"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-none bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                >{labels.calculatorInquiryAction}</button>
                 <Link
                   href="/tools/ai-quote"
                   className="inline-flex items-center gap-2 rounded-none border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"

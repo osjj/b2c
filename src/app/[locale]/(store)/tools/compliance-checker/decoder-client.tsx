@@ -2,28 +2,25 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Info, RotateCcw, ScanLine, Undo2, X } from 'lucide-react'
-import { useToolCopy } from '@/i18n/use-tool-copy'
+import { useLocale } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import { CopyInterpretation } from '../copy-interpretation'
+import { ResultInquiryAction } from '../result-inquiry-action'
 import theme from '../tools-theme.module.css'
 import { STANDARD_LABEL } from './data'
 import { decodeLabel } from './parser'
+import { complianceInquiry, EXAMPLES, footwearCopy, footwearLabelReport } from './inquiry'
 import styles from './decoder.module.css'
 
-const EXAMPLES = [
-  'EN ISO 20345:2022 S3 SR HRO CI M',
-  'EN ISO 20345:2011 S3 SRC HRO',
-  'EN ISO 20345:2022 S1PL SR FO',
-  'ASTM F2413-18 M I/75 C/75 EH PR',
-  'EN ISO 20345:2022 S7 WR M SC LG',
-]
-
 export function ComplianceDecoder() {
-  const { labels, text } = useToolCopy()
+  const locale = useLocale()
+  const { labels, text } = footwearCopy(locale)
   const editor = useRef<HTMLTextAreaElement>(null)
   const [input, setInput] = useState(EXAMPLES[0])
   const [previous, setPrevious] = useState<string | null>(null)
   const [focus, setFocus] = useState<number | null>(null)
-  const { matches, warnings, unknown } = useMemo(() => decodeLabel(input), [input])
+  const decoded = useMemo(() => decodeLabel(input), [input])
+  const { matches, warnings, unknown } = decoded
   const sample = EXAMPLES.includes(input)
 
   function replace(value: string) {
@@ -33,14 +30,7 @@ export function ComplianceDecoder() {
     if (!value) editor.current?.focus()
   }
 
-  const report = [
-    labels.safetyFootwearLabelDecoder,
-    labels.toolInputReport, input,
-    ...warnings.map(warning => text(warning)),
-    ...unknown.map(token => `${labels.toolMissingShort} — ${text(token)}`),
-    ...matches.map(({ code, context }) => `${text(context)} · ${code.code} — ${text(code.name)}\n${text(code.description)}`),
-    labels.thisExplainsLabelTextOnlyVerifyTheModel,
-  ].join('\n\n')
+  const report = footwearLabelReport(input, locale, decoded)
 
   return (
     <div className={styles.layout}>
@@ -125,6 +115,13 @@ export function ComplianceDecoder() {
         <div className={styles.actions}>
           {matches.length > 0 && <CopyInterpretation key={input} report={report} />}
           <a href="#label" className={styles.textButton}><ArrowUp size={16} aria-hidden="true" />{labels.toolBackToInput}</a>
+        </div>
+        <div className={styles.procurement}>
+          <ResultInquiryAction key={input} tool="compliance-checker" valid={matches.length > 0}
+            prepare={() => complianceInquiry.save(input, locale)} className={styles.quoteButton} />
+          <Link href="/categories/foot-protection" data-source="tool-compliance-checker-footwear-category" className={styles.textButton}>
+            {labels.browseSafetyFootwear}
+          </Link>
         </div>
       </section>
     </div>

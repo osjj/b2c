@@ -292,6 +292,7 @@
   "casesMetaDescription": "Découvrez des projets d’approvisionnement en EPI documentés : exigences des acheteurs, quantités, personnalisation et étapes de l’échantillon à l’expédition.",
   "blogMetaTitle": "Blog · Guides EPI et solutions par secteur",
   "blogMetaDescription": "Guides de sélection des EPI, solutions par secteur et listes de contrôle pour les achats destinés aux chantiers, aux mines, aux entrepôts et aux ateliers.",
+  "articleQuoteQuantity": "Quantité à chiffrer : {quantity}",
   "quantityWithUnit": "Quantité à chiffrer ({unit}) : {quantity}",
   "orderUnits": {
     "pieces": "pièces",

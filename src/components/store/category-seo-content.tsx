@@ -2,6 +2,7 @@ import { canShowStorefrontLink } from '@/i18n/published-links'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import {
+  ArrowLeftRight,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
@@ -194,6 +195,10 @@ export function CategorySeoContent({
         <section className={styles.panel} aria-labelledby="category-comparison-table-heading">
           <h2 id="category-comparison-table-heading">{content.comparisonTable.title}</h2>
           <p>{content.comparisonTable.intro}</p>
+          <div className={styles.scrollHint}>
+            <ArrowLeftRight aria-hidden="true" />
+            {t('scrollToCompare')}
+          </div>
           <div
             className={styles.tableWrap}
             role="region"
