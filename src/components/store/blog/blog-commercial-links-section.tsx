@@ -10,8 +10,56 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { canShowStorefrontLink } from '@/i18n/published-links'
-import type { BlogCommercialLink, BlogCommercialLinks } from '@/lib/blog-commercial-links'
+import type { BlogCommercialLink, BlogCommercialLinks, BlogFeaturedCategoryCard } from '@/lib/blog-commercial-links'
 import styles from './blog-commercial-links-section.module.css'
+
+interface BlogInlineCategoryCalloutProps {
+  card: BlogFeaturedCategoryCard
+  quoteCta?: BlogCommercialLink
+}
+
+export function BlogInlineCategoryCallout({ card, quoteCta }: BlogInlineCategoryCalloutProps) {
+  return (
+    <aside
+      className={`${styles.featuredCategoryCard} ${styles.inlineCallout}`}
+      aria-label={card.title}
+      data-blog-inline-category={card.href}
+    >
+      <div className={styles.featuredCategoryCopy}>
+        <p className={styles.featuredCategoryEyebrow}>{card.eyebrow}</p>
+        <p className={styles.featuredCategoryTitle}>{card.title}</p>
+        <p className={styles.featuredCategoryDesc}>{card.description}</p>
+        {card.highlights.length > 0 && (
+          <ul className={styles.featuredCategoryBadges}>
+            {card.highlights.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className={styles.inlineCalloutActions}>
+        <Link
+          href={card.href}
+          data-source={card.source}
+          className={styles.featuredCategoryCta}
+        >
+          {card.ctaLabel}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        {quoteCta && (
+          <Link
+            href={quoteCta.href}
+            data-source={quoteCta.source}
+            className={styles.inlineQuoteLink}
+          >
+            {quoteCta.label}
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </aside>
+  )
+}
 
 interface BlogCommercialLinksSectionProps {
   publishedFrPaths?: ReadonlySet<string>

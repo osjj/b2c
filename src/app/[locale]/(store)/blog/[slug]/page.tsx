@@ -12,7 +12,7 @@ import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { ArrowLeft, ArrowRight, CalendarDays, Clock } from 'lucide-react'
 import { getBlogPostBySlug } from '@/actions/blog'
-import { BlogCommercialLinksSection } from '@/components/store/blog/blog-commercial-links-section'
+import { BlogCommercialLinksSection, BlogInlineCategoryCallout } from '@/components/store/blog/blog-commercial-links-section'
 import { BlogContentRenderer } from '@/components/store/blog/blog-content-renderer'
 import { getInlineProductCards } from '@/components/store/blog/inline-product-cards'
 import { BlogTocNavigation } from '@/components/store/blog/blog-toc-navigation'
@@ -123,6 +123,32 @@ export default async function BlogDetailPage({ params }: Props) {
   const faqItems = extractFaqFromContent(content)
   const readingMinutes = estimateReadingTime(content)
   const commercialLinks = getBlogCommercialLinks(slug, locale)
+  const blocks = content?.blocks ?? []
+  const articleAfterBlocks = new Map(inlineProducts ?? [])
+  const featuredCategory = commercialLinks?.featuredCategory
+  if (
+    featuredCategory
+    && blocks.length >= 6
+    && (!publishedFrPaths || canShowStorefrontLink(featuredCategory.href, publishedFrPaths))
+  ) {
+    const start = Math.round(blocks.length * 0.4) - 1
+    const slotIndex = blocks.findIndex(
+      (block, index) =>
+        index >= start
+        && !articleAfterBlocks.has(index)
+        && ['paragraph', 'list', 'table'].includes(block.type),
+    )
+    if (slotIndex >= 0) {
+      const inlineQuoteCta =
+        commercialLinks.cta && (!publishedFrPaths || canShowStorefrontLink(commercialLinks.cta.href, publishedFrPaths))
+          ? commercialLinks.cta
+          : undefined
+      articleAfterBlocks.set(
+        slotIndex,
+        <BlogInlineCategoryCallout card={featuredCategory} quoteCta={inlineQuoteCta} />,
+      )
+    }
+  }
   const relatedTools = getToolRecommendationsForBlog({
     slug,
     title: post.title,
@@ -217,7 +243,7 @@ export default async function BlogDetailPage({ params }: Props) {
             <div className={styles.articleBody}>
               {content?.blocks?.length ? (
                 <div className={styles.readingSheet}>
-                  <BlogContentRenderer locale={locale} publishedFrPaths={publishedFrPaths} imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={inlineProducts} />
+                  <BlogContentRenderer locale={locale} publishedFrPaths={publishedFrPaths} imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={articleAfterBlocks.size > 0 ? articleAfterBlocks : undefined} />
                 </div>
               ) : null}
               {commercialLinks || relatedTools.length > 0 ? (

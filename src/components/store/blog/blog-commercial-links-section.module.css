@@ -121,6 +121,41 @@
   }
 }
 
+.inlineCallout {
+  margin: 2rem 0;
+  border: 1px solid var(--blog-ink, #171410);
+  border-left: 4px solid var(--blog-orange, #c83a06);
+}
+
+.inlineCalloutActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.inlineQuoteLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--blog-ink, #171410);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.inlineQuoteLink:hover {
+  color: var(--blog-orange, #c83a06);
+}
+
+@media (min-width: 660px) {
+  .inlineCalloutActions {
+    align-items: flex-end;
+    justify-self: end;
+  }
+}
+
 .directory {
   display: grid;
   gap: 1.15rem clamp(1rem, 3vw, 1.65rem);

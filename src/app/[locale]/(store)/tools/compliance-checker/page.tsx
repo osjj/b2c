@@ -420,7 +420,8 @@ Size 10 W`)}
                   className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:shadow-md transition-all"
                 >{labels.getAQuote}</Link>
                 <Link
-                  href="/products"
+                  href="/categories/foot-protection"
+                  data-source="tool-compliance-checker-footwear-category"
                   className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                 >{labels.browseSafetyFootwear}</Link>
                 <Link

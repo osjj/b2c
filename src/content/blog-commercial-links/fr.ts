@@ -10,18 +10,112 @@ const HEAD_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
   ctaLabel: "Voir les casques de sécurité vendus en gros",
 }
 
+const HAND_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue de protection des mains en gros",
+  title: "Comparez les gants anti-coupure, nitrile, cuir et soudage en volume",
+  description:
+    "Découvrez nos gants anti-coupure HPPE, gants enduits nitrile lisse/mousse/sablé et gants de soudage en cuir avec options EN 388 et ANSI, impression de logo OEM et cartons multi-tailles.",
+  highlights: ["Options coupure EN 388 et ANSI", "Nitrile · Cuir · HPPE", "Logo OEM et QMC par paliers"],
+  href: '/categories/hand-protection',
+  ctaLabel: "Voir les gants de travail en gros",
+}
+
+const FOOT_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue de chaussures de sécurité en gros",
+  title: "Comparez les chaussures S1P, bottes S3 et bottes de pluie en volume",
+  description:
+    "Découvrez nos chaussures de sécurité à embout acier ou composite, bottes cuir hydrofuges S3 et bottes PVC minières avec assortiments de pointures EU/US et marquage OEM.",
+  highlights: ["S1P · S3 · PVC imperméable", "Assortiments de pointures EU/US", "Logo OEM et boîtes personnalisées"],
+  href: '/categories/foot-protection',
+  ctaLabel: "Voir les chaussures de sécurité en gros",
+}
+
+const HI_VIS_WORKWEAR_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue haute visibilité et vêtements de travail en gros",
+  title: "Comparez les gilets, vestes et ensembles haute visibilité en volume",
+  description:
+    "Découvrez nos gilets ANSI/ISEA 107 classe 2/3 et EN ISO 20471, parkas imperméables 300D et tenues réfléchissantes avec logo personnalisé et cartons multi-tailles S–4XL.",
+  highlights: ["Options ANSI 107 et EN 20471", "Logo personnalisé poitrine/dos", "QMC de gros tailles S–4XL"],
+  href: '/categories/body-protection/hi-vis-workwear',
+  ctaLabel: "Voir les vêtements haute visibilité en gros",
+}
+
+const RESPIRATORY_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue de protection respiratoire en gros",
+  title: "Comparez les demi-masques réutilisables, masques et filtres en volume",
+  description:
+    "Découvrez nos demi-masques en silicone ou TPE avec filtres particules coton et cartouches gaz/vapeurs pour poussières de silice, mines, peinture et maintenance chimique.",
+  highlights: ["Formats réutilisables et jetables", "Cartons de filtres de rechange", "Documentation et QMC par paliers"],
+  href: '/categories/respiratory-protection',
+  ctaLabel: "Voir les appareils respiratoires en gros",
+}
+
+const EYE_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue de protection des yeux et du visage en gros",
+  title: "Comparez les lunettes antibuée, lunettes-masques et visières en volume",
+  description:
+    "Découvrez nos lunettes de sécurité ANSI Z87.1 et CE EN 166, lunettes-masques anti-poussière à ventilation indirecte et écrans faciaux montables sur casque avec logo OEM.",
+  highlights: ["ANSI Z87.1 et CE EN 166", "Antibuée et étanchéité projections", "Logo OEM sur branches et QMC"],
+  href: '/categories/eye-protection',
+  ctaLabel: "Voir les protections oculaires en gros",
+}
+
+const FALL_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue de protection antichute en gros",
+  title: "Comparez les harnais complets EN 361 / ANSI Z359 et kits longes",
+  description:
+    "Découvrez nos harnais antichute 1 point et multipoints, longes doubles à absorbeur d’énergie et kits travaux en hauteur avec traçabilité par lot et sacs de transport OEM.",
+  highlights: ["Options EN 361 et ANSI Z359", "Kits harnais + longe", "Traçabilité lot et QMC"],
+  href: '/categories/fall-protection',
+  ctaLabel: "Voir les équipements antichute en gros",
+}
+
+const HEARING_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue de protection auditive en gros",
+  title: "Comparez les bouchons d’oreilles et serre-tête antibruit en volume",
+  description:
+    "Découvrez nos bouchons en mousse jetables, bouchons réutilisables à ailettes et casques antibruit pliables ou montables sur casque avec données d’atténuation par modèle.",
+  highlights: ["Bouchons et serre-tête antibruit", "Compatibles casques de chantier", "Cartons export de gros"],
+  href: '/categories/head-protection/hearing-protection',
+  ctaLabel: "Voir les protections auditives en gros",
+}
+
+const WHOLESALE_PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: "Catalogue global d’EPI en gros",
+  title: "Regroupez vos commandes multi-catégories d’EPI en un seul envoi",
+  description:
+    "Approvisionnez casques, gants, bottes de sécurité, vêtements haute visibilité, respirateurs, lunettes et harnais auprès d’un seul fournisseur B2B avec options OEM et QMC par paliers.",
+  highlights: ["EPI industriels de la tête aux pieds", "Consolidation conteneur", "Logo OEM et QMC par paliers"],
+  href: '/products',
+  ctaLabel: "Voir tout le catalogue EPI en gros",
+}
+
 export const commercialLinks: Record<string, BlogCommercialLinks> = {
   'ppe-sample-approval-pre-shipment-checklist': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Approvisionnement en EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/head-protection', label: "Options de protection de la tête" },
-      { href: '/categories/hand-protection', label: "Options de protection des mains" },
-      { href: '/categories/foot-protection', label: "Options de protection des pieds" },
+      { href: '/categories/head-protection', label: "Casques de sécurité et de chantier en gros" },
+      { href: '/categories/hand-protection', label: "Gants de travail industriels en gros" },
+      { href: '/categories/foot-protection', label: "Chaussures et bottes de sécurité en gros" },
     ],
-    products: [],
+    products: [
+      {
+        href: '/products/en397-abs-safety-helmet-with-6-point-suspension',
+        label: "Casque de sécurité en ABS EN397",
+      },
+      {
+        href: '/products/s3-anti-static-waterproof-steel-toe-puncture-resistant',
+        label: "Chaussures S3 imperméables à embout acier",
+      },
+      {
+        href: '/products/hppe-cut-resistant-nitrile-palm-coated-anti-slip-work',
+        label: "Gants anti-coupure HPPE enduits nitrile",
+      },
+    ],
     cta: { href: '/quote', label: "Échanger sur les échantillons d’EPI, la documentation des modèles et le conditionnement" },
     resources: [
       {
@@ -32,16 +126,30 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-maintenance-welding-cutting-grinding-ppe': {
+    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/hand-protection', label: "Options de protection des mains" },
-      { href: '/categories/eye-protection', label: "Protection oculaire principale" },
-      { href: '/categories/body-protection', label: "Options de vêtements de protection" },
+      { href: '/categories/hand-protection', label: "Gants de travail et de soudage en gros" },
+      { href: '/categories/eye-protection', label: "Lunettes de sécurité et visières en gros" },
+      { href: '/categories/body-protection', label: "Vêtements FR et de protection en gros" },
     ],
-    products: [],
+    products: [
+      {
+        href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
+        label: "Gants de mécanicien anti-coupure A5 TPR",
+      },
+      {
+        href: '/products/en166f-anti-fog-anti-scratch-dustproof-safety-glasses',
+        label: "Lunettes de sécurité antibuée EN166F",
+      },
+      {
+        href: '/products/reusable-half-face-respirator-dual-filters-dust',
+        label: "Demi-masque respiratoire antipoussière réutilisable",
+      },
+    ],
     cta: { href: '/quote', label: "Demander les options d’EPI pour la maintenance et la documentation des modèles" },
     resources: [
       { href: '/blog/mining-ppe-checklist-by-task', label: "Liste de contrôle des tâches minières" },
@@ -49,15 +157,29 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-high-visibility-workwear-guide': {
+    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/body-protection', label: "Options de vêtements de travail de protection" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements et vestes haute visibilité en gros" },
+      { href: '/categories/body-protection', label: "Vêtements de travail et combinaisons en gros" },
     ],
-    products: [],
+    products: [
+      {
+        href: '/products/mens-reflective-safety-work-vest-v-neck-zipper-front',
+        label: "Gilet de sécurité réfléchissant pour le travail",
+      },
+      {
+        href: '/products/250gsm-cotton-hi-vis-reflective-jacket-and-pants-workwear',
+        label: "Ensemble veste et pantalon haute visibilité 250 g/m²",
+      },
+      {
+        href: '/products/flame-retardant-reflective-worker-coveralls-for-mining',
+        label: "Combinaisons réfléchissantes ignifugées pour mines",
+      },
+    ],
     cta: { href: '/quote', label: "Demander les options de vêtements de travail pour les mines et la documentation" },
     resources: [
       { href: '/blog/mining-ppe-checklist-by-task', label: "Liste de contrôle des tâches minières" },
@@ -65,17 +187,31 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'quarry-eye-face-protection-guide': {
+    featuredCategory: EYE_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/eye-protection', label: "Protection oculaire" },
-      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité" },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
-      { href: '/categories/head-protection/face-shields', label: "Écrans faciaux" },
+      { href: '/categories/eye-protection', label: "Protection des yeux et du visage en gros" },
+      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité en gros" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques anti-poussière en gros" },
+      { href: '/categories/head-protection/face-shields', label: "Écrans faciaux industriels" },
     ],
-    products: [],
+    products: [
+      {
+        href: '/products/en166f-anti-fog-anti-scratch-dustproof-safety-glasses',
+        label: "Lunettes de sécurité antibuée EN166F",
+      },
+      {
+        href: '/products/anti-fog-dustproof-pc-safety-goggles-for-construction',
+        label: "Lunettes-masques PC antibuée anti-poussière",
+      },
+      {
+        href: '/products/clear-pc-full-face-shield-anti-impact-anti-splash',
+        label: "Écran facial intégral transparent en polycarbonate",
+      },
+    ],
     cta: { href: '/quote', label: "Demander les options de protection des yeux et du visage pour les carrières" },
     resources: [
       { href: '/blog/mining-ppe-checklist-by-task', label: "Liste de contrôle des tâches minières" },
@@ -83,17 +219,31 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-work-gloves-maintenance-material-handling': {
+    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/hand-protection', label: "Protection des mains" },
-      { href: '/categories/hand-protection/cut-resistant-gloves', label: "Options de gants anti-coupure" },
-      { href: '/categories/hand-protection/nitrile-coated-gloves', label: "Options de gants enduits de nitrile" },
-      { href: '/categories/hand-protection/leather-work-gloves', label: "Options de gants de travail en cuir" },
+      { href: '/categories/hand-protection', label: "Gants de travail industriels en gros" },
+      { href: '/categories/hand-protection/cut-resistant-gloves', label: "Gants anti-coupure en gros" },
+      { href: '/categories/hand-protection/nitrile-coated-gloves', label: "Gants enduits nitrile en gros" },
+      { href: '/categories/hand-protection/leather-work-gloves', label: "Gants de travail en cuir en gros" },
     ],
-    products: [],
+    products: [
+      {
+        href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
+        label: "Gants de mécanicien anti-coupure A5 TPR",
+      },
+      {
+        href: '/products/blue-nitrile-coated-safety-work-gloves-n518',
+        label: "Gants de travail enduits nitrile bleu",
+      },
+      {
+        href: '/products/heavy-duty-cowhide-leather-back-cotton-blend-work-gloves',
+        label: "Gants de travail en cuir de vachette renforcés",
+      },
+    ],
     cta: { href: '/quote', label: "Demander des options de gants pour le secteur minier et leur documentation" },
     resources: [
       { href: '/blog/mining-ppe-checklist-by-task', label: "Liste de contrôle des tâches minières" },
@@ -101,23 +251,24 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-gloves-selection-guide': {
+    featuredCategory: HAND_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution complète d’EPI pour la construction",
     },
     categories: [
-      { href: '/categories/hand-protection', label: "Protection des mains" },
+      { href: '/categories/hand-protection', label: "Gants de travail industriels en gros" },
       {
         href: '/categories/hand-protection/cut-resistant-gloves',
-        label: "Gants anti-coupure",
+        label: "Gants anti-coupure en gros",
       },
       {
         href: '/categories/hand-protection/nitrile-coated-gloves',
-        label: "Gants enduits de nitrile",
+        label: "Gants enduits nitrile en gros",
       },
       {
         href: '/categories/hand-protection/leather-work-gloves',
-        label: "Gants de travail en cuir",
+        label: "Gants de travail en cuir en gros",
       },
     ],
     products: [
@@ -150,17 +301,18 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-safety-footwear-guide': {
+    featuredCategory: FOOT_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’approvisionnement en EPI pour la construction",
     },
     categories: [
-      { href: '/categories/foot-protection', label: "Protection des pieds" },
-      { href: '/categories/foot-protection/safety-shoes', label: "Chaussures de sécurité" },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
+      { href: '/categories/foot-protection', label: "Chaussures et bottes de sécurité en gros" },
+      { href: '/categories/foot-protection/safety-shoes', label: "Chaussures de sécurité basses en gros" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité industrielles en gros" },
       {
         href: '/categories/foot-protection/safety-rain-boots',
-        label: "Bottes de pluie de sécurité",
+        label: "Bottes de pluie de sécurité imperméables",
       },
     ],
     products: [
@@ -499,16 +651,17 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'bulk-construction-ppe-procurement': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’EPI en gros pour la construction",
     },
     categories: [
-      { href: '/categories/hand-protection', label: "Gants de travail" },
-      { href: '/categories/foot-protection', label: "Chaussures de sécurité" },
-      { href: '/categories/head-protection', label: "Protection de la tête" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/fall-protection', label: "Protection antichute" },
+      { href: '/categories/hand-protection', label: "Gants de travail en gros" },
+      { href: '/categories/foot-protection', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/head-protection', label: "Casques de sécurité en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
+      { href: '/categories/fall-protection', label: "Protection antichute en gros" },
     ],
     products: [
       {
@@ -540,17 +693,18 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-ppe-checklist': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution complète d’EPI pour la construction",
     },
     categories: [
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
-      { href: '/categories/eye-protection', label: "Protection oculaire" },
-      { href: '/categories/hand-protection', label: "Gants de travail" },
-      { href: '/categories/foot-protection', label: "Chaussures de sécurité" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/respiratory-protection', label: "Protection respiratoire" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
+      { href: '/categories/eye-protection', label: "Protection oculaire en gros" },
+      { href: '/categories/hand-protection', label: "Gants de travail en gros" },
+      { href: '/categories/foot-protection', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
+      { href: '/categories/respiratory-protection', label: "Appareils respiratoires en gros" },
     ],
     products: [
       {
@@ -586,16 +740,17 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'osha-ppe-requirements-construction': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’EPI pour la construction adaptée aux exigences de l’OSHA",
     },
     categories: [
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
-      { href: '/categories/eye-protection', label: "Protection oculaire" },
-      { href: '/categories/foot-protection', label: "Chaussures de sécurité" },
-      { href: '/categories/respiratory-protection', label: "Protection respiratoire" },
-      { href: '/categories/fall-protection', label: "Protection antichute" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
+      { href: '/categories/eye-protection', label: "Protection oculaire en gros" },
+      { href: '/categories/foot-protection', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/respiratory-protection', label: "Appareils respiratoires en gros" },
+      { href: '/categories/fall-protection', label: "Protection antichute en gros" },
     ],
     products: [
       {
@@ -621,6 +776,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'construction-hearing-protection': {
+    featuredCategory: HEARING_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’EPI pour la construction avec protection auditive",
@@ -628,10 +784,10 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     categories: [
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Bouchons et serre-tête antibruit en gros",
       },
-      { href: '/categories/head-protection', label: "Protection de la tête" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
+      { href: '/categories/head-protection', label: "Casques de sécurité en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
     ],
     products: [
       {
@@ -653,17 +809,18 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'construction-respiratory-protection': {
+    featuredCategory: RESPIRATORY_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-demolition-and-concrete-cutting-work',
       label: "EPI de protection respiratoire pour la démolition et la découpe du béton",
     },
     categories: [
-      { href: '/categories/respiratory-protection', label: "Protection respiratoire" },
+      { href: '/categories/respiratory-protection', label: "Appareils respiratoires industriels en gros" },
       {
         href: '/categories/respiratory-protection/half-face-respirators',
-        label: "Demi-masques respiratoires",
+        label: "Demi-masques réutilisables en gros",
       },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques antibuée en gros" },
     ],
     products: [
       {
@@ -695,15 +852,16 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-eye-face-protection': {
+    featuredCategory: EYE_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-demolition-and-concrete-cutting-work',
       label: "EPI de protection des yeux et du visage pour les travaux très poussiéreux",
     },
     categories: [
-      { href: '/categories/eye-protection', label: "Protection oculaire" },
-      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité" },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
-      { href: '/categories/head-protection/face-shields', label: "Écrans faciaux" },
+      { href: '/categories/eye-protection', label: "Protection des yeux et du visage en gros" },
+      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité en gros" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques anti-poussière en gros" },
+      { href: '/categories/head-protection/face-shields', label: "Écrans faciaux industriels" },
     ],
     products: [
       {
@@ -739,19 +897,20 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'demolition-concrete-cutting-ppe-checklist': {
+    featuredCategory: RESPIRATORY_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-demolition-and-concrete-cutting-work',
       label: "Solution d’EPI pour la démolition et la découpe du béton",
     },
     categories: [
-      { href: '/categories/respiratory-protection', label: "Protection respiratoire" },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
+      { href: '/categories/respiratory-protection', label: "Appareils respiratoires industriels en gros" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques antibuée en gros" },
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Protection auditive en gros",
       },
-      { href: '/categories/hand-protection/cut-resistant-gloves', label: "Gants anti-coupure" },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
+      { href: '/categories/hand-protection/cut-resistant-gloves', label: "Gants anti-coupure en gros" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité industrielles en gros" },
     ],
     products: [
       {
@@ -777,15 +936,16 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'heat-stress-ppe-construction-workers': {
+    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-road-and-bridge-construction-projects',
       label: "Solution d’EPI pour les travaux routiers et les chantiers extérieurs",
     },
     categories: [
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/body-protection/safety-vests', label: "Gilets de sécurité" },
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
-      { href: '/categories/hand-protection/knit-gloves', label: "Gants légers" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
+      { href: '/categories/body-protection/safety-vests', label: "Gilets maille respirants en gros" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité ventilés en gros" },
+      { href: '/categories/hand-protection/knit-gloves', label: "Gants tricotés légers en gros" },
     ],
     products: [
       {
@@ -811,19 +971,20 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'heavy-equipment-operator-ppe-checklist': {
+    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-heavy-equipment-operators-on-construction-sites',
       label: "Solution d’EPI pour les conducteurs d’engins lourds",
     },
     categories: [
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Protection auditive en gros",
       },
-      { href: '/categories/foot-protection/safety-shoes', label: "Chaussures de sécurité" },
-      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité" },
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
+      { href: '/categories/foot-protection/safety-shoes', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité en gros" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
     ],
     products: [
       {
@@ -849,15 +1010,16 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'high-visibility-clothing-construction': {
+    featuredCategory: HI_VIS_WORKWEAR_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-night-construction-and-low-visibility-work',
       label: "Solution d’EPI pour le travail de nuit et par faible visibilité",
     },
     categories: [
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/body-protection/safety-vests', label: "Gilets de sécurité" },
-      { href: '/categories/body-protection/rainwear', label: "Vêtements de pluie réfléchissants" },
-      { href: '/categories/body-protection/work-coveralls', label: "Combinaisons de travail" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements et vestes haute visibilité en gros" },
+      { href: '/categories/body-protection/safety-vests', label: "Gilets de sécurité logotés en gros" },
+      { href: '/categories/body-protection/rainwear', label: "Vêtements de pluie réfléchissants industriels" },
+      { href: '/categories/body-protection/work-coveralls', label: "Combinaisons de travail en gros" },
     ],
     products: [
       {
@@ -923,16 +1085,17 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'contractor-ppe-kit-checklist': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution de kits d’EPI pour les entreprises de construction",
     },
     categories: [
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
-      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité" },
-      { href: '/categories/hand-protection', label: "Gants de travail" },
-      { href: '/categories/foot-protection/safety-shoes', label: "Chaussures de sécurité" },
-      { href: '/categories/body-protection/safety-vests', label: "Gilets de sécurité" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
+      { href: '/categories/eye-protection/safety-glasses', label: "Lunettes de sécurité en gros" },
+      { href: '/categories/hand-protection', label: "Gants de travail en gros" },
+      { href: '/categories/foot-protection/safety-shoes', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/body-protection/safety-vests', label: "Gilets de sécurité logotés en gros" },
     ],
     products: [
       {
@@ -964,17 +1127,18 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'contractor-ppe-supplier-bulk-checklist': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’approvisionnement en EPI en gros pour les entreprises de construction",
     },
     categories: [
-      { href: '/categories/head-protection', label: "Protection de la tête" },
-      { href: '/categories/eye-protection', label: "Protection oculaire" },
-      { href: '/categories/hand-protection', label: "Gants de travail" },
-      { href: '/categories/foot-protection', label: "Chaussures de sécurité" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/fall-protection', label: "Protection antichute" },
+      { href: '/categories/head-protection', label: "Casques de sécurité en gros" },
+      { href: '/categories/eye-protection', label: "Protection oculaire en gros" },
+      { href: '/categories/hand-protection', label: "Gants de travail en gros" },
+      { href: '/categories/foot-protection', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
+      { href: '/categories/fall-protection', label: "Protection antichute en gros" },
     ],
     products: [
       {
@@ -1010,16 +1174,17 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'trenching-excavation-ppe-checklist': {
+    featuredCategory: FOOT_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-road-and-bridge-construction-projects',
       label: "Solution d’EPI pour les travaux de génie civil",
     },
     categories: [
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
-      { href: '/categories/hand-protection/latex-coated-gloves', label: "Gants adhérents" },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité imperméables en gros" },
+      { href: '/categories/hand-protection/latex-coated-gloves', label: "Gants adhérents latex en gros" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques anti-poussière en gros" },
     ],
     products: [
       {
@@ -1045,16 +1210,17 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'scaffolding-ppe-checklist': {
+    featuredCategory: FALL_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-for-scaffolding-and-elevated-platforms',
       label: "Solution d’EPI pour les travaux sur échafaudage et en hauteur",
     },
     categories: [
-      { href: '/categories/fall-protection', label: "Protection antichute" },
-      { href: '/categories/fall-protection/safety-harness', label: "Harnais de sécurité" },
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
-      { href: '/categories/hand-protection/leather-work-gloves', label: "Gants de travail" },
+      { href: '/categories/fall-protection', label: "Protection antichute en gros" },
+      { href: '/categories/fall-protection/safety-harness', label: "Harnais antichute complets en gros" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité en gros" },
+      { href: '/categories/hand-protection/leather-work-gloves', label: "Gants de travail en cuir en gros" },
     ],
     products: [
       {
@@ -1080,6 +1246,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'mining-hearing-protection-guide': {
+    featuredCategory: HEARING_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
@@ -1087,9 +1254,9 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     categories: [
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Bouchons et serre-tête antibruit en gros",
       },
-      { href: '/categories/head-protection', label: "Protection de la tête" },
+      { href: '/categories/head-protection', label: "Casques de sécurité en gros" },
     ],
     products: [
       {
@@ -1117,23 +1284,24 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-ppe-checklist-by-task': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
       {
         href: '/categories/respiratory-protection/half-face-respirators',
-        label: "Demi-masques respiratoires",
+        label: "Demi-masques réutilisables en gros",
       },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques anti-poussière en gros" },
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Protection auditive en gros",
       },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité minières en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
     ],
     products: [
       {
@@ -1159,6 +1327,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'mining-silica-dust-controls-respirator-selection': {
+    featuredCategory: RESPIRATORY_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
@@ -1166,16 +1335,16 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     categories: [
       {
         href: '/categories/respiratory-protection',
-        label: "Protection respiratoire",
+        label: "Appareils respiratoires industriels en gros",
       },
       {
         href: '/categories/respiratory-protection/half-face-respirators',
-        label: "Demi-masques respiratoires",
+        label: "Demi-masques réutilisables en gros",
       },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques anti-poussière en gros" },
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Protection auditive en gros",
       },
     ],
     products: [
@@ -1194,16 +1363,17 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'mining-quarry-safety-boots-guide': {
+    featuredCategory: FOOT_PROTECTION_CATEGORY_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/foot-protection', label: "Protection des pieds" },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
+      { href: '/categories/foot-protection', label: "Chaussures de sécurité en gros" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité minières en gros" },
       {
         href: '/categories/foot-protection/safety-rain-boots',
-        label: "Bottes de pluie de sécurité",
+        label: "Bottes de pluie de sécurité en gros",
       },
     ],
     products: [
@@ -1234,17 +1404,30 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/head-protection', label: "Protection de la tête" },
+      { href: '/categories/head-protection', label: "Casques de sécurité et de chantier en gros" },
       {
         href: '/categories/head-protection/safety-helmets',
-        label: "Casques de sécurité",
+        label: "Casques de sécurité industriels en gros",
       },
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Casques antibruit et bouchons en gros",
       },
     ],
-    products: [],
+    products: [
+      {
+        href: '/products/industrial-white-fiberglass-frp-safety-helmet',
+        label: "Casque de sécurité haute chaleur en fibre de verre FRP",
+      },
+      {
+        href: '/products/en397-abs-safety-helmet-with-6-point-suspension',
+        label: "Casque de sécurité en ABS EN397",
+      },
+      {
+        href: '/products/hdpe-safety-helmet-with-chin-strap-slider-adjustable-6',
+        label: "Casque de sécurité en PEHD avec jugulaire",
+      },
+    ],
     cta: {
       href: '/quote',
       label: "Demander des options de casques et d’accessoires pour les mines",
@@ -1261,23 +1444,24 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'open-pit-vs-underground-mining-ppe': {
+    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
     },
     categories: [
-      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité" },
+      { href: '/categories/head-protection/safety-helmets', label: "Casques de sécurité en gros" },
       {
         href: '/categories/respiratory-protection',
-        label: "Protection respiratoire",
+        label: "Appareils respiratoires industriels en gros",
       },
-      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques de sécurité" },
+      { href: '/categories/eye-protection/safety-goggles', label: "Lunettes-masques anti-poussière en gros" },
       {
         href: '/categories/head-protection/hearing-protection',
-        label: "Protection auditive",
+        label: "Protection auditive en gros",
       },
-      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité" },
-      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité (HV)" },
+      { href: '/categories/foot-protection/safety-boots', label: "Bottes de sécurité minières en gros" },
+      { href: '/categories/body-protection/hi-vis-workwear', label: "Vêtements haute visibilité en gros" },
     ],
     products: [
       {
