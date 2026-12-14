@@ -133,7 +133,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const categoryPath = buildCategoryPagePath(category.slug)
   const isFootProtection = category.slug === 'foot-protection'
   const seoContent = getCategorySeoContent(category, category.parent, locale)
-  const heroDescription = seoContent.heroDescription ?? category.description
   const relatedLinks = category.children.map((child) => ({
     name: child.name,
     href: `/categories/${category.slug}/${child.slug}`,
@@ -163,7 +162,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           publishedFrPaths={publishedFrPaths}
           name={category.name}
           headingTitle={seoContent.headingTitle}
-          description={isFootProtection ? t('safetyFootwearForConstructionIndustrialWorkAndOn') : heroDescription}
+          description={seoContent.heroDescription ?? (isFootProtection ? t('safetyFootwearForConstructionIndustrialWorkAndOn') : category.description)}
           topSummary={seoContent.topSummary}
           image={isFootProtection ? '/catalog/foot-protection-hero.webp' : category.image}
           breadcrumbs={[{ name: t('home'), href: '/' }, { name: t('categories'), href: '/categories' }]}

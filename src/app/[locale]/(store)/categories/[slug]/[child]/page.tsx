@@ -201,7 +201,9 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
         <CatalogCategoryHeader
           publishedFrPaths={publishedFrPaths}
           name={category.name}
+          headingTitle={seoContent.headingTitle}
           description={heroDescription}
+          topSummary={seoContent.topSummary}
           image={isSafetyShoes ? '/catalog/foot-protection-hero.webp' : category.image || parent.image}
           breadcrumbs={[
             { name: t('home'), href: '/' },

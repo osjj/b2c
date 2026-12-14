@@ -88,7 +88,10 @@ assert.ok(first.includes('href="/categories/body-protection/rainwear"'))
 assert.ok(!first.includes('/categories/uncategorized'))
 assert.ok(!first.includes('<img')) // Missing category media gets an icon, not a broken URL.
 assert.ok(first.includes('<svg'))
-for (const slug of ['head-protection', 'eye-protection', 'hearing-protection', 'firefighting-equipment', 'other-supplies']) {
+for (const slug of [
+  'head-protection', 'eye-protection', 'hearing-protection', 'firefighting-equipment', 'other-supplies',
+  'respiratory-protection', 'hand-protection', 'foot-protection', 'body-protection', 'fall-protection',
+]) {
   const category = catalog.find((item) => item.slug === slug)
   const description = categoryContent.getCategorySeoContent(category, category.parent).heroDescription
   assert.ok(description, `Expected reviewed summary for ${slug}`)
@@ -96,7 +99,7 @@ for (const slug of ['head-protection', 'eye-protection', 'hearing-protection', '
   assert.ok(first.includes(encoded), `Reviewed summary missing from ${slug} card`)
   assert.ok(!first.includes(category.description), `Stale database summary still visible on ${slug} card`)
 }
-assert.ok(first.includes('fall-protection current description'))
+assert.ok(first.includes('rainwear current description'))
 const eyeProtection = catalog.find(({ slug }) => slug === 'eye-protection')
 eyeProtection.name = 'Updated Eye & Face Protection'
 eyeProtection.sortOrder = -1
