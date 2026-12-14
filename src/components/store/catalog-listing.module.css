@@ -202,17 +202,21 @@
 
 .featuredCard {
   --feature-image-width: 37%;
+  container: featured-card / inline-size;
   position: relative;
   display: grid;
   align-content: space-between;
   min-width: 0;
   min-height: 108px;
-  padding: 0 8px 0 var(--feature-image-width);
   border-right: 1px solid var(--catalog-line, #b6aca0);
 }
 
 .featuredCard:last-child {
-  border-right: 0;
+  border-right-color: transparent;
+}
+
+.featuredCard .cardLink {
+  padding-inline: var(--feature-image-width) 8px;
 }
 
 .featuredCard .cardImage {
@@ -497,6 +501,7 @@
 }
 
 .productCard {
+  container: product-card / inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -563,8 +568,11 @@
 
 .featuredCard .cardAction,
 .productCard .cardAction {
-  justify-self: start;
+  min-width: 0;
+  height: auto;
   min-height: 44px;
+  gap: 4px;
+  padding: 4px;
   border: 1px solid var(--catalog-accent, #c83a06);
   border-radius: 0;
   background: transparent;
@@ -575,19 +583,39 @@
   line-height: 1.18;
   text-align: center;
   white-space: normal;
+  text-wrap: balance;
 }
 
 .featuredCard .cardAction {
-  width: 100%;
-  padding-inline: 4px;
-  min-width: 0;
-  gap: 4px;
+  justify-self: stretch;
+  margin-inline: var(--feature-image-width) 8px;
   font-size: clamp(.78rem, 1.02vw, .95rem);
 }
 
 .productCard .cardAction {
   width: auto;
   margin: 0 10px 10px;
+}
+
+/* On narrow French tiles, keep the image beside the title and give the action its own row. */
+@container featured-card (max-width: 15rem) {
+  .featuredCard .cardLink:lang(fr) {
+    position: relative;
+  }
+
+  .featuredCard .cardAction:lang(fr) {
+    margin-inline-start: 0;
+    font-size: .875rem;
+  }
+}
+
+@container product-card (max-width: 10.75rem) {
+  .productCard .cardAction:lang(fr) {
+    margin-inline: 6px;
+    padding-inline: 2px;
+    font-size: .8125rem;
+    font-stretch: 85%;
+  }
 }
 
 .cardAction > svg:first-child:not(:last-child) {

@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { ProductImage, Category } from '@prisma/client'
 import { PriceDisplay } from '@/components/currency/PriceDisplay'
+import { Button } from '@/components/ui/button'
 import { getLowestTierPrice } from '@/lib/pricing'
 import { AddToCartButton } from './add-to-cart-button'
 import { AddToQuoteButton } from './add-to-quote-button'
@@ -72,15 +73,20 @@ export function ProductCard({
   const isCatalog = variant !== 'default'
   const isCategoryCard = variant === 'category'
   const isFeaturedCard = variant === 'featured'
-  const actionClass = isCatalog ? styles.cardAction : 'flex-1 text-xs h-8'
-  const actionLabel = isCatalog ? (
+  const actionClass = isCatalog ? styles.cardAction : 'h-auto min-h-11 flex-1 whitespace-normal text-balance text-center text-xs'
+  const actionLabel = (
     <>
       {isB2B ? t('addToQuote') : t('addToCart')}
-      <ArrowRight size={15} aria-hidden="true" />
+      {isCatalog && <ArrowRight size={15} aria-hidden="true" />}
     </>
-  ) : undefined
+  )
   const action = product.requiresVariantSelection ? (
-    <Link href={href} className={actionClass}>{t('productDetails')} <ArrowRight size={15} aria-hidden="true" /></Link>
+    <Button asChild size="sm" className={actionClass}>
+      <Link href={href}>
+        {t('productDetails')}
+        <ArrowRight size={15} aria-hidden="true" />
+      </Link>
+    </Button>
   ) : isB2B ? (
     <AddToQuoteButton
       productId={product.id}
@@ -152,7 +158,7 @@ export function ProductCard({
       style={{ animationDelay: `${0.02 + index * 0.03}s`, animationFillMode: 'both' }}
     >
       {/* Card Container */}
-      <div className="relative bg-card rounded-lg border border-border/60 overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 hover:border-primary/20">
+      <div className="relative flex h-full flex-col bg-card rounded-lg border border-border/60 overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 hover:border-primary/20">
         {/* Image Section */}
         <Link href={href}>
           <div className="relative aspect-square overflow-hidden bg-gradient-to-b from-secondary/30 to-secondary/60">
@@ -188,7 +194,7 @@ export function ProductCard({
         </Link>
 
         {/* Content Section */}
-        <div className="p-4">
+        <div className="flex flex-1 flex-col p-4">
           {/* Category */}
           <div className="flex items-center gap-1.5 mb-2">
             <ShieldCheck className="w-3 h-3 text-primary" />
@@ -205,7 +211,7 @@ export function ProductCard({
           </Link>
 
           {/* Price */}
-          <div className="flex items-baseline gap-2 mb-3">
+          <div className="mt-auto mb-3 flex flex-wrap items-baseline gap-2">
             {price}
           </div>
 
