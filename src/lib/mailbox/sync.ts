@@ -1,24 +1,28 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { ImapFlow, type FetchMessageObject } from 'imapflow'
+import { ImapFlow } from 'imapflow'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getMailboxConfig, MAX_RAW_MIME_BYTES, parseHistoryDate } from './config'
 import { MailboxError } from './errors'
 import { isScopedMailboxMessage, parseMailboxHeaders, parseMailboxMime } from './mime'
 import { persistMailboxMessage } from './store'
-import { discoveryCandidateNeedsRescan, planMailboxDiscovery } from './discovery'
+import { MAX_DISCOVERY_IDS, planMailboxDiscovery } from './discovery'
+import { probeMailboxReferences } from './sync-discovery'
+import { mailboxSyncError } from './sync-errors'
+import { createMailboxHeaderReader, MAILBOX_HEADER_BATCH_SIZE, type Header } from './sync-headers'
 
-const SYNC_DEADLINE_MS = 45_000
+const SYNC_BUDGETS = {
+  interactive: { work: 20_000, connection: 45_000 },
+  scheduled: { work: 45_000, connection: 75_000 },
+}
 const SYNC_LEASE_MS = 90_000
 const MAX_RELEVANT_PER_FOLDER = 50
 const MAX_HEADERS_PER_PASS = 100
-const HEADER_FIELDS = ['FROM', 'TO', 'CC', 'REPLY-TO', 'SUBJECT', 'MESSAGE-ID', 'REFERENCES', 'IN-REPLY-TO', 'DELIVERED-TO', 'X-ORIGINAL-TO', 'ENVELOPE-TO', 'DATE']
 
 type RangeInput = { start: number; end: number; since: Date; maxRelevant: number; maxScanned: number }
-type Header = { headers: Buffer; size: number; internalDate: Date }
 type RangeDependencies = {
   search: (start: number, end: number, since: Date) => Promise<number[]>
-  readHeaders: (uid: number) => Promise<Header | null>
+  readHeaders: ReturnType<typeof createMailboxHeaderReader>
   relevant: (headers: Buffer) => Promise<boolean>
   consume: (uid: number, header: Header) => Promise<boolean>
   checkpoint: (uid: number, complete: boolean) => Promise<void>
@@ -37,6 +41,7 @@ export function needsHistoryReconciliation(hasMore: boolean, generationImported:
 /** Sequential checkpoints are deliberate: an error must never skip the failing UID. */
 export async function scanUidRange(input: RangeInput, deps: RangeDependencies) {
   if (input.start > input.end) return { imported: 0, skipped: 0, relevant: 0, complete: true }
+  if (deps.shouldStop() || input.maxRelevant === 0) return { imported: 0, skipped: 0, relevant: 0, complete: false }
   const found = (await deps.search(input.start, input.end, input.since)).filter(uid => uid >= input.start && uid <= input.end).sort((a, b) => a - b)
   const uids = found.slice(0, input.maxScanned)
   let imported = 0
@@ -48,7 +53,7 @@ export async function scanUidRange(input: RangeInput, deps: RangeDependencies) {
   try {
     for (const uid of uids) {
       if (deps.shouldStop() || relevant >= input.maxRelevant) break
-      const header = await deps.readHeaders(uid)
+      const header = await deps.readHeaders(uid, uids.slice(processed, processed + MAILBOX_HEADER_BATCH_SIZE))
       if (!header) {
         // An IMAP expunge between SEARCH and FETCH is safe to advance past.
         skipped++
@@ -62,7 +67,7 @@ export async function scanUidRange(input: RangeInput, deps: RangeDependencies) {
       processed++
       // A crash may replay one ten-header batch; message persistence is idempotent.
       // Batching avoids a remote transaction per unrelated/already imported email.
-      if (processed % 10 === 0) {
+      if (processed % MAILBOX_HEADER_BATCH_SIZE === 0 && processed < found.length) {
         await deps.checkpoint(uid, false)
         flushedUid = uid
       }
@@ -79,17 +84,27 @@ export async function scanUidRange(input: RangeInput, deps: RangeDependencies) {
   return { imported, skipped, relevant, complete }
 }
 
-function headerFromFetch(value: FetchMessageObject | false | undefined): Header | null {
-  if (!value) return null
-  if (!value.headers || typeof value.size !== 'number') throw new MailboxError('IMAP_INCOMPLETE_RESPONSE', 'The mailbox returned incomplete message headers. Sync can be retried.', 503)
-  return { headers: value.headers, size: value.size, internalDate: value.internalDate instanceof Date ? value.internalDate : new Date() }
+type SyncDiagnostics = (event: { stage: string; code: string }) => void
+
+export async function syncMailbox(input: { since?: string } = {}, diagnostics?: SyncDiagnostics, mode: keyof typeof SYNC_BUDGETS = 'scheduled') {
+  // Acquisition and release can also fail while the database pool is busy.
+  try {
+    return await runSyncBatch(input, diagnostics, SYNC_BUDGETS[mode])
+  } catch (error) {
+    throw mailboxSyncError(error)
+  }
 }
 
-export async function syncMailbox(input: { since?: string } = {}, diagnostics?: (event: { stage: string; code: string }) => void) {
+async function runSyncBatch(input: { since?: string }, diagnostics: SyncDiagnostics | undefined, budget: { work: number; connection: number }) {
   const config = getMailboxConfig()
   if (!config.imap || !config.account) throw new MailboxError('MAILBOX_NOT_CONFIGURED', 'Configure the QQ mailbox address and IMAP authorization code first.', 503)
   const { account, imap } = config
   const requestedSince = input.since ? parseHistoryDate(input.since) : config.since
+  const client = new ImapFlow({
+    host: imap.host, port: imap.port, secure: true, auth: { user: imap.user, pass: imap.password },
+    logger: false, disableAutoIdle: true, connectionTimeout: 12_000, greetingTimeout: 10_000, socketTimeout: 60_000,
+    tls: { rejectUnauthorized: true },
+  })
   const lockToken = randomUUID()
   await prisma.adminMailboxSyncState.upsert({ where: { account }, create: { account }, update: {} })
   const acquired = await prisma.adminMailboxSyncState.updateMany({
@@ -97,26 +112,21 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
     data: { lockToken, leaseUntil: new Date(Date.now() + SYNC_LEASE_MS) },
   })
   if (acquired.count !== 1) throw new MailboxError('SYNC_IN_PROGRESS', 'A mailbox sync is already running. Wait before trying again.', 409)
-  const client = new ImapFlow({
-    host: imap.host, port: imap.port, secure: true, auth: { user: imap.user, pass: imap.password },
-    logger: false, disableAutoIdle: true, connectionTimeout: 12_000, greetingTimeout: 10_000, socketTimeout: 60_000,
-    tls: { rejectUnauthorized: true },
-  })
-  let connectionFailed = false
+  let connectionFailure: MailboxError | undefined
   let deadlineReached = false
-  let connectionErrorCode = 'UNKNOWN'
   client.on('error', error => {
     if (deadlineReached) return
-    connectionFailed = true
-    if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' && /^[A-Z0-9_]{1,80}$/.test(error.code)) connectionErrorCode = error.code
+    connectionFailure ??= mailboxSyncError(error)
   })
-  const deadline = Date.now() + SYNC_DEADLINE_MS
+  const deadline = Date.now() + budget.work
   // Hard connection shutdown bounds hangs; incomplete work keeps its last checkpoint.
   // Remote database transactions may need to finish after the soft work deadline.
-  const deadlineTimer = setTimeout(() => { deadlineReached = true; client.close() }, SYNC_DEADLINE_MS + 30_000)
+  const deadlineTimer = setTimeout(() => { deadlineReached = true; client.close() }, budget.connection)
   let imported = 0
   let skipped = 0
   let hasMore = false
+  let checkedFolder = false
+  let released = false
   let stage = 'CONNECT'
   try {
     await client.connect()
@@ -131,18 +141,20 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
     const scopeHash = mailboxScopeHash(config.aliases, folders)
     let syncState = await prisma.adminMailboxSyncState.findUniqueOrThrow({ where: { account } })
     if (syncState.scopeHash !== scopeHash) {
-      const updated = await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken }, data: { scopeHash, scanGeneration: { increment: 1 }, generationImported: 0 } })
+      const updated = await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken, leaseUntil: { gt: new Date() } }, data: { scopeHash, scanGeneration: { increment: 1 }, generationImported: 0 } })
       if (updated.count !== 1) throw new MailboxError('SYNC_LEASE_LOST', 'The mailbox sync lease expired. Retry to resume safely.', 409)
       syncState = await prisma.adminMailboxSyncState.findUniqueOrThrow({ where: { account } })
     }
     const scanGeneration = syncState.scanGeneration
-    const oldestCursor = await prisma.adminMailboxCursor.findFirst({ where: { account, folder: { in: folders } }, orderBy: { since: 'asc' }, select: { since: true } })
+    const cursors = await prisma.adminMailboxCursor.findMany({ where: { account, folder: { in: folders } }, orderBy: { since: 'asc' } })
+    const oldestCursor = cursors[0]
     // Header-only sets avoid one remote DB round trip for each unrelated or already imported message.
     const existingHeaders = await prisma.adminMailboxMessage.findMany({ where: { account }, select: { messageId: true, references: true, inReplyTo: true } })
     const existingMessageIds = new Set(existingHeaders.flatMap(row => row.messageId ? [row.messageId] : []))
     const knownReferenceIds = new Set(existingHeaders.flatMap(row => [...(row.messageId ? [row.messageId] : []), ...row.references, ...row.inReplyTo]))
     let inboxBackfillPending = false
     for (const folder of folders) {
+      if (connectionFailure) throw connectionFailure
       if (Date.now() >= deadline || (sentPaths.has(folder) && inboxBackfillPending)) { hasMore = true; continue }
       stage = 'OPEN_FOLDER'
       const folderLock = await client.getMailboxLock(folder, { readOnly: true })
@@ -152,37 +164,41 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
         const uidValidity = String(mailbox.uidValidity)
         const upper = Math.max(0, mailbox.uidNext - 1)
         const key = { account_folder: { account, folder } }
-        const checkpointCursor = async (data: Prisma.AdminMailboxCursorUpdateInput) => {
-          stage = 'CHECKPOINT'
-          await prisma.$transaction(async tx => {
+        const withCursorLease = async <T>(write: (tx: Prisma.TransactionClient) => Promise<T>) => {
+          return prisma.$transaction(async tx => {
             const owned = await tx.adminMailboxSyncState.updateMany({
-              where: { account, lockToken, leaseUntil: { gt: new Date() } },
+              where: { account, lockToken, scanGeneration, leaseUntil: { gt: new Date() } },
               data: { leaseUntil: new Date(Date.now() + SYNC_LEASE_MS) },
             })
             if (owned.count !== 1) throw new MailboxError('SYNC_LEASE_LOST', 'The mailbox sync lease expired. Retry to resume safely.', 409)
-            await tx.adminMailboxCursor.update({ where: key, data })
+            return write(tx)
           }, { maxWait: 10_000, timeout: 15_000 })
         }
+        const checkpointCursor = async (data: Prisma.AdminMailboxCursorUpdateInput) => {
+          stage = 'CHECKPOINT'
+          await withCursorLease(tx => tx.adminMailboxCursor.update({ where: key, data }))
+        }
         stage = 'LOAD_CURSOR'
-        let cursor = await prisma.adminMailboxCursor.findUnique({ where: key })
+        let cursor = cursors.find(item => item.folder === folder)
         // Preserve the original default history boundary between days. An explicitly earlier date expands history.
         const since = !input.since && !process.env.MAILBOX_SYNC_SINCE ? cursor?.since || oldestCursor?.since || requestedSince : requestedSince
         if (!cursor || cursor.uidValidity !== uidValidity || cursor.since.getTime() !== since.getTime() || cursor.scanGeneration !== scanGeneration) {
-          cursor = await prisma.adminMailboxCursor.upsert({ where: key, create: {
+          cursor = await withCursorLease(tx => tx.adminMailboxCursor.upsert({ where: key, create: {
             account, folder, since, uidValidity, backfillUpperUid: upper, latestUid: upper, scanGeneration,
-          }, update: { since, uidValidity, backfillUid: 0, backfillUpperUid: upper, latestUid: upper, backfillComplete: false, scanGeneration } })
+          }, update: { since, uidValidity, backfillUid: 0, backfillUpperUid: upper, latestUid: upper, backfillComplete: false, scanGeneration } }))
         }
+        const readHeaders = createMailboxHeaderReader(client)
         const metadataByHeaders = new WeakMap<Buffer, Awaited<ReturnType<typeof parseMailboxHeaders>>>()
         const baseDependencies = {
           search: async (start: number, end: number, history: Date) => {
             stage = 'SEARCH'
-            const result = await client.search({ uid: `${start}:${end}`, since: history }, { uid: true })
+            const result = await client.search({ uid: `${start}:${end}`, since: history }, { uid: true, strict: true })
             if (!Array.isArray(result)) throw new MailboxError('IMAP_SEARCH_FAILED', 'Mailbox search did not complete. Sync can be retried.', 503)
             return result
           },
-          readHeaders: async (uid: number) => {
+          readHeaders: async (uid: number, nextUids: readonly number[]) => {
             stage = 'FETCH_HEADERS'
-            return headerFromFetch(await client.fetchOne(uid, { headers: HEADER_FIELDS, size: true, internalDate: true }, { uid: true }))
+            return readHeaders(uid, nextUids)
           },
           relevant: async (raw: Buffer) => {
             stage = 'CHECK_BUSINESS_SCOPE'
@@ -204,7 +220,7 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
             for (const reference of [...parsed.references, ...parsed.inReplyTo, ...(parsed.messageId ? [parsed.messageId] : [])]) knownReferenceIds.add(reference)
             return result.imported
           },
-          shouldStop: () => Date.now() >= deadline || connectionFailed || deadlineReached,
+          shouldStop: () => Date.now() >= deadline || !!connectionFailure || deadlineReached,
         }
         const newResult = await scanUidRange({ start: cursor.latestUid + 1, end: upper, since: cursor.since, maxRelevant: cursor.backfillComplete ? MAX_RELEVANT_PER_FOLDER : 25, maxScanned: MAX_HEADERS_PER_PASS }, {
           ...baseDependencies,
@@ -213,6 +229,7 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
         imported += newResult.imported
         skipped += newResult.skipped
         hasMore ||= !newResult.complete
+        checkedFolder ||= cursor.backfillComplete && newResult.complete
         if (!cursor.backfillComplete) {
           const backfillResult = await scanUidRange({ start: cursor.backfillUid + 1, end: cursor.backfillUpperUid, since: cursor.since, maxRelevant: MAX_RELEVANT_PER_FOLDER - newResult.relevant, maxScanned: MAX_HEADERS_PER_PASS }, {
             ...baseDependencies,
@@ -229,20 +246,22 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
           imported += backfillResult.imported
           skipped += backfillResult.skipped
           hasMore ||= !backfillResult.complete
+          checkedFolder ||= backfillResult.complete
           hasMore ||= backfillResult.complete && upper > cursor.backfillUpperUid
           if (!sentPaths.has(folder)) inboxBackfillPending ||= !backfillResult.complete
         }
       } finally { folderLock.release() }
     }
-    if (connectionFailed) {
-      diagnostics?.({ stage, code: connectionErrorCode })
-      throw new MailboxError('IMAP_CONNECTION_FAILED', 'Mailbox connection was interrupted. Completed messages were saved; retry to resume.', 503)
+    if (connectionFailure) throw connectionFailure
+    if (!checkedFolder && !imported && !skipped) {
+      throw new MailboxError('SYNC_TIME_BUDGET', 'The sync batch ran out of time before checking mail. Retry to resume.', 503)
     }
     hasMore ||= deadlineReached
     stage = 'RECONCILE_HISTORY'
     const currentState = await prisma.adminMailboxSyncState.findUniqueOrThrow({ where: { account } })
+    const completion: Prisma.AdminMailboxSyncStateUpdateManyMutationInput = {}
     if (needsHistoryReconciliation(hasMore, currentState.generationImported)) {
-      let rescan = currentState.generationImported > 200
+      let rescan = currentState.generationImported > MAX_DISCOVERY_IDS
       let deferred = Date.now() >= deadline
       const probeHadFullBatch = imported === 0 && skipped === 0
       if (!rescan && !deferred) {
@@ -256,38 +275,19 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
             WHERE a."account" = m."account" AND a."outboundMessageId" = m."id"
           ) ORDER BY m."createdAt" DESC, m."id" DESC LIMIT ${currentState.generationImported}
         `)
-        const discovery = planMailboxDiscovery(newlyImported, existingMessageIds)
-        rescan = discovery.conservativeRescan || newlyImported.length !== currentState.generationImported
-        const discoveryCursors = await prisma.adminMailboxCursor.findMany({ where: { account, folder: { in: folders } }, select: { folder: true, since: true, latestUid: true } })
-        let inspectedCandidates = 0
-        for (const folder of folders) {
-          if (rescan || deferred || !discovery.queries.length) break
-          if (Date.now() >= deadline) { deferred = true; break }
-          const cursor = discoveryCursors.find(item => item.folder === folder)
-          if (!cursor || cursor.latestUid < 1) continue
+        const plan = planMailboxDiscovery(newlyImported, existingMessageIds)
+        rescan = plan.conservativeRescan || newlyImported.length !== currentState.generationImported
+        if (!rescan && plan.ids.length) {
           stage = 'DISCOVER_REFERENCED_HISTORY'
-          const discoveryLock = await client.getMailboxLock(folder, { readOnly: true })
-          try {
-            if (!client.mailbox || !client.mailbox.readOnly) throw new MailboxError('READ_ONLY_REQUIRED', 'The server did not open the mailbox in read-only mode.', 503)
-            const seenCandidates = new Set<number>()
-            for (const query of discovery.queries) {
-              if (Date.now() >= deadline) { deferred = true; break }
-              const found = await client.search({ ...query, since: cursor.since, uid: `1:${cursor.latestUid}` }, { uid: true })
-              if (!Array.isArray(found)) throw new MailboxError('IMAP_SEARCH_FAILED', 'Mailbox reference search did not complete. Sync can be retried.', 503)
-              const candidates = found.filter(uid => !seenCandidates.has(uid))
-              if (inspectedCandidates + candidates.length > 200) { rescan = true; break }
-              for (const uid of candidates) {
-                if (Date.now() >= deadline) { deferred = true; break }
-                seenCandidates.add(uid)
-                inspectedCandidates++
-                const header = headerFromFetch(await client.fetchOne(uid, { headers: HEADER_FIELDS, size: true, internalDate: true }, { uid: true }))
-                if (!header) continue
-                const metadata = await parseMailboxHeaders(header.headers)
-                if (discoveryCandidateNeedsRescan(metadata, existingMessageIds, knownReferenceIds, config.aliases)) { rescan = true; break }
-              }
-              if (rescan || deferred) break
-            }
-          } finally { discoveryLock.release() }
+          const frontiers = await prisma.adminMailboxCursor.findMany({
+            where: { account, folder: { in: folders }, scanGeneration },
+            select: { folder: true, since: true, latestUid: true, uidValidity: true },
+          })
+          const outcome = frontiers.length === folders.length
+            ? await probeMailboxReferences(client, frontiers, plan, existingMessageIds, deadline)
+            : 'rescan'
+          rescan = outcome === 'rescan'
+          deferred = outcome === 'deferred'
         }
       }
       // If a fresh batch still cannot finish the probe, the persisted history cursor
@@ -295,29 +295,43 @@ export async function syncMailbox(input: { since?: string } = {}, diagnostics?: 
       if (deferred && probeHadFullBatch) rescan = true
       if (rescan) {
         // A new scope ID actually matched an unimported historical message (or exceeded the bounded probe).
-        await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken, scanGeneration }, data: { scanGeneration: { increment: 1 }, generationImported: 0 } })
+        completion.scanGeneration = { increment: 1 }
+        completion.generationImported = 0
         hasMore = true
       } else if (deferred) {
         // Keep the durable dirty counter and retry a fresh bounded probe on the next batch.
         hasMore = true
       } else {
-        // Ordinary new roots and replies to known messages finish without another 90-day header scan.
-        await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken, scanGeneration }, data: { generationImported: 0 } })
+        // No newly linked history. The next idle run can skip discovery entirely.
+        completion.generationImported = 0
       }
     }
     const lastSyncedAt = new Date()
     stage = 'SAVE_COMPLETION'
-    await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken }, data: { lastSyncedAt } })
+    // A stale worker cannot announce success or clear another worker's dirty counter.
+    const saved = await prisma.adminMailboxSyncState.updateMany({
+      where: { account, lockToken, scanGeneration, leaseUntil: { gt: lastSyncedAt } },
+      data: { ...completion, lastSyncedAt, lockToken: null, leaseUntil: null },
+    })
+    if (saved.count !== 1) throw new MailboxError('SYNC_LEASE_LOST', 'The mailbox sync lease expired. Retry to resume safely.', 409)
+    released = true
     return { imported, skipped, hasMore, lastSyncedAt: lastSyncedAt.toISOString() }
   } catch (error) {
-    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' && /^[A-Z0-9_]{1,80}$/.test(error.code) ? error.code : 'UNKNOWN'
-    diagnostics?.({ stage, code })
-    if (deadlineReached) throw new MailboxError('SYNC_TIME_BUDGET', 'The sync batch reached its time budget. Completed messages were saved; retry to resume.', 503)
-    if (error instanceof MailboxError) throw error
-    throw new MailboxError('MAILBOX_SYNC_FAILED', 'Mailbox sync failed. Completed messages were saved; check IMAP authorization, folder settings and database access before retrying.', 503)
+    const failure = error instanceof MailboxError ? error
+      : deadlineReached ? new MailboxError('SYNC_TIME_BUDGET', 'The sync batch reached its time budget. Completed messages were saved. Retry to resume.', 503)
+      : mailboxSyncError(error)
+    diagnostics?.({ stage, code: failure.code })
+    throw failure
   } finally {
     clearTimeout(deadlineTimer)
     client.close()
-    await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken }, data: { lockToken: null, leaseUntil: null } })
+    if (!released) {
+      // Preserve the primary failure, especially a non-retryable rejection. The lease expires on its own.
+      try {
+        await prisma.adminMailboxSyncState.updateMany({ where: { account, lockToken }, data: { lockToken: null, leaseUntil: null } })
+      } catch (error) {
+        diagnostics?.({ stage: 'RELEASE_LEASE', code: mailboxSyncError(error).code })
+      }
+    }
   }
 }

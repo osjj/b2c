@@ -11,7 +11,8 @@ import { adminSentHistoryPageSchema, sentHistorySourceFilterSchema, type AdminSe
 import type { AdminEmailHistoryItem } from '@/lib/admin-email-store'
 import { EmailHistoryTable } from './email-history-table'
 import type { MailboxMessage as Message, MailboxThread } from '@/lib/mailbox/types'
-import { formatMailboxDate, mailboxDetailSchema, mailboxErrorMessage, mailboxListSchema, mailboxReadStateSchema, mailboxRequest, mailboxSyncSchema } from './mailbox-client'
+import { formatMailboxDate, mailboxDetailSchema, mailboxErrorMessage, mailboxListSchema, mailboxReadStateSchema, mailboxRequest } from './mailbox-client'
+import { syncMailboxBatches } from './mailbox-sync'
 import { MailboxConnectionDialog } from './mailbox-connection-dialog'
 import { MailboxConversationList } from './mailbox-conversation-list'
 import { subscribeMailboxDraftRegistry } from './mailbox-draft-cache'
@@ -127,7 +128,7 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
   const [hasMore, setHasMore] = useState(false)
   const [markAllOpen, setMarkAllOpen] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
-  const syncBusy = useRef(false)
+  const activeSync = useRef<AbortController | null>(null)
   const threadTrigger = useRef<HTMLButtonElement | null>(null)
   const historyTrigger = useRef<HTMLElement | null>(null)
   const targetArticle = useRef<HTMLDivElement>(null)
@@ -167,6 +168,8 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
   const canSync = !!status?.configured && !!since && since <= new Date().toISOString().slice(0, 10)
 
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
+
+  useEffect(() => () => activeSync.current?.abort(), [])
 
   const markThread = useCallback(async (threadKey: string, isRead: boolean, readThrough?: string) => {
     if (readRequests.current.has(threadKey)) return
@@ -281,23 +284,28 @@ export function MailboxPanel({ defaultSender, headerActions, view, onViewChange,
   async function sync(overrideSince?: string) {
     const targetSince = overrideSince ?? since
     const canSyncTarget = !!status?.configured && !!targetSince && targetSince <= new Date().toISOString().slice(0, 10)
-    if (syncBusy.current || !canSyncTarget) return
-    syncBusy.current = true
+    if (activeSync.current || !canSyncTarget) return
+    const controller = new AbortController()
+    activeSync.current = controller
     setSyncing(true)
     setSyncError('')
-    setSyncNotice('')
     try {
-      const result = await mailboxRequest('/api/admin/mailbox/sync', mailboxSyncSchema, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ since: targetSince }),
+      await syncMailboxBatches(targetSince, controller.signal, ({ notice, hasMore }) => {
+        setSyncNotice(notice)
+        if (hasMore !== undefined) {
+          setHasMore(hasMore)
+          refresh()
+        }
       })
-      setHasMore(result.hasMore)
-      setSyncNotice(`本批新增 ${result.imported} 封，跳过 ${result.skipped} 封。${result.hasMore ? '可继续同步下一批历史邮件。' : '所选日期范围已同步完成。'}`)
-      refresh()
     } catch (error) {
+      if (controller.signal.aborted) return
+      setSyncNotice('')
       setSyncError(mailboxErrorMessage(error))
+      // A disconnected request can still have committed new mail.
+      refresh()
     } finally {
-      syncBusy.current = false
-      setSyncing(false)
+      activeSync.current = null
+      if (!controller.signal.aborted) setSyncing(false)
     }
   }
 

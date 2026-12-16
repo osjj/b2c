@@ -3,9 +3,52 @@ import test from 'node:test'
 import { mailboxScopeHash, needsHistoryReconciliation, scanUidRange } from './sync'
 import { MAX_RAW_MIME_BYTES } from './config'
 import { isScopedMailboxMessage, parseMailboxHeaders } from './mime'
+import { MailboxError } from './errors'
+import { mailboxSyncError } from './sync-errors'
 
 const history = new Date('2026-01-01T00:00:00Z')
 const header = { headers: Buffer.from('business'), size: 100, internalDate: history }
+
+test('classify transport, authorization and pool failures without exposing raw diagnostics', () => {
+  for (const code of ['NoConnection', 'EConnectionClosed', 'ClosedAfterConnectTLS', 'ETIMEOUT', 'ECONNRESET', 'GREETING_TIMEOUT']) {
+    const result = mailboxSyncError({ code, message: 'private', responseText: 'secret' })
+    assert.equal(result.code, 'IMAP_CONNECTION_FAILED')
+    assert.doesNotMatch(result.message, /private|secret/)
+  }
+  assert.equal(mailboxSyncError({ code: 'InvalidSearchResponse' }).code, 'IMAP_INCOMPLETE_RESPONSE')
+  assert.equal(mailboxSyncError({ code: 'P2024' }).code, 'SYNC_STORAGE_BUSY')
+  assert.equal(mailboxSyncError({ errorCode: 'P1001' }).code, 'SYNC_STORAGE_BUSY')
+  assert.equal(mailboxSyncError({ authenticationFailed: true, code: 'NoConnection' }).code, 'IMAP_AUTH_FAILED')
+  for (const error of [{ tlsFailed: true, code: 'ECONNRESET' }, { code: 'P1000' }, { code: 'CERT_HAS_EXPIRED' }, new Error('private')]) {
+    assert.equal(mailboxSyncError(error).code, 'MAILBOX_SYNC_FAILED')
+  }
+  const permanent = new MailboxError('MESSAGE_TOO_LARGE', 'Too large', 413)
+  assert.equal(mailboxSyncError(permanent), permanent)
+})
+
+test('a soft deadline cannot start another search or checkpoint prefetched messages', async () => {
+  const checkpoints: number[] = []
+  let searches = 0
+  let stop = true
+  const scan = () => scanUidRange({ start: 1, end: 10, since: history, maxRelevant: 10, maxScanned: 10 }, {
+    search: async () => { searches++; return [5, 4, 1, 7] },
+    readHeaders: async (uid, next) => {
+      assert.equal(uid, 1)
+      assert.deepEqual(next, [1, 4, 5, 7])
+      stop = true
+      return header
+    },
+    relevant: async () => false,
+    consume: async () => assert.fail('unexpected download'),
+    checkpoint: async uid => { checkpoints.push(uid) }, shouldStop: () => stop,
+  })
+  assert.equal((await scan()).complete, false)
+  assert.equal(searches, 0)
+  stop = false
+  assert.equal((await scan()).complete, false)
+  assert.equal(searches, 1)
+  assert.deepEqual(checkpoints, [1])
+})
 
 test('bounded UID scan resumes from last processed UID and counts duplicates', async () => {
   const checkpoints: number[] = []

@@ -34,10 +34,10 @@ export const mailboxReadStateSchema = z.object({
 })
 
 export const mailboxSyncSchema = z.object({
-  imported: z.number(),
-  skipped: z.number(),
+  imported: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
   hasMore: z.boolean(),
-  lastSyncedAt: z.string(),
+  lastSyncedAt: z.iso.datetime(),
 })
 
 export const mailboxReplyDraftSchema = z.object({
@@ -76,6 +76,14 @@ export class MailboxRequestError extends Error {
   }
 }
 
+// An HTTP error page is not an API rejection. In particular it cannot unlock a pending send.
+export class MailboxResponseError extends Error {
+  constructor(public readonly status: number, message = '服务器响应无法识别，请刷新后查看。') {
+    super(message)
+    this.name = 'MailboxResponseError'
+  }
+}
+
 export async function mailboxRequest<T>(
   url: string,
   schema: z.ZodType<T>,
@@ -84,7 +92,10 @@ export async function mailboxRequest<T>(
   const headers = new Headers(init?.headers)
   if (init?.method && !['GET', 'HEAD'].includes(init.method.toUpperCase())) headers.set('X-Mailbox-Request', '1')
   const response = await fetch(url, { cache: 'no-store', ...init, headers })
-  const body: unknown = await response.json()
+  const body: unknown = await response.json().catch((error: unknown) => {
+    if (error instanceof SyntaxError) throw new MailboxResponseError(response.status)
+    throw error
+  })
   const envelope = z.object({
     success: z.boolean(),
     reason: z.string(),
@@ -93,7 +104,14 @@ export async function mailboxRequest<T>(
     diagnostics: providerFailureDiagnosticsSchema.optional().catch(undefined),
     data: z.unknown().optional(),
   }).safeParse(body)
-  if (!envelope.success) throw new MailboxRequestError('服务器响应无法识别，请刷新后查看。')
+  if (!envelope.success) {
+    // A damaged API rejection may still contain an authorization or configuration error.
+    // A status alone must not turn that rejection into a retryable gateway error.
+    if (body && typeof body === 'object' && 'code' in body && typeof body.code === 'string') {
+      throw new MailboxRequestError('服务器响应无法识别，请刷新后查看。')
+    }
+    throw new MailboxResponseError(response.status)
+  }
   if (!response.ok || !envelope.data.success) {
     throw new MailboxRequestError(
       envelope.data.reason, envelope.data.code, response.status,
@@ -101,12 +119,12 @@ export async function mailboxRequest<T>(
     )
   }
   const result = schema.safeParse(envelope.data.data)
-  if (!result.success) throw new MailboxRequestError('邮件数据格式不完整，请刷新后查看。')
+  if (!result.success) throw new MailboxResponseError(response.status, '邮件数据格式不完整，请刷新后查看。')
   return result.data
 }
 
 export function mailboxErrorMessage(error: unknown) {
-  return error instanceof MailboxRequestError ? error.message : '连接失败，请检查网络后重试。'
+  return error instanceof MailboxRequestError || error instanceof MailboxResponseError ? error.message : '连接失败，请检查网络后重试。'
 }
 
 export function formatMailboxDate(value: string) {

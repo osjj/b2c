@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     requireMailboxMutationRequest(request)
     const input = inputSchema.safeParse(await request.json().catch(() => null))
     if (!input.success) return NextResponse.json({ success: false, reason: 'Provide an optional history date using YYYY-MM-DD.', code: 'VALIDATION_FAILED' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
-    const data = await syncMailbox(input.data)
+    const data = await syncMailbox(input.data, undefined, 'interactive')
     return NextResponse.json({ success: true, reason: data.hasMore ? 'Batch saved. Sync again to continue remaining history.' : 'Mailbox sync completed.', data }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     const safe = safeMailboxError(error)
