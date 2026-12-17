@@ -9,6 +9,7 @@ import { commonProductDescription, commonProductSchema, blankQuotation, toQuotat
 import { defaultWorkbenchSettings, quotationBrandSchema, workbenchSettingsSchema } from './workbench-config'
 import { generateCustomerExcel, generateInternalValuationExcel } from './artifacts/excel'
 import { generateCustomerPdf } from './artifacts/pdf'
+import { watermarkSeal } from './artifacts/seal-watermark'
 import { quotationSnapshotSchema, stableSnapshotJson } from './artifacts/snapshot'
 import { validateGeneratedArtifacts } from './artifacts/validate'
 import { quotationLayoutHash } from './services/ai-layout'
@@ -57,6 +58,31 @@ test('independent company fields and opt-in seal survive snapshot schema without
   assert.equal(settings.brand.address, 'Sample address')
   assert.equal(quotationBrandSchema.parse(settings.brand).email, 'sales@example.com')
   assert.equal(workbenchSettingsSchema.safeParse({ useSeal: true }).success, false)
+})
+test('watermark settings default on without activating a seal and require a single visible line and bounded opacity', () => {
+  const { useSeal, sealWatermark } = workbenchSettingsSchema.parse({})
+  assert.equal(useSeal, false)
+  assert.deepEqual(sealWatermark, { enabled: true, text: 'QUOTATION ONLY', opacity: 65 })
+  const parse = (changes: Partial<typeof sealWatermark>) => workbenchSettingsSchema.safeParse({ sealWatermark: { ...sealWatermark, ...changes } })
+  for (const text of [' ', 'A\nB', 'a'.repeat(33), '\u200b', 'a\u2028b']) assert.equal(parse({ text }).success, false)
+  for (const opacity of [0, 24, 65.5, 101]) assert.equal(parse({ opacity }).success, false)
+  assert.equal(parse({ enabled: false, opacity: 25 }).success, true)
+  const custom = parse({ text: '  仅限本次报价  ', opacity: 100 })
+  assert.ok(custom.success)
+  assert.equal(custom.data.sealWatermark.text, '仅限本次报价')
+})
+test('a non-square JPEG seal stays contained and custom markup is rendered as literal text', async () => {
+  const bytes = await sharp({ create: { width: 320, height: 160, channels: 3, background: '#b22' } }).jpeg().toBuffer()
+  const source = { dataUrl: 'data:image/jpeg;base64,' + bytes.toString('base64'), sha256: createHash('sha256').update(bytes).digest('hex') }
+  const quote = { number: 'QT-202612-00001', revision: 2, date: '2026-12-17', validUntil: null }
+  const seal = await watermarkSeal(source, quote, { ...defaultWorkbenchSettings.sealWatermark, text: 'R&D <PRIVATE>' })
+  const image = Buffer.from(seal.dataUrl.split(',')[1], 'base64')
+  assert.ok(image.length <= 1024 * 1024)
+  const { data, info } = await sharp(image).extractChannel('alpha').raw().toBuffer({ resolveWithObject: true })
+  assert.equal(info.width, info.height)
+  assert.equal(data[0], 0)
+  assert.equal(data[Math.floor(info.height / 2) * info.width], 255)
+  assert.equal(quotationBrandSchema.parse({ seal }).seal?.watermarked, true)
 })
 test('studio formal Excel embeds photos and seal, keeps exact total and print layout, neutralizes formulas', async () => {
   const bytes = await sharp({ create: { width: 40, height: 80, channels: 4, background: '#a22' } }).png().toBuffer()

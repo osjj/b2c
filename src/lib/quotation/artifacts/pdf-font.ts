@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import type { jsPDF } from 'jspdf'
+import { join, resolve } from 'node:path'
+import { jsPDF } from 'jspdf'
 
 import { QuotationError } from '../errors'
 
@@ -43,6 +43,20 @@ export async function configureQuotationPdfFont(
 ): Promise<string> {
   // Bullet is added by the specification renderer and supported by built-in Helvetica.
   if (!/[^\x00-\x7f\u2022]/.test(visibleText)) return 'helvetica'
+  const { fileName, family } = await loadCoveringFont(document, visibleText, options)
+  document.addFont(fileName, family, 'bold')
+  return family
+}
+
+// The seal text is rasterized before PDF layout, so the regular page font
+// check never sees it. Register the checked font file with Sharp as well.
+export async function quotationWatermarkFontFile(text: string, options: PdfFontOptions = {}) {
+  if (!/[^\x00-\x7f]/.test(text)) return undefined
+  const { path } = await loadCoveringFont(new jsPDF(), text, options)
+  return resolve(path)
+}
+
+async function loadCoveringFont(document: jsPDF, visibleText: string, options: PdfFontOptions) {
   const configuredPath = (options.configuredPath ?? process.env.QUOTATION_PDF_FONT_PATH)?.trim()
   const paths = [...new Set([...(configuredPath ? [configuredPath] : []), ...(options.systemPaths ?? systemQuotationFontPaths())])]
   for (const [index, path] of paths.entries()) {
@@ -55,8 +69,7 @@ export async function configureQuotationPdfFont(
       document.addFont(fileName, family, 'normal')
       document.setFont(family, 'normal')
       if (!supportsText(document.getFont().metadata, visibleText)) continue
-      document.addFont(fileName, family, 'bold')
-      return family
+      return { path, fileName, family }
     } catch {
       // Missing, unreadable or incompatible configured fonts may fall back to a system font.
       continue

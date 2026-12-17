@@ -243,9 +243,9 @@ export async function generateJordanPdf(input: QuotationSnapshot, options?: PdfF
   text(`${snapshot.money.currency} ${number(snapshot.money.total)}`, L + summaryWidth - 10, y + 17, 9, '#FFFFFF', true, 'right')
   y += 35
   if (brand.seal && !preview) {
-    text(snapshot.quotation.date, R - 42, y + 43, 9, MUTED, false, 'center')
+    if (!brand.seal.watermarked) text(snapshot.quotation.date, R - 42, y + 43, 9, MUTED, false, 'center')
     image(brand.seal.dataUrl, brand.seal.sha256, R - 80, y, 76, 76)
-    text(`Date: ${snapshot.quotation.date}`, R, y + 85, 7, MUTED, false, 'right')
+    text(`Date: ${snapshot.quotation.date}`, brand.seal.watermarked ? R - 42 : R, y + 85, 7, MUTED, false, brand.seal.watermarked ? 'center' : 'right')
     y += 94
   }
   for (const line of termLines) { ensure(10); text(line, L + 4, y, 7, NAVY); y += 9 }

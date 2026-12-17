@@ -32,8 +32,8 @@ tables are never written. Formal prior versions and files remain unchanged.
 - Brand: address (left), contactLine/website/email (right), separate validated fields. Uploaded seal
   auto-selects useSeal, explicit checkbox can disable it. Existing disabled seals remain disabled
   with a warning. Snapshot on draft save; new formal generation refreshes saved brand settings once.
-  Preview still omits seal, formal PDF/Excel include seal and
-  quote date under the image plus a readable date caption. Transparent PNG recommended. Settings
+  Preview still omits the seal. Formal PDF and Excel show the quotation date below the seal.
+  Without watermarking the Jordan template and Excel also show the date behind the image. Transparent PNG recommended. Settings
   changes do not mutate finalized files.
 - Excel studio template: landscape A4, company header, customer/quote metadata, photo/specification
   blocks, exact locked amounts, right-aligned summary, terms, dated seal. Private costs/supplier data
@@ -106,6 +106,20 @@ Verified correction: 47 quotation tests and expanded isolated finalization tests
 browser harness passes. Native Excel read-only inspection reports FreezePanes=False and five
 drawings in the synthetic review (three product photos + Logo + seal). Both printed Excel pages
 and PDF seal page visually inspected. No live customer data, production API, DB or R2 calls.
+
+## December 17 update — quotation seal watermark
+
+The existing `quotation.workbench.v2` setting stores `sealWatermark`. Older settings default to
+`{ enabled: true, text: "QUOTATION ONLY", opacity: 65 }` and keep the existing `useSeal` choice.
+The settings page previews the selected private source with an example number. A custom label
+must fit one line of 1–32 characters. Opacity accepts integer percentages from 25 to 100.
+
+New formal generations combine the purpose and the actual quotation number with its revision
+at a 20° angle in a transparent PNG. The canonical snapshot, customer PDF and customer Excel
+use that same image. Drafts keep the original for future revisions. If composition fails or
+the same image is reused as a logo or product photo, generation stops before the AI request.
+An administrator may explicitly turn off watermarking to restore the previous seal behavior.
+Existing files stay unchanged. This discourages reuse but cannot prevent image retouching.
 
 ## Text styling refinement
 

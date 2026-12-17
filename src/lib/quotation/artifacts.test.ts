@@ -9,7 +9,7 @@ import sharp from 'sharp'
 
 import { generateCustomerExcel, generateInternalValuationExcel } from './artifacts/excel'
 import { generateCustomerPdf } from './artifacts/pdf'
-import { configureQuotationPdfFont, systemQuotationFontPaths } from './artifacts/pdf-font'
+import { configureQuotationPdfFont, quotationWatermarkFontFile, systemQuotationFontPaths } from './artifacts/pdf-font'
 import { stableSnapshotJson, type QuotationSnapshot } from './artifacts/snapshot'
 import { validateGeneratedArtifacts } from './artifacts/validate'
 import { atFinalizationStage } from './finalization-error'
@@ -77,6 +77,12 @@ test('English quotation with a visible Chinese customer reproduces the font fail
   ])
   await validateGeneratedArtifacts({ snapshot, snapshotJson: stableSnapshotJson(snapshot), pdf, excel, internalExcel })
   assert.ok(pdf.toString('latin1').includes('/FontFile2'))
+})
+
+test('a Chinese watermark requires a covering font even on an English quotation', async () => {
+  const noFont = { configuredPath: '', systemPaths: [] }
+  assert.equal(await quotationWatermarkFontFile('QUOTATION ONLY', noFont), undefined)
+  await assert.rejects(quotationWatermarkFontFile('仅限本次报价', noFont), /No usable system font/)
 })
 
 test('unreadable configured font falls back, and unsupported glyphs fail instead of silently disappearing', async (context) => {

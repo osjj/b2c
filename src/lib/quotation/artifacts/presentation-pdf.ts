@@ -119,6 +119,7 @@ export async function generatePresentationPdf(input: QuotationSnapshot, fontOpti
     const props = document.getImageProperties(brand.seal.dataUrl)
     const scale = Math.min(100 / props.width, 95 / props.height)
     document.addImage(brand.seal.dataUrl, props.fileType, RIGHT - 120, summaryY + 52, props.width * scale, props.height * scale, brand.seal.sha256)
+    if (brand.seal.watermarked) text(`Date: ${snapshot.quotation.date}`, RIGHT - 72.5, summaryY + 157, 7, MUTED, 'center')
   }
   const terms = [...(snapshot.quotation.validUntil ? [`Valid until: ${snapshot.quotation.validUntil}`] : []), ...Object.entries(snapshot.terms).filter(([, value]) => value.trim()).map(([key, value]) => key === 'Terms' ? value : `${key}: ${value}`)]
   const termLines = terms.flatMap((term) => [...lines(term, 455, 10), ''])

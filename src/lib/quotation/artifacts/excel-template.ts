@@ -105,7 +105,6 @@ export async function generateStudioExcel(snapshot: QuotationSnapshot): Promise<
     const bytes = Buffer.from(dataUrl.split(',')[1], 'base64')
     const meta = await sharp(bytes).metadata()
     const scale = Math.min(maxWidth / (meta.width || maxWidth), maxHeight / (meta.height || maxHeight))
-    // A visible date remains underneath a transparent seal in the cell itself.
     const id = book.addImage({ base64: dataUrl, extension: dataUrl.startsWith('data:image/jpeg') ? 'jpeg' : 'png' })
     const width = (meta.width || maxWidth) * scale
     const height = (meta.height || maxHeight) * scale
@@ -234,11 +233,18 @@ export async function generateStudioExcel(snapshot: QuotationSnapshot): Promise<
     cursor++
     pageHeight += 15
     if (pageHeight + 175 > printableHeight) pageBreakBefore(cursor)
-    band(cursor, 6, 8, 'AUTHORIZED COMPANY SEAL', { color: TEAL, right: true, bold: true }); sheet.getRow(cursor++).height = 24
+    const startColumn = brand.seal.watermarked ? 7 : 6
+    const heading = band(cursor, startColumn, 8, 'AUTHORIZED COMPANY SEAL', { color: TEAL, right: true, bold: true })
+    if (brand.seal.watermarked) heading.alignment = { horizontal: 'center', vertical: 'middle' }
+    sheet.getRow(cursor++).height = 24
     for (let row = cursor; row < cursor + 6; row++) sheet.getRow(row).height = 22
-    band(cursor + 2, 7, 8, snapshot.quotation.date, { color: 'FF53667E' }).alignment = { horizontal: 'center', vertical: 'middle' }
+    if (!brand.seal.watermarked) {
+      band(cursor + 2, 7, 8, snapshot.quotation.date, { color: 'FF53667E' }).alignment = { horizontal: 'center', vertical: 'middle' }
+    }
     await addImage(brand.seal.dataUrl, columnLeft(7) + columnPixels(7) * .5, rowTop(cursor), 140, 140, true)
-    band(cursor + 6, 6, 8, `Date: ${snapshot.quotation.date}`, { right: true, size: 10 }); cursor += 7
+    const caption = band(cursor + 6, startColumn, 8, `Date: ${snapshot.quotation.date}`, { right: true, size: 10 })
+    if (brand.seal.watermarked) caption.alignment = { horizontal: 'center', vertical: 'middle' }
+    cursor += 7
   }
   sheet.pageSetup.printArea = `A1:H${cursor}`
   return Buffer.from(await book.xlsx.writeBuffer())

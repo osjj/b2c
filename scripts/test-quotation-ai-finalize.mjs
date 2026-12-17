@@ -6,6 +6,7 @@ import { build } from 'esbuild'
 import { createHash, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import ExcelJS from 'exceljs'
+import { jsPDF } from 'jspdf'
 
 const nodeRequire = createRequire(import.meta.url)
 const initialRevision = () => ({
@@ -72,8 +73,9 @@ const built = await build({ entryPoints: ['src/lib/quotation/services/finalize.t
     plugin.onLoad({ filter: /.*/, namespace: 'mock' }, ({ path }) => ({ contents: mocks[path], loader: 'js' }))
   } }],
 })
-const fixtureFetch = async (url) => {
+const fixtureFetch = async (url, request) => {
   assert.equal(url, 'https://chat.glarivoglass.com/v1/chat/completions')
+  assert.doesNotMatch(request.body, /data:image|QUOTATION ONLY|PRIVATE & LIMITED/i)
   apiCalls++
   if (failAi) return new Response('private upstream diagnostic', { status: 503 })
   return Response.json({ choices: [{ message: { content: JSON.stringify({ items: [{ position: 1, imageColumns: 1, noteIndices: [] }] }) }, finish_reason: 'stop' }] })
@@ -104,11 +106,14 @@ assert.equal(attempts[0].status, 'FAILED')
 assert.equal(documents.length, 0)
 assert.equal(objects.size, 0)
 // Reproduce a saved draft without a seal, followed by newly saved company assets.
-for (const [id, color] of [['11111111-1111-4111-8111-111111111111', '#123456'], ['22222222-2222-4222-8222-222222222222', '#b22']]) {
-  const bytes = await sharp({ create: { width: 80, height: 40, channels: 3, background: color } }).png().toBuffer()
+const logo = await sharp({ create: { width: 80, height: 40, channels: 3, background: '#123456' } }).png().toBuffer()
+const originalSeal = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360"><circle cx="180" cy="180" r="160" fill="none" stroke="#b22" stroke-width="10"/></svg>')).png().toBuffer()
+const registerPng = (id, bytes) => {
   brandFiles.set(id, { bytes, metadata: { objectKey: id, contentType: 'image/png', sizeBytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') } })
 }
 settings = { brand: { companyName: 'Current company', address: 'Current address' }, logoSourceId: '11111111-1111-4111-8111-111111111111', sealSourceId: '22222222-2222-4222-8222-222222222222', useSeal: true }
+registerPng(settings.logoSourceId, logo)
+registerPng(settings.sealSourceId, originalSeal)
 const resetDraft = () => { revision = initialRevision(); attempts = []; documents = []; objects.clear(); failAi = false }
 const storedSnapshot = () => JSON.parse(objects.get(documents.find(doc => doc.documentType === 'SNAPSHOT_JSON').objectKey).toString())
 const finalizeNew = () => finalizerModule.exports.finalizeQuotationRevision({ ...input, idempotencyKey: randomUUID() }, 'isolated-admin')
@@ -119,23 +124,74 @@ const branded = storedSnapshot()
 assert.equal(branded.brand.companyName, 'Current company')
 assert.ok(branded.brand.logo); assert.ok(branded.brand.seal)
 assert.equal(branded.customer.companyName, 'Isolated Buyer'); assert.equal(branded.money.total, '3.00')
+// Legacy settings have no watermark key. The formal snapshot must already contain
+// the composited pixels, including visible ink in the formerly empty center.
+const seal = branded.brand.seal
+assert.equal(seal.watermarked, true)
+const markedBytes = Buffer.from(seal.dataUrl.split(',')[1], 'base64')
+assert.equal(seal.sha256, createHash('sha256').update(markedBytes).digest('hex'))
+assert.ok(!JSON.stringify(branded).includes(originalSeal.toString('base64')))
+const center = await sharp(markedBytes).resize(100, 100).extract({ left: 30, top: 30, width: 40, height: 40 }).extractChannel('alpha').raw().toBuffer()
+assert.ok(center.some(alpha => alpha > 0), 'The center of the stamp must contain visible watermark ink')
 const customerExcel = new ExcelJS.Workbook(); await customerExcel.xlsx.load(objects.get(documents.find(doc => doc.documentType === 'CUSTOMER_EXCEL').objectKey))
 assert.equal(customerExcel.getWorksheet('Quotation').getImages().length, 2)
 assert.equal(customerExcel.getWorksheet('Quotation').views[0].state, 'normal')
+const media = customerExcel.model.media.map(image => Buffer.from(image.buffer))
+assert.ok(media.some(bytes => bytes.equals(markedBytes)))
+assert.ok(!media.some(bytes => bytes.equals(originalSeal)))
 const formalPdf = objects.get(documents.find(doc => doc.documentType === 'CUSTOMER_PDF').objectKey).toString('latin1')
-assert.equal((formalPdf.match(/\/Subtype\s*\/Image\b/g) || []).length, 2)
+// jsPDF stores a transparent PNG as two streams. Match both the color and alpha
+// bytes in the actual PDF, using the same FAST compression as the Jordan template.
+const stampStreams = new jsPDF().processPNG(markedBytes, 0, '', 'FAST')
+assert.equal((formalPdf.match(/\/Subtype\s*\/Image\b/g) || []).length, 3, 'Logo, flattened stamp and its transparency mask only')
+assert.ok(formalPdf.includes(stampStreams.data) && formalPdf.includes(stampStreams.sMask))
+assert.ok(!formalPdf.includes(new jsPDF().processPNG(originalSeal, 0, '', 'FAST').data))
 const beforeReplay = { reads: settingsReads, ai: apiCalls, files: [...objects.entries()].map(([key, bytes]) => [key, bytes.toString('base64')]) }
 settings.useSeal = false
 await finalizerModule.exports.finalizeQuotationRevision(brandInput, 'isolated-admin')
 assert.equal(settingsReads, beforeReplay.reads); assert.equal(apiCalls, beforeReplay.ai)
 assert.deepEqual([...objects.entries()].map(([key, bytes]) => [key, bytes.toString('base64')]), beforeReplay.files)
 resetDraft(); await finalizeNew(); assert.equal(storedSnapshot().brand.seal, undefined)
-resetDraft(); settings.useSeal = true; settings.sealSourceId = '33333333-3333-4333-8333-333333333333'
+settings.useSeal = true
+resetDraft(); revision.revisionNumber = 2; await finalizeNew()
+assert.notEqual(storedSnapshot().brand.seal.sha256, seal.sha256, 'Revision must affect the image itself')
+resetDraft(); revision.salesQuotation.quotationNumber = 'QT-ISOLATED-OTHER'; await finalizeNew()
+assert.notEqual(storedSnapshot().brand.seal.sha256, seal.sha256, 'Quotation number must affect the image itself')
+settings.sealWatermark = { enabled: true, text: 'PRIVATE & LIMITED', opacity: 65 }
+resetDraft(); await finalizeNew()
+const customHash = storedSnapshot().brand.seal.sha256
+assert.notEqual(customHash, seal.sha256)
+settings.sealWatermark.opacity = 35
+resetDraft(); await finalizeNew()
+assert.notEqual(storedSnapshot().brand.seal.sha256, customHash)
+settings.sealWatermark.enabled = false
+resetDraft(); await finalizeNew()
+const unmarked = storedSnapshot().brand.seal
+assert.equal(unmarked.watermarked, undefined)
+assert.equal(unmarked.dataUrl, 'data:image/png;base64,' + originalSeal.toString('base64'))
+const savedSettings = settings
+settings = null
+resetDraft(); revision.customerSnapshot.quotationBrand = { ...branded.brand, seal: unmarked }; await finalizeNew()
+assert.equal(storedSnapshot().brand.seal.sha256, seal.sha256, 'A legacy draft without settings must receive the default watermark')
+settings = savedSettings
+settings.sealWatermark.enabled = true
 const callsBeforeFailure = apiCalls
+// The same source under a second image role would expose unmarked bytes.
+const logoId = settings.logoSourceId
+settings.logoSourceId = settings.sealSourceId
+resetDraft(); await assert.rejects(finalizeNew(), /公司 Logo 或产品图片与印章原图相同/)
+assert.equal(revision.state, 'READY'); assert.equal(objects.size, 0); assert.equal(documents.length, 0); assert.equal(apiCalls, callsBeforeFailure)
+settings.logoSourceId = logoId
+// A bad PNG with matching storage metadata must not trigger a fallback to the raw seal.
+registerPng(settings.sealSourceId, Buffer.from('invalid image'))
+resetDraft(); await assert.rejects(finalizeNew(), /印章水印合成失败/)
+assert.equal(revision.state, 'READY'); assert.equal(objects.size, 0); assert.equal(documents.length, 0); assert.equal(apiCalls, callsBeforeFailure)
+registerPng(settings.sealSourceId, originalSeal)
+resetDraft(); settings.sealSourceId = '33333333-3333-4333-8333-333333333333'
 await assert.rejects(finalizeNew(), /Logo \/ 印章不可用/)
 assert.equal(revision.state, 'READY'); assert.equal(objects.size, 0); assert.equal(documents.length, 0); assert.equal(apiCalls, callsBeforeFailure)
 resetDraft(); settings.sealSourceId = '22222222-2222-4222-8222-222222222222'
 brandFiles.get(settings.sealSourceId).metadata.sha256 = '0'.repeat(64)
 await assert.rejects(finalizeNew(), /品牌图片完整性校验失败/)
 assert.equal(revision.state, 'READY'); assert.equal(objects.size, 0); assert.equal(apiCalls, callsBeforeFailure)
-process.stdout.write('PASS: real finalizer, current Logo/seal on stale drafts, unfrozen Excel, disabled/missing/corrupt seal, immutable replay and AI failure recovery. All external I/O mocked.\n')
+process.stdout.write('PASS: real finalizer, current Logo/seal on stale drafts, dynamic watermark pixels in snapshot/PDF/Excel, unfrozen Excel, disabled/missing/corrupt seal, immutable replay and AI failure recovery. All external I/O mocked.\n')
