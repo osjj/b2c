@@ -2,8 +2,6 @@
 
 import { useState } from 'react'
 import {
-  ChevronLeft,
-  ChevronRight,
   ExternalLink,
   ImagePlus,
   Loader2,
@@ -19,19 +17,13 @@ import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { CatalogItemInput, CatalogSpecRow } from '@/lib/catalog-pdf/types'
 import { CatalogAiImageDialog } from './catalog-ai-image-dialog'
+import { CatalogImagePreviewDialog } from './catalog-image-preview-dialog'
 
 interface CatalogItemEditorProps {
   item: CatalogItemInput
@@ -501,106 +493,14 @@ export function CatalogItemEditor({
         </div>
       </div>
 
-      {/* Image Zoom Lightbox Dialog */}
-      <Dialog open={zoomIndex !== null} onOpenChange={(open) => !open && setZoomIndex(null)}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <span>{item.nameEn || item.nameZh || '产品图片预览'}</span>
-              {zoomIndex !== null && (
-                <Badge variant={zoomIndex === 0 ? 'default' : 'secondary'}>
-                  {zoomIndex === 0 ? '主图' : `图片 ${zoomIndex + 1} / ${item.images.length}`}
-                </Badge>
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              查看产品高清大图，可直接切换图片或设为画册主图。
-            </DialogDescription>
-          </DialogHeader>
-          {zoomIndex !== null && item.images[zoomIndex] && (
-            <div className="space-y-3">
-              <div className="relative flex h-[60vh] items-center justify-center overflow-hidden rounded-md border bg-white p-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.images[zoomIndex].url}
-                  alt={item.images[zoomIndex].alt || ''}
-                  className="max-h-full max-w-full object-contain"
-                />
-                {item.images.length > 1 && (
-                  <>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="secondary"
-                      aria-label="上一张"
-                      className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full shadow"
-                      onClick={() =>
-                        setZoomIndex((prev) =>
-                          prev === null ? 0 : (prev - 1 + item.images.length) % item.images.length,
-                        )
-                      }
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="secondary"
-                      aria-label="下一张"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full shadow"
-                      onClick={() =>
-                        setZoomIndex((prev) =>
-                          prev === null ? 0 : (prev + 1) % item.images.length,
-                        )
-                      }
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </>
-                )}
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="truncate text-xs text-muted-foreground">
-                  {item.images[zoomIndex].alt || item.images[zoomIndex].url}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800"
-                    onClick={() => {
-                      const target = zoomIndex
-                      setZoomIndex(null)
-                      openAiEdit(target)
-                    }}
-                  >
-                    <Wand2 className="mr-1.5 h-3.5 w-3.5" />
-                    AI 编辑此图
-                  </Button>
-                  {zoomIndex > 0 && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setAsPrimaryImage(zoomIndex)
-                        setZoomIndex(0)
-                      }}
-                    >
-                      <Star className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
-                      设为主图
-                    </Button>
-                  )}
-                  <Button type="button" size="sm" onClick={() => setZoomIndex(null)}>
-                    关闭
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <CatalogImagePreviewDialog
+        productName={item.nameEn || item.nameZh || ''}
+        images={item.images}
+        index={zoomIndex}
+        onIndexChange={setZoomIndex}
+        onSetPrimary={setAsPrimaryImage}
+        onEdit={openAiEdit}
+      />
 
       <CatalogAiImageDialog
         open={aiDialogOpen}
