@@ -13,6 +13,7 @@ const FORBIDDEN_CUSTOMER_KEYS = new Set([
   'sourceUrl',
   'productSource',
   'costPriceText',
+  'internalCertificateLinks',
   'internalNotes',
   'objectKey',
   'storageKey',

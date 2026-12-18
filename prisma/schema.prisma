@@ -241,6 +241,7 @@ model Product {
   images              ProductImage[]
   slugRedirects       ProductSlugRedirect[]
   source              ProductSource?
+  internalCertificateLinks CertificateProductLink[]
   variants            ProductVariant[]
   category            Category?                    @relation(fields: [categoryId], references: [id])
   quoteItems          QuoteItem[]
@@ -261,6 +262,68 @@ model ProductSource {
   product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_sources")
+}
+
+// Private administrator documents. These have no connection to catalog badges,
+// storefront image URLs, or the source files used in customer quotations.
+model InternalCertificate {
+  id           String                        @id @default(cuid())
+  name         String
+  standard     String                        @default("")
+  number       String                        @default("")
+  model        String                        @default("")
+  notes        String                        @default("")
+  expiresAt    DateTime?                     @map("expires_at") @db.Date
+  archived     Boolean                       @default(false)
+  version      Int                           @default(1)
+  createdAt    DateTime                      @default(now()) @map("created_at")
+  updatedAt    DateTime                      @updatedAt @map("updated_at")
+  files        InternalCertificateFile[]
+  products     CertificateProductLink[]
+  common       CertificateCommonProductLink[]
+
+  @@index([archived, updatedAt])
+  @@index([archived, expiresAt])
+  @@map("internal_certificates")
+}
+
+model InternalCertificateFile {
+  id              String              @id @db.Uuid
+  certificateId   String              @map("certificate_id")
+  certificate     InternalCertificate @relation(fields: [certificateId], references: [id], onDelete: Restrict)
+  filename        String
+  contentType     String              @map("content_type")
+  sizeBytes       Int                 @map("size_bytes")
+  sha256          String
+  storageProvider String              @map("storage_provider")
+  uploadedBy      String              @map("uploaded_by")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  removedAt       DateTime?           @map("removed_at")
+
+  @@index([certificateId, removedAt])
+  @@map("internal_certificate_files")
+}
+
+model CertificateProductLink {
+  certificateId String              @map("certificate_id")
+  productId     String              @map("product_id")
+  certificate   InternalCertificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  product       Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([certificateId, productId])
+  @@index([productId])
+  @@map("certificate_product_links")
+}
+
+model CertificateCommonProductLink {
+  certificateId String              @map("certificate_id")
+  productId     String              @map("product_id")
+  certificate   InternalCertificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  product       QuotationProduct    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([certificateId, productId])
+  @@index([productId])
+  @@map("certificate_common_product_links")
 }
 
 model ProductSlugRedirect {
@@ -822,6 +885,7 @@ model QuotationProduct {
   images         QuotationProductImage[]
   sources        QuotationProductSource[]
   costRecords    QuotationProductCostRecord[]
+  internalCertificateLinks CertificateCommonProductLink[]
   quotationItems SalesQuotationItem[]
   catalogItems   ProductCatalogItem[]
 

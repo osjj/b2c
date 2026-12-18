@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { SimpleImagePicker } from './simple-image-picker'
+import { ProductCertificates } from '../certificates/product-panel'
 import { COMMON_PRODUCT_CATEGORIES } from '@/lib/quotation/common-product-category'
 
 export function CommonProductForm({ initialValue, categoryOptions = [] }: { initialValue?: CommonProductInput; categoryOptions?: string[] }) {
@@ -70,6 +71,7 @@ export function CommonProductForm({ initialValue, categoryOptions = [] }: { init
       <Textarea id="costPriceText" rows={3} maxLength={2000} value={value.costPriceText ?? ''} onChange={(e) => setValue({ ...value, costPriceText: e.target.value })} placeholder="可分行记录供应商报价、数量阶梯或价格备注" aria-describedby="cost-price-text-help" />
       <p id="cost-price-text-help" className="text-xs text-slate-500">仅后台可见，不参与价格计算。</p>
     </div>
+    <ProductCertificates product={initialValue?.id ? { kind: 'common', id: initialValue.id, name: initialValue.name, code: '' } : undefined} />
     <label className="block space-y-2 text-sm font-medium">规格<Textarea rows={6} value={value.specifications ?? ''} onChange={(e) => setValue({ ...value, specifications: e.target.value })} placeholder="每行一条，例如 Material: Cotton" /></label>
     <label className="block space-y-2 text-sm font-medium">描述备注<Textarea rows={3} value={value.description} onChange={(e) => setValue({ ...value, description: e.target.value })} placeholder="可随产品填充到报价中，对客户展示" /></label>
     <label className="block space-y-2 text-sm font-medium">包装信息<Textarea rows={3} value={value.packaging ?? ''} onChange={(e) => setValue({ ...value, packaging: e.target.value })} placeholder="单件包装、装箱数量、箱规等；未知可留空" /></label>

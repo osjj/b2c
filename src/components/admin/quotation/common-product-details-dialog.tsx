@@ -6,6 +6,7 @@ import { loadCommonQuotationProductDetails } from '@/actions/admin/common-quotat
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { commonProductDetailsSchema, type CommonProductDetails } from '@/lib/quotation/common-product-details'
+import { ProductCertificates } from '../certificates/product-panel'
 
 function Field({ label, value }: { label: string; value?: string | null }) {
   return <div className="min-w-0 space-y-1">
@@ -27,6 +28,7 @@ function ProductDetails({ product }: { product: CommonProductDetails }) {
       <Field label="商品来源" value={product.productSource} />
       <Field label="成本价（多行文本）" value={product.costPriceText} />
     </dl>
+    <ProductCertificates readOnly product={{ kind: 'common', id: product.id, name: product.nameEn || product.nameZh || '未命名产品', code: product.internalNumber }} />
     <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
       <Field label="默认报价单价" value={`${product.currency} ${product.unitPrice}`} />
       <Field label="默认成本单价" value={product.unitCost != null ? `${product.currency} ${product.unitCost}` : null} />

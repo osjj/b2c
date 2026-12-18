@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { ImageUpload } from './image-upload'
+import { ProductCertificates } from './certificates/product-panel'
 import { ProductAttributesInput } from './product-attributes-input'
 import { ProductCategorySelect } from './product-category-select'
 import { SpecificationsEditor, type Specification } from './specifications-editor'
@@ -240,7 +241,7 @@ export function ProductForm({ product, categories, collections = [], productColl
         : 'Detail image set as the main image. Click Update Product to save.',
     })
     return true
-  }, [images, name])
+  }, [images, name, setImages])
 
   // SEO Fields
   const [metaTitle, setMetaTitle] = useState(product?.metaTitle || '')
@@ -359,7 +360,7 @@ export function ProductForm({ product, categories, collections = [], productColl
     if (data.collectionIds) {
       setSelectedCollections(data.collectionIds)
     }
-  }, [])
+  }, [setSlug, setIsActive, setIsFeatured, setImages, setSpecifications, setContent, setPriceTiers])
 
   const toggleCollection = (collectionId: string) => {
     setSelectedCollections(prev =>
@@ -424,7 +425,7 @@ export function ProductForm({ product, categories, collections = [], productColl
     }
 
     setContentAiImageDialogOpen(false)
-  }, [])
+  }, [setContent, setContentAiImageDialogOpen])
 
   const handlePreview = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (isSaving || previewPendingRef.current || imageUploadBusyRef.current) return
@@ -688,6 +689,9 @@ export function ProductForm({ product, categories, collections = [], productColl
                 <p id="cost-price-text-help" className="text-sm text-muted-foreground">仅后台可见，不参与价格计算。</p>
                 {state.errors?.costPriceText && <p id="cost-price-text-error" role="alert" className="text-sm text-red-500">{state.errors.costPriceText.join('；')}</p>}
               </div>
+              <fieldset className="mt-4 min-w-0" disabled={isSaving || isPreparingPreview}>
+                <ProductCertificates product={product && { kind: 'product', id: product.id, name: product.name, code: product.sku || '' }} />
+              </fieldset>
             </CardContent>
           </Card>
 

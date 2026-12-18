@@ -76,5 +76,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: '/:path*',
+  // Next clones matched bodies up to 10 MiB. Let only this authenticated endpoint
+  // stream and enforce its own multipart limit, leaving all other paths unchanged.
+  matcher: '/((?!api/admin/certificates/?$).*)',
 }
