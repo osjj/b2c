@@ -79,7 +79,10 @@ export function certificateDisposition(filename: string, download: boolean): str
   return `${download ? 'attachment' : 'inline'}; filename="${fallback}"; filename*=UTF-8''${utf8}`
 }
 
-function validatePdf(bytes: Buffer) {
+const invalidPdf = 'PDF 文件不完整或格式无效，请检查原件。'
+const activePdf = '请上传不含脚本、嵌入附件或交互式内容的 PDF 证书。'
+
+function checkPdfStructure(bytes: Buffer) {
   const pdf = bytes.toString('latin1')
   const tail = /startxref\s+(\d{1,10})\s+%%EOF\s*$/.exec(pdf.slice(-2048))
   const offset = Number(tail?.[1])
@@ -88,16 +91,54 @@ function validatePdf(bytes: Buffer) {
   const stream = /^\d+\s+\d+\s+obj\s*<</.test(xref) && /\/Type\s*\/XRef\b/.test(xref)
   if (!/^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(pdf) || !tail || offset < 9 || !(classic || stream)
     || !/\/Size\s+\d+\b/.test(xref) || !/\/(?:Root|Prev)\s+\d+\b/.test(xref)) {
-    throw new CertificateError(400, 'PDF 文件不完整或格式无效，请检查原件。')
+    throw new CertificateError(400, invalidPdf)
   }
 
   // Screen explicit PDF names, including hex escapes. This is not a malware scanner.
   for (const token of pdf.matchAll(/\/((?:[A-Za-z]|#[\da-fA-F]{2}){1,32})(?=[\s()[\]<>/%])/g)) {
     const name = token[1].replace(/#([a-f\d]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
-    if (/^(?:JavaScript|Launch|EmbeddedFiles?|RichMedia|SubmitForm|ImportData|GoToE|XFA|Encrypt)$/.test(name)
+    if (/^(?:JavaScript|Launch|EmbeddedFiles?|RichMedia|SubmitForm|ImportData|GoToE|XFA)$/.test(name)
       || (name === 'JS' && /^\s*(?:\(|<|\d+\s+\d+\s+R\b)/.test(pdf.slice(token.index + token[0].length)))) {
-      throw new CertificateError(400, '请上传不含脚本、附件或加密内容的 PDF 证书。')
+      throw new CertificateError(400, activePdf)
     }
+  }
+}
+
+async function validatePdf(bytes: Buffer) {
+  checkPdfStructure(bytes)
+  const { getDocument, PasswordException, VerbosityLevel } = await import('unpdf/pdfjs')
+  // PDF.js may take ownership of its input. Keep the original bytes for hashing and private storage.
+  const task = getDocument({
+    data: new Uint8Array(bytes),
+    useWorkerFetch: false,
+    disableFontFace: true,
+    stopAtErrors: true,
+    verbosity: VerbosityLevel.ERRORS,
+  })
+  try {
+    // Let the reader open the file without credentials, including PDFs with copy/edit restrictions.
+    const doc = await task.promise
+    if (!doc.numPages) throw new CertificateError(400, invalidPdf)
+    if (await doc.hasJSActions() || (await doc.getJSActions())?.size || (await doc.getAttachments())?.size) {
+      throw new CertificateError(400, activePdf)
+    }
+    for (let index = 1; index <= doc.numPages; index++) {
+      const page = await doc.getPage(index)
+      const annotations = await page.getAnnotations({ intent: 'any' })
+      if ((await page.getJSActions())?.size || annotations.some(
+        item => item.subtype === 'FileAttachment' || item.subtype === 'RichMedia' || item.actions?.size,
+      )) {
+        throw new CertificateError(400, activePdf)
+      }
+    }
+  } catch (error) {
+    if (error instanceof CertificateError) throw error
+    if (error instanceof PasswordException) {
+      throw new CertificateError(400, '这份 PDF 需要输入密码才能打开，请上传可直接打开的 PDF 证书。')
+    }
+    throw new CertificateError(400, invalidPdf)
+  } finally {
+    await task.destroy()
   }
 }
 
@@ -111,7 +152,7 @@ async function validateFile(file: File) {
   }))
   if (!bytes.length || file.size !== bytes.length) throw new CertificateError(400, '证书附件读取不完整。')
   if (file.type === 'application/pdf') {
-    validatePdf(bytes)
+    await validatePdf(bytes)
   } else {
     try {
       await validateQuotationImage({ filename, contentType: file.type, bytes })

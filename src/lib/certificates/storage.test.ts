@@ -27,6 +27,30 @@ const original = Buffer.from(pdf, 'latin1')
 const sample = new File([original], '../文件夹\\证书 (一).PDF', { type: 'application/pdf' })
 const status = (code: number) => (error: unknown) => error instanceof CertificateError && error.status === code
 
+function restrictedPdf(userPassword = '') {
+  return new jsPDF({
+    encryption: { ownerPassword: 'fixture-owner', userPassword, userPermissions: ['print'] },
+  }).text('Sample certificate', 10, 10)
+}
+
+test('preserves the original permission-restricted PDF when opening requires no password', async t => {
+  await usePrivateFixture(t)
+  const bytes = Buffer.from(restrictedPdf().output('arraybuffer'))
+  assert.match(bytes.toString('latin1'), /\/Encrypt\b/)
+  const file = new File([bytes], 'restricted.pdf', { type: 'application/pdf' })
+  const [stored] = await storeCertificateFiles([file])
+  assert.deepEqual(await readCertificateFile(stored), bytes)
+})
+
+test('rejects a PDF requiring an opening password before saving any file in the batch', async t => {
+  const root = await usePrivateFixture(t)
+  const bytes = restrictedPdf('fixture-reader').output('arraybuffer')
+  const file = new File([bytes], 'locked.pdf', { type: 'application/pdf' })
+  await assert.rejects(storeCertificateFiles([sample, file]), (error: unknown) =>
+    error instanceof CertificateError && error.status === 400 && /需要输入密码/.test(error.message))
+  assert.deepEqual(await readdir(root), [])
+})
+
 test('preserves PDF and image bytes in opaque private objects; compensation targets new files only', async t => {
   const root = await usePrivateFixture(t)
   const image = sharp({ create: { width: 4, height: 8, channels: 3, background: 'green' } })
@@ -54,6 +78,9 @@ test('rejects malformed, active and disguised attachments before writing any bat
   const badPdf = (value: string) => new File([Buffer.from(value, 'latin1')], 'test.pdf', { type: 'application/pdf' })
   const badFiles = [
     badPdf(''), badPdf(pdf.slice(0, -5)), badPdf(pdf.replace(/startxref\s+\d+/, 'startxref 1')),
+    badPdf('%PDF-1.7\nxref\n0 1\n0000000000 65535 f \ntrailer\n<</Size 1 /Root 0 0 R>>\nstartxref\n9\n%%EOF'),
+    badPdf(restrictedPdf().addJS('void 0').output()),
+    badPdf(pdf.replace('/Root', '/EmbeddedFiles << >> /Root')),
     badPdf(pdf.replace('trailer', 'invalid')), badPdf(pdf.replace('/Root', '/Root 20 0 R /S /Java#53cript /JS')),
     badPdf(pdf.replace('/Root', '/Root 20 0 R /S /Launch /JS')),
     new File([original], 'a.png', { type: 'application/pdf' }),

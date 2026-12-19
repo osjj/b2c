@@ -139,7 +139,10 @@ export function CertificateEditor({ certificate, initialTarget, commonEnabled, o
                 <Upload aria-hidden="true" />选择附件
               </Button>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">至少保留一个附件。可拖入 PDF、JPG、PNG 或 WebP，单个不超过 {MAX_FILE_BYTES / MIB} MB，单次新增合计不超过 {MAX_NEW_BYTES / MIB} MB。</p>
+            <p className="text-xs leading-relaxed text-slate-500">
+              至少保留一个附件。可拖入 PDF、JPG、PNG 或 WebP，单个不超过 {MAX_FILE_BYTES / MIB} MB，单次新增合计不超过 {MAX_NEW_BYTES / MIB} MB。
+              <span className="block">PDF 须能直接打开，无需输入密码。限制复制或编辑的 PDF 也可上传，系统会保留原件。</span>
+            </p>
             <ul className="divide-y">
               {certificate?.files.map(file => {
                 const kept = keepFileIds.includes(file.id)
