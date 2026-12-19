@@ -104,9 +104,17 @@ function checkPdfStructure(bytes: Buffer) {
   }
 }
 
+// PDF.js returns action and attachment dictionaries as objects or maps, depending on the version.
+function hasPdfEntries(value: unknown): boolean {
+  if (value instanceof Map) return value.size > 0
+  return value !== null && typeof value === 'object' && Object.keys(value).length > 0
+}
+
 async function validatePdf(bytes: Buffer) {
   checkPdfStructure(bytes)
-  const { getDocument, PasswordException, VerbosityLevel } = await import('unpdf/pdfjs')
+  const { getDocument, VerbosityLevel } = await import('unpdf/pdfjs').catch(() => {
+    throw new CertificateError(503, '无法加载 PDF 校验组件，请检查服务器的 Node.js 版本和项目依赖。')
+  })
   // PDF.js may take ownership of its input. Keep the original bytes for hashing and private storage.
   const task = getDocument({
     data: new Uint8Array(bytes),
@@ -119,21 +127,21 @@ async function validatePdf(bytes: Buffer) {
     // Let the reader open the file without credentials, including PDFs with copy/edit restrictions.
     const doc = await task.promise
     if (!doc.numPages) throw new CertificateError(400, invalidPdf)
-    if (await doc.hasJSActions() || (await doc.getJSActions())?.size || (await doc.getAttachments())?.size) {
+    if (await doc.hasJSActions() || hasPdfEntries(await doc.getJSActions()) || hasPdfEntries(await doc.getAttachments())) {
       throw new CertificateError(400, activePdf)
     }
     for (let index = 1; index <= doc.numPages; index++) {
       const page = await doc.getPage(index)
       const annotations = await page.getAnnotations({ intent: 'any' })
-      if ((await page.getJSActions())?.size || annotations.some(
-        item => item.subtype === 'FileAttachment' || item.subtype === 'RichMedia' || item.actions?.size,
+      if (hasPdfEntries(await page.getJSActions()) || annotations.some(
+        item => item.subtype === 'FileAttachment' || item.subtype === 'RichMedia' || hasPdfEntries(item.actions),
       )) {
         throw new CertificateError(400, activePdf)
       }
     }
   } catch (error) {
     if (error instanceof CertificateError) throw error
-    if (error instanceof PasswordException) {
+    if (error instanceof Error && error.name === 'PasswordException') {
       throw new CertificateError(400, '这份 PDF 需要输入密码才能打开，请上传可直接打开的 PDF 证书。')
     }
     throw new CertificateError(400, invalidPdf)

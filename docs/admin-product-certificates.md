@@ -12,7 +12,7 @@
 
 ## 部署
 
-PDF 校验使用 `unpdf` 提供的 PDF.js。构建和运行环境请使用 Node.js 22 或更高版本，按锁文件安装依赖并重新构建。已部署证书库的环境仅更新此校验时无需新增数据库迁移。
+PDF 校验固定使用 `unpdf@1.7.0` 提供的 PDF.js，已在 Node.js 20.19.6 和 22.22.2 下验证。按锁文件安装依赖、重新构建并重启应用。已部署证书库的环境仅更新此校验时无需新增数据库迁移。
 
 1. 在目标环境确认私有存储。沿用 `QUOTATION_PRIVATE_STORAGE_PROVIDER=r2-private` 及 `QUOTATION_PRIVATE_R2_ENDPOINT`、`QUOTATION_PRIVATE_R2_BUCKET`、`QUOTATION_PRIVATE_R2_ACCESS_KEY_ID`、`QUOTATION_PRIVATE_R2_SECRET_ACCESS_KEY`。存储桶必须关闭公开访问，与公开商品图的桶分离。请勿把文件复制到公开目录。开发和测试可使用位于公开目录之外的 `local` 存储。
 2. 按项目流程生成 Prisma 客户端，在切换应用版本前应用 `20261218010000_admin_product_certificates` 增量迁移。该迁移只创建四张表及相应索引和外键。使用常用产品时需启用现有 `QUOTATION_WORKBENCH_ENABLED=true`。
