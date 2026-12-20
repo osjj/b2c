@@ -2,7 +2,7 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CaseListing } from '@/components/cases/case-listing'
-import { listPublishedCases } from '@/lib/cases/data'
+import { listPublishedCaseCards } from '@/lib/cases/data'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,5 +21,5 @@ export default async function CasesPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
 
-  return <CaseListing cases={await listPublishedCases(locale)} />
+  return <CaseListing cases={await listPublishedCaseCards(locale)} />
 }

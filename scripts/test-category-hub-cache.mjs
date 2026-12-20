@@ -74,7 +74,7 @@ const page = await load('../src/app/[locale]/(store)/categories/page.tsx', {
     delete imageProps.priority
     return createElement('img', imageProps)
   },
-  '@/actions/categories': { getCategories: async () => { reads++; return catalog } },
+  '@/lib/store-catalog-data': { getCatalogCategories: async () => { reads++; return catalog } },
   '@/components/store/catalog-background': catalogBackground,
   '@/components/store/catalog-background.module.css': {},
   '@/lib/product-category-navigation': navigation,
@@ -163,8 +163,9 @@ for (const operation of ['createCategory', 'updateCategory', 'deleteCategory']) 
   assert.equal(h.writes(), 1)
   assert.deepEqual(h.invalidations, [
     ['/', 'layout'], ['/admin/categories'], ['published-fr-paths', { expire: 0 }],
-    ['storefront-navigation', { expire: 0 }], ['/en/products'], ['/fr/products'],
+    ['storefront-navigation', { expire: 0 }], ['storefront-catalog', { expire: 0 }], ['/en/products'], ['/fr/products'],
     ['published-fr-paths', { expire: 0 }], ['storefront-navigation', { expire: 0 }],
+    ['storefront-catalog', { expire: 0 }],
     ['/en/categories', 'layout'], ['/fr/categories', 'layout'],
   ])
 }

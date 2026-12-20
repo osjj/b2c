@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
+import { invalidateHomeCache } from '@/lib/home-cache'
 import { generateUniqueProductSlug } from '@/lib/product-slug.server'
 import {
   collectProductIndexNowUrls,
@@ -127,6 +129,10 @@ export async function POST(request: NextRequest) {
     const successCount = results.filter(r => r.success).length
     const failCount = results.filter(r => !r.success).length
 
+    if (successCount > 0) {
+      revalidateStorefrontPath('/products')
+      invalidateHomeCache('products')
+    }
     scheduleIndexNowUrls(indexNowUrls)
 
     return NextResponse.json({

@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { navigationTarget } from './navigation-feedback'
+import { deferStorefrontPrefetch, navigationTarget } from './navigation-feedback'
 
 const home = new URL('https://www.laifappe.com/')
 const blog = new URL('/blog', home)
+
+test('catalog grids, tools, pagination and fragments wait for intent without affecting other links', () => {
+  for (const href of ['/products', '/products/glove', '/categories/body-protection/rainwear',
+    '/fr/blog?page=2', '/solutions?scene=construction', '/cases/contract', '/tools/size-guide',
+    '/fr/tools/ppe-calculator#results', '#articles', '/#home-quote-form']) {
+    assert.equal(deferStorefrontPrefetch(href), true, href)
+  }
+  for (const href of ['/tools', '/contact', '/about', '/blogger', 'https://example.com/products']) {
+    assert.equal(deferStorefrontPrefetch(href), false, href)
+  }
+})
 
 test('the Blog preview is scoped to the localized listing and pagination', () => {
   assert.equal(navigationTarget('/blog#industry-solutions', home), 'blog')

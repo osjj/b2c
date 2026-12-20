@@ -213,7 +213,7 @@ export default async function ToolsIndexPage({ params }: LocalePageProps) {
                       alt=""
                       fill
                       unoptimized
-                      loading="eager"
+                      loading={index < 2 ? 'eager' : 'lazy'}
                     />
                   </div>
                   <div className={styles.toolBody}>

@@ -1,10 +1,11 @@
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import Image from 'next/image'
+import Form from 'next/form'
 import { useLocale, useTranslations } from 'next-intl'
 import { getPathname, Link } from '@/i18n/navigation'
 import { Suspense, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
-import type { getProducts } from '@/actions/products'
+import type { getCatalogListing } from '@/lib/store-catalog-data'
 import { catalogSortOptions, type CatalogSortValue } from '@/lib/catalog-sort'
 import type { CategorySeoContent as CategorySeoContentData } from '@/lib/category-seo-content'
 import type { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
@@ -13,7 +14,7 @@ import { ProductCategoryNavigation } from './product-category-navigation'
 import { StorePagination } from './store-pagination'
 import styles from './catalog-listing.module.css'
 
-type ListingData = Awaited<ReturnType<typeof getProducts>>
+type ListingData = Awaited<ReturnType<typeof getCatalogListing>>
 type CatalogLink = { name: string; href: string }
 
 export function CatalogListingLayout({
@@ -147,7 +148,7 @@ export function CatalogProductResults({
               key={product.id}
               product={product}
               variant={variant}
-              deferImage={variant === 'catalog' && index >= 4}
+              deferImage={index >= 4}
             />
           ))}
         </div>
@@ -181,13 +182,13 @@ export function CatalogSortForm({
   const t = useTranslations('Catalog')
   const locale = useLocale()
   return (
-    <form className={styles.sortForm} action={`${getPathname({ href: path, locale })}#catalog-products`}>
+    <Form className={styles.sortForm} action={`${getPathname({ href: path, locale })}#catalog-products`} prefetch={false}>
       {search && <input type="hidden" name="search" value={search} />}
       <label htmlFor="catalog-sort">{t('sortBy')}</label>
-      <select id="catalog-sort" name="sort" defaultValue={sort}>
+      <select key={sort} id="catalog-sort" name="sort" defaultValue={sort}>
         {catalogSortOptions.map(({ value }) => <option key={value} value={value}>{t(`sortOptions.${value}`)}</option>)}
       </select>
       <button type="submit">{t('apply')}</button>
-    </form>
+    </Form>
   )
 }

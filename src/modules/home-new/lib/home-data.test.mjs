@@ -28,6 +28,12 @@ const revalidation = loadTs('src/i18n/revalidate.ts', {
 const homeCache = loadTs('src/lib/home-cache.ts', {
     'next/cache': nextCache, '@/i18n/revalidate': revalidation,
 });
+function solutionCards(getPublishedSolutionCards) {
+    return loadTs('src/lib/store-solution-cards.ts', {
+        'server-only': {}, 'next/cache': nextCache, '@/lib/home-cache': homeCache,
+        '@/actions/solutions': { getPublishedSolutionCards },
+    });
+}
 test('navigation reads a lean active tree and only applies published French coverage for French', async () => {
     const rows = [
         { id: 'root', slug: 'head-protection', parentId: null, name: 'Head', isActive: true, sortOrder: 1 },
@@ -90,13 +96,12 @@ function fixture() {
                     throw new Error('Simulated DB unavailable');
                 return { collection: { name: 'Best sellers' }, products: [{ id: 'p1-' + locale, price }] };
             } },
-        '@/actions/solutions': { getSolutions: async (input, locale) => {
-                assert.deepEqual(input, { activeOnly: true, limit: 5 });
+        '@/lib/store-solution-cards': solutionCards(async locale => {
                 solutionCalls++;
                 if (fail)
                     throw new Error('Simulated DB unavailable');
-                return { solutions: [{ id: 's1-' + locale, title: 'Mining' }], pagination: { total: 1 } };
-            } },
+                return Array.from({ length: 8 }, (_, i) => ({ id: 's' + (i + 1) + '-' + locale, title: 'Mining' }));
+            }),
     });
     async function render(fn) {
         const store = { route: '/', page: '/page', incrementalCache, isStaticGeneration: true };
@@ -135,6 +140,7 @@ test('home data caches each locale separately across renders', async () => {
             f.data.getHomeFeaturedProducts(locale), f.data.getHomeSolutions(locale),
         ]));
         assert.equal(collection.products[0].id, 'p1-' + locale);
+        assert.equal(solutions.solutions.length, 5);
         assert.equal(solutions.solutions[0].id, 's1-' + locale);
     }
     assert.deepEqual(f.counts(), { productCalls: 2, solutionCalls: 2 });
@@ -182,16 +188,16 @@ for (const section of ['products', 'solutions'])
 test('Blog archives cache only valid pages per locale and restore dates across renders', async () => {
     const { render, entries, incrementalCache } = fixture();
     const reads = { counts: 0, pages: 0, solutions: 0 };
+    const { getStoreSolutionCards } = solutionCards(async locale => {
+        reads.solutions++;
+        return [{ title: locale }];
+    });
     const publishedFrench = { locale: 'fr', status: 'PUBLISHED' };
     const data = loadTs('src/lib/store-blog-data.ts', {
         'server-only': {}, 'next/cache': nextCache, react: { cache: fn => fn },
         '@/lib/home-cache': homeCache, '@/i18n/revalidate': revalidation,
         '@/lib/store-blog-pagination': loadTs('src/lib/store-blog-pagination.ts', {}),
         '@/lib/localized-content': { publishedFrench },
-        '@/actions/solutions': { getPublishedSolutionCards: async locale => {
-            reads.solutions++;
-            return [{ title: locale }];
-        } },
         '@/lib/prisma': { prisma: { blogPost: {
             async count({ where }) {
                 reads.counts++;
@@ -221,7 +227,7 @@ test('Blog archives cache only valid pages per locale and restore dates across r
     assert.equal(entries.size, 1);
     for (const [locale, page] of [['en', 1], ['en', 2], ['fr', 1], ['en', 1], ['fr', 1], ['en', 2]]) {
         const [listing, solutions] = await render(() => Promise.all([
-            data.getPublishedBlogPage(locale, page), data.getBlogSolutionCards(locale),
+            data.getPublishedBlogPage(locale, page), getStoreSolutionCards(locale),
         ]));
         assert.equal(listing.posts[0].title, locale === 'fr' ? 'Français' : 'English');
         assert.equal(listing.posts[0].id, page === 2 ? '12' : '0');

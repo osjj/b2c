@@ -8,7 +8,7 @@ const { Prisma } = nodeRequire('@prisma/client')
 const state = { authorized: true, writes: 0, transactions: 0, race: false, rows: [], invalidations: [], reads: [] }
 const translationsMatching = (row, where) => (row.translations ?? []).filter((item) =>
   Object.entries(where).every(([key, value]) => item[key] === value))
-const selected = (row, select) => row && Object.fromEntries(Object.entries(select).map(([key, fields]) => [
+const selected = (row, select) => row && Object.fromEntries(Object.entries(select).filter(([, fields]) => fields).map(([key, fields]) => [
   key, key === 'translations' ? translationsMatching(row, fields.where).map((item) => selected(item, fields.select)) : row[key],
 ]))
 const matches = (row, where) => (!where.id || row.id === where.id) && (!where.slug || row.slug === where.slug)
@@ -59,7 +59,7 @@ const db = {
 }
 const built = await build({
   stdin: {
-    contents: 'export { saveCaseStudy } from "./src/actions/admin/cases"; export { emptyCaseInput } from "./src/lib/cases/types"; export { listPublishedCases, getPublishedCase, getAdminCase } from "./src/lib/cases/data";',
+    contents: 'export { saveCaseStudy } from "./src/actions/admin/cases"; export { emptyCaseInput } from "./src/lib/cases/types"; export { listPublishedCases, listPublishedCaseCards, getPublishedCase, getAdminCase } from "./src/lib/cases/data";',
     resolveDir: process.cwd(), loader: 'ts',
   },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external',
@@ -86,7 +86,7 @@ const bundledModule = { exports: {} }
 new Function('require', 'module', 'exports', built.outputFiles[0].text)(
   (name) => name === 'case-test-state' ? { state, db } : nodeRequire(name), bundledModule, bundledModule.exports,
 )
-const { saveCaseStudy, emptyCaseInput, listPublishedCases, getPublishedCase, getAdminCase } = bundledModule.exports
+const { saveCaseStudy, emptyCaseInput, listPublishedCases, listPublishedCaseCards, getPublishedCase, getAdminCase } = bundledModule.exports
 const input = {
   ...emptyCaseInput(), title: 'Confirmed procurement record', slug: 'confirmed-procurement-record',
   summary: 'A source-backed PPE order.', country: 'South Africa', industry: 'Mining', cooperationDate: '2026-08-02',
@@ -301,7 +301,29 @@ const frCase = await getPublishedCase('published', 'fr')
 assert.equal(frCase.title, 'Étude de cas')
 assert.equal(frCase.summary, '', 'An empty French field never falls back to the English source')
 assert.deepEqual((await listPublishedCases('fr')).map((row) => row.slug), ['published'])
+assert.deepEqual((await listPublishedCaseCards('en')).map((row) => row.slug), ['published'])
+assert.equal(state.reads.at(-1).select.translations, false)
+for (const unused of ['sections', 'timeline', 'privateNotes', 'buyerProfile']) {
+  assert.equal(state.reads.at(-1).select[unused], undefined)
+}
+assert.equal(state.reads.at(-1).select.gallery, true)
+const gallery = publicRecord.gallery
+publicRecord.gallery = [{ url: privateImage, alt: 'Private file', caption: '' }]
+assert.deepEqual(await listPublishedCaseCards('en'), [])
+assert.deepEqual(await listPublishedCaseCards('fr'), [])
+publicRecord.gallery = gallery
+assert.deepEqual((await listPublishedCases('en'))[0].availableLocales, ['en', 'fr'])
+assert.equal((await listPublishedCaseCards('fr'))[0].title, 'Étude de cas')
+assert.equal(state.reads.at(-1).select.translations.select.sections, undefined)
+assert.equal(state.reads.at(-1).select.translations.select.gallery, true)
+translated.status = 'DRAFT'
+assert.deepEqual(await listPublishedCaseCards('fr'), [])
+translated.status = 'PUBLISHED'
 translated.gallery = [{ url: privateImage, alt: 'Document non publié', caption: '' }]
+assert.deepEqual(await listPublishedCaseCards('fr'), [])
+publicRecord.publicationApproved = false
+assert.deepEqual(await listPublishedCaseCards('en'), [])
+publicRecord.publicationApproved = true
 assert.equal(await getPublishedCase('published', 'fr'), null)
 assert.deepEqual((await getPublishedCase('published')).availableLocales, ['en'], 'A translation with private media is never advertised')
 const readCount = state.reads.length

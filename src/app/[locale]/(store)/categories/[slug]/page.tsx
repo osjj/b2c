@@ -7,10 +7,8 @@ import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { permanentRedirect } from '@/i18n/navigation'
 import { Metadata } from 'next'
-import { cache } from 'react'
-import { getCategoryBySlug as readCategoryBySlug, getCategorySubtreeIds } from '@/actions/categories'
+import { getCatalogCategoryBySlug as getCategoryBySlug, getCatalogListing } from '@/lib/store-catalog-data'
 import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
-import { getProducts } from '@/actions/products'
 import { CatalogCategoryHeader, CatalogListingLayout, CatalogProductResults, CatalogSortForm } from '@/components/store/catalog-listing'
 import { CategorySeoContent } from '@/components/store/category-seo-content'
 import { CategoryJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
@@ -18,8 +16,6 @@ import { buildProductCategoryNavigation } from '@/lib/product-category-navigatio
 import { getCategorySeoContent } from '@/lib/category-seo-content'
 import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
-
-const getCategoryBySlug = cache(readCategoryBySlug)
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>
@@ -111,25 +107,19 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Roll up the whole subtree so the parent page keeps its listing after products
   // are moved into more-specific child categories.
-  const subtreeIds = await getCategorySubtreeIds(category.id, locale)
-  const [{ products, pagination }, categories] = await Promise.all([
-    getProducts({
-      page,
-      categoryIds: subtreeIds,
-      includeUncategorized: category.slug === 'other-supplies',
-      limit: 12,
-      activeOnly: true,
-      orderBy: sort.orderBy,
-      priceDirection: sort.priceDirection,
-    }, locale),
+  const [{ products, pagination }, categories, publishedFrPaths] = await Promise.all([
+    getCatalogListing({
+      locale, page, sort: sort.value,
+      scope: { categoryIds: category.subtreeIds, includeUncategorized: category.slug === 'other-supplies' },
+    }),
     getNavigationCategories(locale),
+    locale === 'fr' ? getPublishedFrPaths() : undefined,
   ])
 
   if (page > 1 && page > pagination.totalPages) {
     notFound()
   }
 
-  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
   const navigationCategories = buildProductCategoryNavigation(categories)
 
   const baseUrl = getStorefrontBaseUrl(locale)

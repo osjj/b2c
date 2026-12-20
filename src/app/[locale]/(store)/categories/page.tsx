@@ -5,7 +5,7 @@ import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowRight, Boxes, Ear, Eye, Flame, Footprints, Hand, HardHat, Package, ShieldCheck, Shirt, Umbrella, Wind } from 'lucide-react'
-import { getCategories } from '@/actions/categories'
+import { getCatalogCategories } from '@/lib/store-catalog-data'
 import { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import { buildPageTitle } from '@/lib/seo-title'
 import { getCategorySeoContent } from '@/lib/category-seo-content'
@@ -45,7 +45,7 @@ export default async function CategoriesPage({ params }: LocalePageProps) {
   setRequestLocale(locale)
   const t = await getTranslations('Catalog')
 
-  const catalog = await getCategories({}, locale)
+  const catalog = await getCatalogCategories(locale)
   const categoriesById = new Map(catalog.map((category) => [category.id, category]))
   const categories = buildProductCategoryNavigation(catalog).flatMap((entry) => {
     const category = categoriesById.get(entry.id)

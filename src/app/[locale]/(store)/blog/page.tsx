@@ -1,7 +1,8 @@
 import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
-import { getBlogPageLocales, getBlogSolutionCards, getPublishedBlogPage } from '@/lib/store-blog-data'
+import { getBlogPageLocales, getPublishedBlogPage } from '@/lib/store-blog-data'
+import { getStoreSolutionCards } from '@/lib/store-solution-cards'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { getPageAlternates } from '@/i18n/metadata'
 import { Suspense } from 'react'
@@ -62,7 +63,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
   // a status code. The shared client navigation feedback owns the skeleton.
   const [listing, solutions, availableLocales] = await Promise.all([
     getPublishedBlogPage(locale, page),
-    getBlogSolutionCards(locale),
+    getStoreSolutionCards(locale),
     getBlogPageLocales(page),
   ])
   if (!listing) notFound()

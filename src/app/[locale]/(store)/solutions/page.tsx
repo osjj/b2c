@@ -25,12 +25,13 @@ import {
   Users,
   Wind,
 } from 'lucide-react'
-import { getCategories } from '@/actions/categories'
-import { getSolutions, getPublishedSolutionCards } from '@/actions/solutions'
+import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
+import { getStoreSolutionCards } from '@/lib/store-solution-cards'
 import { RequestQuoteButton } from '@/components/store/request-quote-button'
 import { StorePagination } from '@/components/store/store-pagination'
 import { buildStoreSolutionCategories } from '@/lib/store-solution-categories'
 import {
+  getSolutionArchive,
   getStoreSolutionsPageConfig,
   getStoreSolutionsTotalPages,
   normalizeSolutionsPage,
@@ -50,12 +51,6 @@ export const generateMetadata = createPageMetadata('/solutions', async locale =>
   }
 })
 
-const STORE_EXCLUDED_SOLUTION_SLUGS = [
-  'ppe-safety-equipment-for-construction-sites',
-  'construction-site-ppe-solution',
-  'ppe-safety-equipment-for-mining-quarrying',
-]
-
 const heroImage = 'https://shop.laifappe.com/homepage/hero/hero04-e302dc0bc7.webp'
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -73,28 +68,21 @@ export default async function SolutionsPage({
   searchParams,
 }: {
   params: LocalePageProps['params']
-  searchParams: Promise<{ page?: string; scene?: string }>
+  searchParams: Promise<{ page?: string; scene?: string | string[] }>
 }) {
   const { locale } = await getLocaleParams(routeParams)
   setRequestLocale(locale)
   const t = await getTranslations('Content')
   const params = await searchParams
   const page = normalizeSolutionsPage(params.page)
-  const sceneFilter = params.scene
+  const sceneFilter = typeof params.scene === 'string' ? params.scene : undefined
   const pageConfig = getStoreSolutionsPageConfig(page)
 
-  const [{ solutions, pagination }, categories, frenchCards] = await Promise.all([
-    getSolutions({
-      page: pageConfig.page,
-      skip: pageConfig.skip,
-      activeOnly: true,
-      usageScene: sceneFilter,
-      limit: pageConfig.take,
-      excludeSlugs: STORE_EXCLUDED_SOLUTION_SLUGS,
-    }, locale),
-    getCategories({}, locale),
-    locale === 'fr' ? getPublishedSolutionCards(locale) : null,
+  const [cards, categories] = await Promise.all([
+    getStoreSolutionCards(locale),
+    getNavigationCategories(locale),
   ])
+  const { solutions, total } = getSolutionArchive(cards, page, sceneFilter)
 
   const priorityHubs = [
     {
@@ -120,8 +108,8 @@ export default async function SolutionsPage({
       Icon: Pickaxe,
     },
   ] as const
-  const visibleHubs = frenchCards ? priorityHubs.flatMap((hub) => {
-    const card = frenchCards.find(({ slug }) => hub.href === `/solutions/${slug}`)
+  const visibleHubs = locale === 'fr' ? priorityHubs.flatMap((hub) => {
+    const card = cards.find(({ slug }) => hub.href === `/solutions/${slug}`)
     return card ? [{ ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title }] : []
   }) : priorityHubs
   const solutionCategories = buildStoreSolutionCategories(categories)
@@ -131,12 +119,12 @@ export default async function SolutionsPage({
   const activeSceneLabel = sceneFilter
     ? formatUsageSceneLabel(sceneFilter as (typeof USAGE_SCENES)[number], locale)
     : t('allSolutions')
-  const totalPages = getStoreSolutionsTotalPages(pagination.total)
-  const totalSolutionCount = sceneFilter ? pagination.total : pagination.total + visibleHubs.length
+  const totalPages = getStoreSolutionsTotalPages(total)
+  const totalSolutionCount = sceneFilter ? total : total + visibleHubs.length
   const solutionIndexStart = pageConfig.skip + 1
   const browseCountLabel = sceneFilter
-    ? t('arg1MatchingSolutions', { arg1: pagination.total })
-    : t('arg1AdditionalSolutions', { arg1: pagination.total })
+    ? t('arg1MatchingSolutions', { arg1: total })
+    : t('arg1AdditionalSolutions', { arg1: total })
 
   return (
     <div className={styles.page}>
@@ -188,6 +176,7 @@ export default async function SolutionsPage({
             {visibleHubs.map((hub, index) => (
               <Link
                 className={styles.hubCard}
+                prefetch={false}
                 href={hub.href}
                 key={hub.href}
                 aria-label={'Open ' + hub.title}
@@ -270,6 +259,7 @@ export default async function SolutionsPage({
                 {solutions.map((solution, index) => (
                   <Link
                     className={styles.archiveCard}
+                    prefetch={false}
                     href={'/solutions/' + solution.slug}
                     key={solution.id}
                   >
@@ -310,7 +300,7 @@ export default async function SolutionsPage({
                     <StorePagination
                       currentPage={pageConfig.page}
                       totalPages={totalPages}
-                      total={pagination.total}
+                      total={total}
                     />
                   </Suspense>
                 ) : null}
@@ -336,6 +326,7 @@ export default async function SolutionsPage({
               return (
                 <Link
                   className={styles.categoryLink}
+                  prefetch={false}
                   href={'/categories/' + category.slug}
                   key={category.slug}
                 >
@@ -396,7 +387,7 @@ function HeroStat({
 }
 
 function SceneFilter({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return <Link href={href} aria-current={active ? 'page' : undefined} className={styles.sceneFilter}>{label}</Link>
+  return <Link href={href} prefetch={false} aria-current={active ? 'page' : undefined} className={styles.sceneFilter}>{label}</Link>
 }
 
 function TrustItem({

@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import { ArrowDown, ArrowUpRight, FileText, FolderOpen } from 'lucide-react'
-import type { CaseView } from '@/lib/cases/types'
+import type { CaseCard } from '@/lib/cases/data'
 import { isCasePrivateImage } from '@/lib/cases/private-image-path'
 import { caseInquiryHref, caseInquirySource } from '@/lib/cases/inquiry'
 import { caseNumber, formatCaseDate } from './case-format'
@@ -11,11 +11,11 @@ import sharedStyles from './cases.module.css'
 
 const CENTRAL_ASIA_WORKWEAR_CASE_SLUG = 'central-asia-oil-company-workwear-ppe-procurement-case-study'
 
-export function CaseListing({ cases, preview = false }: { cases: CaseView[]; preview?: boolean }) {
+export function CaseListing({ cases, preview = false }: { cases: CaseCard[]; preview?: boolean }) {
   const locale = useLocale()
   const t = useTranslations('Content')
   const [lead, ...archive] = cases
-  const caseHref = (caseStudy: CaseView) => preview ? `/admin/cases/${caseStudy.id}/preview` : `/cases/${caseStudy.slug}`
+  const caseHref = (caseStudy: CaseCard) => preview ? `/admin/cases/${caseStudy.id}/preview` : `/cases/${caseStudy.slug}`
   return (
     <div className={`${sharedStyles.theme} ${styles.page}`} data-case-preview={preview}>
       {preview && <div className={sharedStyles.previewBanner}><FileText size={16} aria-hidden="true" /><span>{t('internalListingPreviewUnpublishedContentIsNotVisible')}</span></div>}
@@ -41,7 +41,7 @@ export function CaseListing({ cases, preview = false }: { cases: CaseView[]; pre
         <div className={styles.sectionHeading}><div><span className={sharedStyles.eyebrow}>{t('tHECASEFILES')}</span><h2 id="case-archive-title">{t('procurementCases')}</h2></div><p>{t('documentedProjectsSpecificDetailsNotBlanketPromises')}</p></div>
         {lead ? (
           <>
-            <Link href={caseHref(lead)} className={styles.featuredCase}>
+            <Link href={caseHref(lead)} prefetch={false} className={styles.featuredCase}>
               <div className={styles.featuredMedia}>
                 {lead.coverImage ? (
                   <Image
@@ -67,7 +67,7 @@ export function CaseListing({ cases, preview = false }: { cases: CaseView[]; pre
               <section className={styles.caseArchive} aria-labelledby="case-list-title">
                 <h3 id="case-list-title">{t('caseArchive')}</h3>
                 <div className={styles.caseGrid}>{archive.map((caseStudy, index) => (
-                  <Link href={caseHref(caseStudy)} key={caseStudy.id} className={styles.caseCard}>
+                  <Link href={caseHref(caseStudy)} prefetch={false} key={caseStudy.id} className={styles.caseCard}>
                     <div className={styles.cardMedia}>
                       {caseStudy.coverImage ? (
                         <Image
@@ -106,13 +106,13 @@ export function CaseListing({ cases, preview = false }: { cases: CaseView[]; pre
   )
 }
 
-function CaseMeta({ caseStudy }: { caseStudy: CaseView }) {
+function CaseMeta({ caseStudy }: { caseStudy: CaseCard }) {
   const { country, industry } = caseStudy
   if (!country && !industry) return null
   return <div className={styles.caseMeta}>{country && <span>{country}</span>}{industry && <span>{industry}</span>}</div>
 }
 
-function DossierCover({ caseStudy }: { caseStudy: CaseView }) {
+function DossierCover({ caseStudy }: { caseStudy: CaseCard }) {
   const t = useTranslations('Content')
   return <div className={styles.dossierCover}><span className={styles.dossierLabel}>{t('lAIFAPPEPROCUREMENTRECORD')}</span><div><span>{caseStudy.country}</span><strong>{caseStudy.industry}</strong></div><div className={styles.dossierBottom}><span>{t('oRDERSCOPE')}<br />{caseStudy.procurement.length} product {caseStudy.procurement.length === 1 ? 'line' : 'lines'}</span><FileText size={32} strokeWidth={1} aria-hidden="true" /></div></div>
 }

@@ -18,7 +18,8 @@ import {
   FileCheck,
   ShieldCheck,
 } from 'lucide-react'
-import { getSolutionBySlug } from '@/actions/solutions'
+import { cache } from 'react'
+import { getSolutionBySlug as readSolution } from '@/actions/solutions'
 import { formatUsageSceneLabel, type UsageScene } from '@/lib/usage-scenes'
 import { SolutionHero, SolutionSections } from '@/components/store/solution-detail'
 import { ProcurementBrief } from '@/components/store/procurement-brief'
@@ -27,7 +28,7 @@ import { TableOfContents } from '@/components/store/solution-detail/table-of-con
 import { ToolRecommendationsSection } from '@/components/store/tool-recommendations-section'
 import type { SolutionSectionItem } from '@/types/solution'
 import type { SectionFaqData } from '@/types/solution'
-import { getProducts } from '@/actions/products'
+import { getCatalogProductCards, type CatalogProduct } from '@/lib/store-catalog-data'
 import { getPublishedFrPaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import {
@@ -35,7 +36,6 @@ import {
   resolveRecommendationMode,
 } from '@/lib/solution-recommendations'
 import { getToolRecommendationsForSolution } from '@/lib/tool-recommendations'
-import type { ProductImage, Category } from '@prisma/client'
 import { getSiteUrl } from '@/lib/site-url'
 import { ArticleJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
 import styles from '@/components/store/solution-detail/solution-detail.module.css'
@@ -47,26 +47,7 @@ type Props = {
 export const revalidate = 3600
 export const dynamic = 'force-static'
 
-type RecommendedProduct = {
-  id: string
-  name: string
-  slug: string
-  description: string | null
-  price: number
-  comparePrice: number | null
-  stock: number
-  isActive: boolean
-  isFeatured: boolean
-  images: ProductImage[]
-  category: Category | null
-  priceTiers?: Array<{
-    id: string
-    minQuantity: number
-    maxQuantity: number | null
-    price: number
-    sortOrder: number
-  }>
-}
+const getSolutionBySlug = cache(readSolution)
 
 type ProcurementResource = {
   id: string
@@ -178,19 +159,27 @@ export default async function SolutionDetailPage({ params }: Props) {
     .sort((a, b) => a.sort - b.sort)
     .map((link) => link.productId)
 
-  let recommendedProducts: RecommendedProduct[] = []
-  if (recommendedSection && recommendationMode === 'manual' && manualProductIds.length) {
-    const { products } = await getProducts({ ids: manualProductIds, activeOnly: true, limit: manualProductIds.length }, locale)
-    const byId = new Map(products.map((product) => [product.id, product]))
-    recommendedProducts = manualProductIds.flatMap((id) => byId.get(id) ?? [])
-  } else if (recommendedSection && recommendationMode === 'rule' && solution.usageScenes.length) {
-    const { products } = await getProducts({
-      usageScenes: solution.usageScenes, activeOnly: true, orderBy: 'featured', limit: 6,
-    }, locale)
-    recommendedProducts = products
+  async function recommendations(): Promise<CatalogProduct[]> {
+    if (!recommendedSection) return []
+    if (recommendationMode === 'manual' && manualProductIds.length) {
+      const products = await getCatalogProductCards({
+        ids: manualProductIds, limit: manualProductIds.length, includeCategory: true,
+      }, locale)
+      const byId = new Map(products.map((product) => [product.id, product]))
+      return manualProductIds.flatMap((id) => byId.get(id) ?? [])
+    }
+    if (recommendationMode === 'rule' && solution?.usageScenes.length) {
+      return getCatalogProductCards({
+        usageScenes: solution.usageScenes, orderBy: 'featured', limit: 6, includeCategory: true,
+      }, locale)
+    }
+    return []
   }
 
-  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
+  const [recommendedProducts, publishedFrPaths] = await Promise.all([
+    recommendations(),
+    locale === 'fr' ? getPublishedFrPaths() : undefined,
+  ])
   const productsBySectionKey =
     recommendedSection && recommendedProducts.length > 0
       ? { [recommendedSection.key]: recommendedProducts }
@@ -550,6 +539,7 @@ function SolutionProcurementDownloads({ source, solutionSlug, publishedFrPaths }
             <ResourceLink
               key={asset.id}
               href={href}
+              {...(!downloadRoute && { prefetch: false })}
               data-source={source}
               download={asset.isDownload ? true : undefined}
               data-download-asset={asset.isDownload ? asset.id : undefined}
@@ -569,7 +559,7 @@ function SolutionProcurementDownloads({ source, solutionSlug, publishedFrPaths }
       </div>
       <div className={styles.relatedLinks}>
         {resources.relatedLinks.filter((item) => !publishedFrPaths || canShowStorefrontLink(item.href, publishedFrPaths)).map((item) => (
-          <Link key={item.href} href={item.href}>
+          <Link key={item.href} href={item.href} prefetch={false}>
             <CheckCircle2 size={15} aria-hidden="true" />
             {item.label}
           </Link>

@@ -283,18 +283,20 @@ export async function getProductCollections(productId: string) {
 export async function getCollectionProducts(slug: string, limit = 8, locale: AppLocale = 'en') {
   const collection = await prisma.collection.findUnique({
     where: { slug, isActive: true, ...frVisibilityFilter(locale) },
-    include: {
+    select: {
+      id: true, name: true, slug: true, description: true,
       translations: collectionTranslation,
       products: {
         where: {
           product: { isActive: true, ...frVisibilityFilter(locale) },
         },
-        include: {
+        select: {
           product: {
-            include: {
-              translations: productTranslation,
-              images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-              priceTiers: { orderBy: { minQuantity: 'asc' }, take: 1 },
+            select: {
+              id: true, name: true, slug: true, description: true, sku: true, price: true, comparePrice: true,
+              translations: { where: productTranslation.where, select: { name: true, description: true } },
+              images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
+              priceTiers: { orderBy: { minQuantity: 'asc' }, take: 1, select: { price: true } },
             },
           },
         },

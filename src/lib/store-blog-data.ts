@@ -1,10 +1,8 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
-import { getPublishedSolutionCards } from '@/actions/solutions'
 import { BLOG_POSTS_TAG } from '@/i18n/revalidate'
 import type { AppLocale } from '@/i18n/routing'
-import { HOME_CACHE_TAGS } from '@/lib/home-cache'
 import { publishedFrench } from '@/lib/localized-content'
 import { prisma } from '@/lib/prisma'
 import { getStoreBlogPageConfig, getStoreBlogTotalPages } from '@/lib/store-blog-pagination'
@@ -62,10 +60,3 @@ export async function getPublishedBlogPage(locale: AppLocale, page: number) {
   const [total, cards] = await Promise.all([count, getPostCards(locale, page)])
   return { total, posts: cards.map(card => ({ ...card, date: new Date(card.date) })) }
 }
-
-// All solution writes, including translation changes, already expire this tag.
-export const getBlogSolutionCards = unstable_cache(
-  (locale: AppLocale) => getPublishedSolutionCards(locale),
-  ['store-solution-cards-v2'],
-  { revalidate: 300, tags: [HOME_CACHE_TAGS.solutions] },
-)

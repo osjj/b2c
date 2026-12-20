@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { Link } from './navigation-base'
 import { canShowStorefrontLink } from './published-links'
+import { deferStorefrontPrefetch } from './navigation-feedback'
 
 const PublishedPaths = createContext<ReadonlySet<string> | null>(null)
 
@@ -15,5 +16,6 @@ export function PublishedLink(props: ComponentProps<typeof Link>) {
   const published = useContext(PublishedPaths)
   const href = typeof props.href === 'string' ? props.href : props.href.pathname ?? ''
   if (published && props.locale !== 'en' && !canShowStorefrontLink(href, published)) return null
-  return <Link {...props} />
+  const prefetch = props.prefetch === undefined && deferStorefrontPrefetch(href) ? false : props.prefetch
+  return <Link {...props} prefetch={prefetch} />
 }

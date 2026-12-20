@@ -107,7 +107,7 @@ export function CaseDetail({ caseStudy, preview = false }: { caseStudy: CaseView
                     <table className={styles.procurementTable}>
                       <caption className={styles.srOnly}>{t('productsAndQuantitiesForThisProcurementCase')}</caption>
                       <thead><tr><th scope="col">{t('product')}</th><th scope="col">{t('quantity')}</th><th scope="col">{t('unit')}</th></tr></thead>
-                      <tbody>{c.procurement.map((item, index) => <tr key={`${item.name}-${index}`}><th scope="row"><span className={styles.rowIndex}>{caseNumber(index)}</span><span>{item.href ? <Link href={item.href} className={styles.procurementLink}>{item.name}<ArrowUpRight size={13} aria-hidden="true" /></Link> : item.name}{item.note && <small>{item.note}</small>}</span></th><td>{item.quantity.toLocaleString(locale === 'fr' ? 'fr' : 'en-GB')}</td><td>{item.unit}</td></tr>)}</tbody>
+                      <tbody>{c.procurement.map((item, index) => <tr key={`${item.name}-${index}`}><th scope="row"><span className={styles.rowIndex}>{caseNumber(index)}</span><span>{item.href ? <Link href={item.href} prefetch={false} className={styles.procurementLink}>{item.name}<ArrowUpRight size={13} aria-hidden="true" /></Link> : item.name}{item.note && <small>{item.note}</small>}</span></th><td>{item.quantity.toLocaleString(locale === 'fr' ? 'fr' : 'en-GB')}</td><td>{item.unit}</td></tr>)}</tbody>
                     </table>
                   </div>
                   <div className={styles.orderActions}>
@@ -148,7 +148,7 @@ export function CaseDetail({ caseStudy, preview = false }: { caseStudy: CaseView
           {c.relatedLinks.length > 0 && (
             <section className={styles.articleSection} aria-labelledby="related-case-links">
               <div className={styles.resourceHeading}><span className={styles.eyebrow}>{t('cONTINUEEXPLORING')}</span><h2 id="related-case-links">{t('relatedProductsResources')}</h2></div>
-              <ul className={styles.relatedLinks}>{c.relatedLinks.map((item, index) => <li key={`${item.href}-${index}`}><Link href={item.href}>{item.label}<ArrowUpRight size={18} aria-hidden="true" /></Link></li>)}</ul>
+              <ul className={styles.relatedLinks}>{c.relatedLinks.map((item, index) => <li key={`${item.href}-${index}`}><Link href={item.href} prefetch={false}>{item.label}<ArrowUpRight size={18} aria-hidden="true" /></Link></li>)}</ul>
             </section>
           )}
           <div className={styles.articleEnd}><span>{t('eNDOFCASEFILE')}</span><Link href="/cases">{t('backToTheArchive')} <ArrowUpRight size={17} aria-hidden="true" /></Link></div>

@@ -8,6 +8,7 @@ import { transferImages } from '@/lib/scraper/image-transfer'
 import type { ScrapedProduct } from '@/lib/scraper/types'
 import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import { syncProductImages } from '@/lib/product-images-write'
 
 export async function saveCollectedProduct(scrapedData: ScrapedProduct) {
@@ -154,6 +155,7 @@ export async function updateCollectedProduct(
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${productId}`)
   invalidateHomeCache('products')
+  revalidateStorefrontPath('/products')
 
   return { success: true, productId }
 }

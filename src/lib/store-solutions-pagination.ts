@@ -4,11 +4,27 @@ export const STORE_SOLUTIONS_FIRST_PAGE_SIZE = STORE_SOLUTIONS_REGULAR_PAGE_SIZE
 export function normalizeSolutionsPage(page?: string) {
   const parsed = Number(page)
 
-  if (!Number.isInteger(parsed) || parsed < 1) {
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
     return 1
   }
 
   return parsed
+}
+
+// Blog and the archive share ordered, published cards. A scene or page never
+// becomes a database offset or a persistent cache key.
+export function getSolutionArchive<T extends { slug: string; usageScenes: string[] }>(
+  cards: T[],
+  page: number,
+  scene?: string,
+) {
+  const matching = cards.filter(card =>
+    card.slug !== 'construction-site-ppe-solution' &&
+    card.slug !== 'ppe-safety-equipment-for-mining-quarrying' &&
+    (!scene || card.usageScenes.includes(scene)),
+  )
+  const { skip, take } = getStoreSolutionsPageConfig(page)
+  return { solutions: matching.slice(skip, skip + take), total: matching.length }
 }
 
 export function getStoreSolutionsPageConfig(page: number) {

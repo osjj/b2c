@@ -11,7 +11,8 @@ import { Link } from '@/i18n/navigation'
 import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { ArrowLeft, ArrowRight, CalendarDays, Clock } from 'lucide-react'
-import { getBlogPostBySlug } from '@/actions/blog'
+import { cache } from 'react'
+import { getBlogPostBySlug as readPost } from '@/actions/blog'
 import { BlogCommercialLinksSection, BlogInlineCategoryCallout } from '@/components/store/blog/blog-commercial-links-section'
 import { BlogContentRenderer } from '@/components/store/blog/blog-content-renderer'
 import { getInlineProductCards } from '@/components/store/blog/inline-product-cards'
@@ -37,6 +38,8 @@ type EditorContent = Parameters<typeof BlogContentRenderer>[0]['content']
 
 export const revalidate = 3600
 export const dynamic = 'force-static'
+
+const getBlogPostBySlug = cache(readPost)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await getLocaleParams(params)

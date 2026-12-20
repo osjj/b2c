@@ -181,7 +181,7 @@ function SourcingLink({ link }: { link: BlogCommercialLink }) {
   const href = downloadRoute && !attachment ? getPathname({ href: link.href, locale }) : link.href
   return (
     <li>
-      <ResourceLink href={href} data-source={link.source} className={styles.link}>
+      <ResourceLink href={href} {...(!downloadRoute && { prefetch: false })} data-source={link.source} className={styles.link}>
         <span>{link.label}{attachment && locale === 'fr' && ' (EN)'}</span>
         <ArrowRight size={15} aria-hidden="true" />
       </ResourceLink>

@@ -9,11 +9,15 @@ import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { CaseDetail } from '@/components/cases/case-detail'
 import { serializeCaseJsonLd } from '@/components/cases/case-format'
-import { getPublishedCase } from '@/lib/cases/data'
+import { cache } from 'react'
+import { getPublishedCase as readPublishedCase } from '@/lib/cases/data'
 import { COMPANY_NAME } from '@/lib/company'
 import { getSiteUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-dynamic'
+// Share metadata and body work only for this request. Every later visit
+// must recheck approval, publication time and private media.
+const getPublishedCase = cache(readPublishedCase)
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -8,10 +8,8 @@ import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { permanentRedirect } from '@/i18n/navigation'
 import { Metadata } from 'next'
-import { cache } from 'react'
-import { getCategoryBySlug as readCategoryBySlug, getCategorySubtreeIds } from '@/actions/categories'
+import { getCatalogCategoryBySlug as getCategoryBySlug, getCatalogListing } from '@/lib/store-catalog-data'
 import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
-import { getProducts } from '@/actions/products'
 import { CatalogCategoryHeader, CatalogListingLayout, CatalogProductResults, CatalogSortForm } from '@/components/store/catalog-listing'
 import { CategorySeoContent } from '@/components/store/category-seo-content'
 import { CategoryJsonLd, BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
@@ -20,8 +18,6 @@ import { getCategorySeoContent } from '@/lib/category-seo-content'
 import { resolveChildCategoryMetadata } from '@/lib/child-category-metadata'
 import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
-
-const getCategoryBySlug = cache(readCategoryBySlug)
 
 type Props = {
   params: Promise<{ locale: string; slug: string; child: string }>
@@ -139,17 +135,13 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
     permanentRedirect({ href: buildCategoryPagePath(category.slug, parent.slug, page), locale })
   }
 
-  const subtreeIds = await getCategorySubtreeIds(category.id, locale)
-  const [{ products, pagination }, categories] = await Promise.all([
-    getProducts({
-      page,
-      categoryIds: subtreeIds,
-      limit: 12,
-      activeOnly: true,
-      orderBy: sort.orderBy,
-      priceDirection: sort.priceDirection,
-    }, locale),
+  const [{ products, pagination }, categories, publishedFrPaths] = await Promise.all([
+    getCatalogListing({
+      locale, page, sort: sort.value,
+      scope: { categoryIds: category.subtreeIds },
+    }),
     getNavigationCategories(locale),
+    locale === 'fr' ? getPublishedFrPaths() : undefined,
   ])
 
   if (page > 1 && page > pagination.totalPages) {
@@ -157,7 +149,6 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
   }
 
   const categoryPath = buildCategoryPagePath(category.slug, parent.slug)
-  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
   const navigationCategories = buildProductCategoryNavigation(categories)
   const activeNavigationHref =
     navigationCategories.find((entry) => entry.id === category.id)?.href ??

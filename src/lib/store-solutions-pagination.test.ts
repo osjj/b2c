@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   STORE_SOLUTIONS_FIRST_PAGE_SIZE,
   STORE_SOLUTIONS_REGULAR_PAGE_SIZE,
+  getSolutionArchive,
   getStoreSolutionsPageConfig,
   getStoreSolutionsTotalPages,
   normalizeSolutionsPage,
@@ -15,6 +16,25 @@ test('normalizeSolutionsPage falls back to page 1 for invalid values', () => {
   assert.equal(normalizeSolutionsPage('abc'), 1)
   assert.equal(normalizeSolutionsPage('0'), 1)
   assert.equal(normalizeSolutionsPage('-3'), 1)
+  assert.equal(normalizeSolutionsPage('9007199254740992'), 1)
+})
+
+test('published card order, priority hubs and scene filters are applied before page slicing', () => {
+  const cards = [
+    { slug: 'construction-site-ppe-solution', usageScenes: ['building'] },
+    { slug: 'ppe-safety-equipment-for-mining-quarrying', usageScenes: ['mining'] },
+    ...Array.from({ length: 11 }, (_, index) => ({
+      slug: 'solution-' + index, usageScenes: index === 2 ? ['mining'] : ['building'],
+    })),
+  ]
+  const filtered = getSolutionArchive(cards, 2, 'building')
+  assert.equal(filtered.total, 10)
+  assert.deepEqual(filtered.solutions.map(card => card.slug), ['solution-10'])
+  assert.deepEqual(getSolutionArchive(cards, 1, 'mining').solutions, [cards[4]])
+  assert.equal(getSolutionArchive(cards, 1).total, 11)
+  assert.deepEqual(getSolutionArchive(cards, Number.MAX_SAFE_INTEGER).solutions, [])
+  assert.equal(getSolutionArchive(cards, 1, 'unknown').total, 0)
+  assert.equal(cards.length, 13)
 })
 
 test('normalizeSolutionsPage keeps valid positive integer page values', () => {

@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
-import type { ProductImage, Category } from '@prisma/client'
 import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { Button } from '@/components/ui/button'
 import { getLowestTierPrice } from '@/lib/pricing'
@@ -15,15 +14,13 @@ type ProductWithRelations = {
   id: string
   name: string
   slug: string
-  description: string | null
   price: number
   comparePrice: number | null
-  stock: number
   isActive: boolean
   isFeatured: boolean
   requiresVariantSelection?: boolean
-  images: ProductImage[]
-  category: Category | null
+  images: Array<{ url: string }>
+  category: { name: string } | null
   priceTiers?: Array<{
     id: string
     minQuantity: number

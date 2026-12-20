@@ -3,14 +3,13 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getPageAlternates } from '@/i18n/metadata'
 import { getProductsPageLocales } from '@/lib/published-product-count'
-import { buildProductsPagePath, PRODUCTS_PAGE_SIZE } from '@/lib/products-pagination'
+import { buildProductsPagePath } from '@/lib/products-pagination'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { Link, permanentRedirect } from '@/i18n/navigation'
 import Image from 'next/image'
 import { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
-import { getProducts } from '@/actions/products'
-import { getCategories } from '@/actions/categories'
+import { getCatalogListing, getCatalogProductCards } from '@/lib/store-catalog-data'
 import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
 import { ProductCard } from '@/components/store/product-card'
 import { CatalogListingLayout, CatalogProductResults, CatalogSortForm } from '@/components/store/catalog-listing'
@@ -99,7 +98,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
   // `/categories/{slug}` URL. For child categories we go straight to the nested
   // URL so there's only one hop instead of two.
   if (category) {
-    const match = (await getCategories({}, locale)).find(row => row.id === category || row.slug === category)
+    const match = (await getNavigationCategories(locale)).find(row => row.id === category || row.slug === category)
     if (match) {
       const target =
         match.parent && match.parent.isActive
@@ -110,18 +109,10 @@ export default async function ProductsPage({ params: routeParams, searchParams }
   }
 
   const [listing, categories, featured, availableLocales] = await Promise.all([
-    getProducts({
-      page,
-      search: search || undefined,
-      limit: PRODUCTS_PAGE_SIZE,
-      activeOnly: true,
-      orderBy: sort.orderBy,
-      priceDirection: sort.priceDirection,
-    }, locale),
+    getCatalogListing({ locale, page, search, sort: sort.value }),
     getNavigationCategories(locale),
     showOverview
-      ? getProducts({ activeOnly: true, slugs: spotlight.map(item => item.slug), requireImage: true, limit: spotlight.length }, locale)
-          .then(result => result.products)
+      ? getCatalogProductCards({ slugs: spotlight.map(item => item.slug), requireImage: true, limit: spotlight.length }, locale)
       : [],
     getProductsPageLocales(page),
   ])
@@ -131,7 +122,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
     if (!product) return []
     return [{
       label: locale === 'fr' ? product.name : label,
-      product: { ...product, price: Number(product.price), comparePrice: product.comparePrice ? Number(product.comparePrice) : null },
+      product,
     }]
   })
   const remainingProducts = listing.products.filter(

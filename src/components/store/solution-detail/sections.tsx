@@ -3,7 +3,7 @@ import { canShowStorefrontLink } from '@/i18n/published-links'
 import { Fragment, type ReactNode } from 'react'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
 import Image from 'next/image'
-import type { ProductImage, Category } from '@prisma/client'
+import type { CatalogProduct } from '@/lib/store-catalog-data'
 import { ProductCard } from '@/components/store/product-card'
 import { BodyLinkMapSection } from './body-link-map-section'
 import { isBodyLinkedList } from '@/lib/body-link-map'
@@ -27,28 +27,7 @@ import styles from './solution-detail.module.css'
 interface SolutionSectionsProps {
   publishedFrPaths?: ReadonlySet<string>
   sections: SolutionSectionItem[]
-  productsBySectionKey?: Record<string, RecommendedProduct[]>
-}
-
-type RecommendedProduct = {
-  id: string
-  name: string
-  slug: string
-  description: string | null
-  price: number
-  comparePrice: number | null
-  stock: number
-  isActive: boolean
-  isFeatured: boolean
-  images: ProductImage[]
-  category: Category | null
-  priceTiers?: Array<{
-    id: string
-    minQuantity: number
-    maxQuantity: number | null
-    price: number
-    sortOrder: number
-  }>
+  productsBySectionKey?: Record<string, CatalogProduct[]>
 }
 
 const INLINE_CONTENT_LINK_CLASS =
@@ -125,7 +104,7 @@ export function SolutionSections({ sections, productsBySectionKey = {}, publishe
   )
 }
 
-function SectionProducts({ products }: { products: RecommendedProduct[] }) {
+function SectionProducts({ products }: { products: CatalogProduct[] }) {
   return (
     <div className={styles.productGrid}>
       {products.map((product, index) => (

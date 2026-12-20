@@ -3,6 +3,7 @@ import { syncProductImages } from '@/lib/product-images-write'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { invalidateHomeCache } from '@/lib/home-cache'
+import { revalidateStorefrontPath } from '@/i18n/revalidate'
 import {
   generateUniqueProductSlug,
   resolveProductIdBySlug,
@@ -151,6 +152,7 @@ export async function POST(request: NextRequest) {
     scheduleIndexNowUrls(indexNowUrls)
     // A failed item may already have replaced its images before its update failed.
     invalidateHomeCache('products')
+    if (successCount > 0) revalidateStorefrontPath('/products')
 
     return NextResponse.json({
       message: `Batch update complete: ${successCount} updated, ${failCount} failed`,
