@@ -1,36 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
 import { generateImages } from '@/lib/openai'
-import type {
-  GenerateImageRequest,
-  GenerateImageResponse,
-} from '@/types/ai-generation'
+import type { GenerateImageResponse } from '@/types/ai-generation'
+
+export const maxDuration = 300
 
 export async function POST(request: NextRequest) {
   try {
-    const body: GenerateImageRequest = await request.json()
-
-    if (!body.prompt) {
+    const session = await auth()
+    if (session?.user?.role !== 'ADMIN') {
       return NextResponse.json<GenerateImageResponse>(
-        { success: false, error: 'Prompt is required' },
-        { status: 400 }
+        { success: false, error: 'Unauthorized' },
+        { status: 401 }
       )
     }
 
-    const count = body.count || 4
-
-    const result = await generateImages(
-      body.prompt,
-      body.referenceImages,
-      count,
-      body.model,
-      body.aspectRatio || '1:1',
-      body.imageSize
-    )
+    const result = await generateImages(await request.json().catch(() => null))
 
     if (!result.success || !result.images) {
       return NextResponse.json<GenerateImageResponse>(
         { success: false, error: result.error || 'Failed to generate images' },
-        { status: 500 }
+        { status: result.invalidInput ? 400 : 500 }
       )
     }
 
@@ -38,13 +28,9 @@ export async function POST(request: NextRequest) {
       success: true,
       images: result.images,
     })
-  } catch (error) {
-    console.error('Generate image API error:', error)
+  } catch {
     return NextResponse.json<GenerateImageResponse>(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-      },
+      { success: false, error: 'Failed to generate images' },
       { status: 500 }
     )
   }

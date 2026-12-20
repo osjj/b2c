@@ -1,21 +1,17 @@
 // OpenAI-compatible API 封装 - 通过代理服务调用
+import { z } from 'zod'
+import {
+  DEFAULT_IMAGE_MODEL,
+  GPT_IMAGE_MODELS,
+  type GenerateImageRequest,
+  type GenerateImageResponse,
+} from '@/types/ai-generation'
 
 const OPENAI_API_ENDPOINT = process.env.OPENAI_API_ENDPOINT || 'http://127.0.0.1:8317'
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || ''
 
 // 默认模型配置
 const DEFAULT_TEXT_MODEL = 'gpt-5.4'
-const DEFAULT_IMAGE_MODEL = 'gpt-5.4'
-
-// 宽高比 → OpenAI 标准尺寸映射
-function buildImageSize(aspectRatio: string): string {
-  const sizeMap: Record<string, string> = {
-    '1:1': '1024x1024',
-    '16:9': '1792x1024',
-    '9:16': '1024x1792',
-  }
-  return sizeMap[aspectRatio] || '1024x1024'
-}
 
 /**
  * 调用 OpenAI API 进行文本生成（支持图片输入）
@@ -93,51 +89,81 @@ export async function generateText(
   }
 }
 
-/**
- * 调用 OpenAI API 进行图片生成
- */
+const imageRequestSchema = z.object({
+  prompt: z.string().trim().min(1, 'Prompt is required'),
+  model: z.enum(GPT_IMAGE_MODELS.map(({ id }) => id)).default(DEFAULT_IMAGE_MODEL),
+  count: z.number().int().min(1).max(4).default(4),
+  aspectRatio: z.string().default('1:1'),
+  referenceImages: z.array(z.string().min(1)).max(10).default([]),
+}) satisfies z.ZodType<GenerateImageRequest>
+
+async function readReferenceImage(source: string, index: number): Promise<File | null> {
+  const base64 = source.replace(/^data:image\/[\w+.-]+;base64,/i, '')
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null
+  const bytes = Buffer.from(base64, 'base64')
+  const { default: sharp } = await import('sharp')
+  const info = await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata().catch(() => null)
+  const format = info?.format
+  if (format !== 'webp' && format !== 'png' && format !== 'jpeg') return null
+  return new File([bytes], `reference-${index + 1}.${format}`, { type: `image/${format}` })
+}
+
 export async function generateImages(
-  prompt: string,
-  referenceImages?: string[], // Base64 encoded reference images (暂不支持，OpenAI images API 不接受参考图)
-  count: number = 4,
-  model?: string,
-  aspectRatio: string = '1:1',
-  imageSize?: string
-): Promise<{ success: boolean; images?: string[]; error?: string }> {
+  input: unknown
+): Promise<GenerateImageResponse & { invalidInput?: boolean }> {
+  const parsed = imageRequestSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, invalidInput: true, error: parsed.error.issues[0].message }
+  }
+  const { model, prompt, count, aspectRatio, referenceImages } = parsed.data
+  const selected = GPT_IMAGE_MODELS.find((option) => option.id === model)
+  const size = selected?.sizes.find(({ ratio }) => ratio === aspectRatio)?.size
+  if (!size) {
+    return { success: false, invalidInput: true, error: 'Unsupported aspect ratio for this model' }
+  }
+  const headers = new Headers({ Authorization: `Bearer ${OPENAI_API_KEY}` })
+  const editing = referenceImages.length > 0
+
   try {
-    const modelId = model || DEFAULT_IMAGE_MODEL
-    const size = buildImageSize(aspectRatio)
-
-    console.log(`Using image model: ${modelId}, size: ${size}`)
-    console.log(`OPENAI_API_ENDPOINT: ${OPENAI_API_ENDPOINT}`)
-
-    const requestBody = {
-      model: modelId,
-      prompt,
-      n: count,
-      size,
-      response_format: 'b64_json',
+    let body: FormData | string
+    if (editing) {
+      const form = new FormData()
+      form.set('model', model)
+      form.set('prompt', prompt)
+      form.set('n', String(count))
+      form.set('size', size)
+      for (const [index, source] of referenceImages.entries()) {
+        const file = await readReferenceImage(source, index)
+        if (!file) {
+          return {
+            success: false, invalidInput: true,
+            error: `Reference image ${index + 1} must be a valid PNG, JPEG or WebP image.`,
+          }
+        }
+        form.append('image[]', file)
+      }
+      body = form
+    } else {
+      headers.set('Content-Type', 'application/json')
+      body = JSON.stringify({ model, prompt, n: count, size })
     }
 
-    const response = await fetch(`${OPENAI_API_ENDPOINT}/v1/images/generations`, {
+    const baseUrl = OPENAI_API_ENDPOINT.replace(/\/+$/, '').replace(/\/v1$/, '')
+    const response = await fetch(`${baseUrl}/v1/images/${editing ? 'edits' : 'generations'}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify(requestBody),
+      headers,
+      body,
+      signal: AbortSignal.timeout(240_000),
     })
 
     if (!response.ok) {
-      const errorText = await response.text()
-      console.error(`OpenAI image API error [${response.status}]:`, errorText)
       return { success: false, error: `Image API request failed: ${response.status}` }
     }
 
     const data = await response.json()
 
     if (data.error) {
-      return { success: false, error: data.error.message }
+      return { success: false, error: 'Image API returned an error' }
     }
 
     const generatedImages: string[] = []
@@ -150,15 +176,16 @@ export async function generateImages(
     }
 
     if (generatedImages.length === 0) {
-      return { success: false, error: 'Failed to generate images. Check server logs for details.' }
+      return { success: false, error: 'Image API returned no images' }
     }
 
     return { success: true, images: generatedImages }
   } catch (error) {
-    console.error('OpenAI image API error:', error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error && error.name === 'TimeoutError'
+        ? 'Image API request timed out'
+        : 'Image API request failed',
     }
   }
 }

@@ -23,14 +23,32 @@ export const GEMINI_MODELS: GeminiModel[] = [
 
 export const DEFAULT_MODEL = 'gpt-5.4'
 
-// 图片生成模型列表
-export const GEMINI_IMAGE_MODELS: GeminiModel[] = [
-  { id: 'gpt-5.4', name: 'GPT-5.4' },
-  { id: 'gpt-5.3-codex', name: 'GPT-5.3 Codex' },
-  { id: 'gpt-5.2', name: 'GPT-5.2' },
-]
+// 商品生图直接使用 Images API，首项为前后端共用的默认模型。
+export const GPT_IMAGE_MODELS = [
+  {
+    id: 'gpt-image-2',
+    name: 'GPT Image 2',
+    sizes: [
+      { ratio: '1:1', size: '1024x1024' },
+      { ratio: '16:9', size: '1536x864' },
+      { ratio: '9:16', size: '864x1536' },
+      { ratio: '4:3', size: '1344x1008' },
+      { ratio: '3:4', size: '1008x1344' },
+      { ratio: '21:9', size: '1792x768' },
+    ],
+  },
+  {
+    id: 'gpt-image-1.5',
+    name: 'GPT Image 1.5',
+    sizes: [
+      { ratio: '1:1', size: '1024x1024' },
+      { ratio: '3:2', size: '1536x1024' },
+      { ratio: '2:3', size: '1024x1536' },
+    ],
+  },
+] as const
 
-export const DEFAULT_IMAGE_MODEL = 'gpt-5.4'
+export const DEFAULT_IMAGE_MODEL = GPT_IMAGE_MODELS[0].id
 
 export interface Specification {
   name: string
@@ -100,10 +118,10 @@ export interface GenerateProductResponse {
 }
 
 export interface GenerateImageRequest {
-  referenceImages: string[] // Base64 encoded images
+  referenceImages?: string[] // Base64 encoded images
   prompt: string
   count?: number // 生成图片数量，默认4
-  model?: string // 图片生成模型
+  model?: (typeof GPT_IMAGE_MODELS)[number]['id']
   aspectRatio?: string // 宽高比，默认 1:1
   imageSize?: string // 图片尺寸: 1K, 2K, 4K
 }

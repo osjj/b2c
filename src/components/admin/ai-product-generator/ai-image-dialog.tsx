@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import Image from 'next/image'
 import { Upload, X, Loader2, ImageIcon, Check, RotateCcw, Settings, ZoomIn } from 'lucide-react'
 import {
@@ -35,13 +35,25 @@ import { cn } from '@/lib/utils'
 import { ImagePreviewDialog } from '../image-preview-dialog'
 import {
   IMAGE_PROMPT_PRESETS,
-  GEMINI_IMAGE_MODELS,
+  GPT_IMAGE_MODELS,
   DEFAULT_IMAGE_MODEL,
   IMAGE_ANGLE_PRESETS,
   DEFAULT_ANGLE_COMBINATION,
   NANO_BANANA_MODELS,
 } from '@/types/ai-generation'
 import type { GenerateImageResponse, ThirdPartyImageConfig } from '@/types/ai-generation'
+
+const THIRD_PARTY_OPTION = 'third-party'
+const MAX_REFERENCE_IMAGES = 10
+const THIRD_PARTY_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '21:9']
+const RATIO_LABELS: Record<string, string> = {
+  '1:1': '1:1 (Square)',
+  '16:9': '16:9 (Landscape)',
+  '9:16': '9:16 (Portrait)',
+  '3:2': '3:2 (Landscape)',
+  '2:3': '2:3 (Portrait)',
+  '21:9': '21:9 (Ultra Wide)',
+}
 
 interface AIImageDialogProps {
   open: boolean
@@ -51,20 +63,46 @@ interface AIImageDialogProps {
   onImagesGenerated: (images: string[]) => void
 }
 
-export function AIImageDialog({
+export function AIImageDialog(props: AIImageDialogProps) {
+  // 保留第三方配置，每次打开时重置本次生成的模型、参考图和结果。
+  const [thirdPartyConfig, setThirdPartyConfig] = useState<ThirdPartyImageConfig>({
+    url: process.env.NEXT_PUBLIC_THIRD_PARTY_IMAGE_URL || 'https://grsai.dakka.com.cn/v1/draw/nano-banana',
+    apiKey: process.env.NEXT_PUBLIC_THIRD_PARTY_IMAGE_API_KEY || '',
+    model: process.env.NEXT_PUBLIC_THIRD_PARTY_IMAGE_MODEL || 'nano-banana-fast',
+  })
+
+  if (!props.open) return null
+  return (
+    <AIImageDialogSession
+      {...props}
+      thirdPartyConfig={thirdPartyConfig}
+      setThirdPartyConfig={setThirdPartyConfig}
+    />
+  )
+}
+
+function AIImageDialogSession({
   open,
   onOpenChange,
   referenceImages,
   productName,
   onImagesGenerated,
-}: AIImageDialogProps) {
+  thirdPartyConfig,
+  setThirdPartyConfig,
+}: AIImageDialogProps & {
+  thirdPartyConfig: ThirdPartyImageConfig
+  setThirdPartyConfig: Dispatch<SetStateAction<ThirdPartyImageConfig>>
+}) {
   // 参考图片（继承自主弹框或新上传）
-  const [images, setImages] = useState<string[]>([])
+  const [images, setImages] = useState(() => referenceImages.slice(0, MAX_REFERENCE_IMAGES))
   const [uploading, setUploading] = useState(false)
 
   // 模型选择
   const [model, setModel] = useState<string>(DEFAULT_IMAGE_MODEL)
-  const [aspectRatio, setAspectRatio] = useState<string>('1:1')
+  const [preferredRatio, setAspectRatio] = useState('1:1')
+  const selectedGPT = GPT_IMAGE_MODELS.find((option) => option.id === model)
+  const ratios: string[] = selectedGPT?.sizes.map(({ ratio }) => ratio) ?? THIRD_PARTY_RATIOS
+  const aspectRatio = ratios.includes(preferredRatio) ? preferredRatio : '1:1'
   const [imageCount, setImageCount] = useState<number>(1)
 
   // 提示词
@@ -72,6 +110,9 @@ export function AIImageDialog({
 
   // 生成状态
   const [generating, setGenerating] = useState(false)
+  const activeRequest = useRef<AbortController | null>(null)
+  // 关闭弹框后停止排队的多角度/多张请求。
+  useEffect(() => () => activeRequest.current?.abort(), [])
   const [generatedImages, setGeneratedImages] = useState<string[]>([])
   const [selectedImages, setSelectedImages] = useState<Set<number>>(new Set())
   const [error, setError] = useState('')
@@ -87,37 +128,18 @@ export function AIImageDialog({
     currentAngle: string
   } | null>(null)
 
-  // 第三方接口配置（从环境变量读取默认值）
-  const [thirdPartyConfig, setThirdPartyConfig] = useState<ThirdPartyImageConfig>({
-    url: process.env.NEXT_PUBLIC_THIRD_PARTY_IMAGE_URL || 'https://grsai.dakka.com.cn/v1/draw/nano-banana',
-    apiKey: process.env.NEXT_PUBLIC_THIRD_PARTY_IMAGE_API_KEY || '',
-    model: process.env.NEXT_PUBLIC_THIRD_PARTY_IMAGE_MODEL || 'nano-banana-fast',
-  })
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // 图片预览状态
   const [previewImage, setPreviewImage] = useState<string | null>(null)
 
-  // 判断是否使用第三方接口
-  const useThirdParty = thirdPartyConfig.url && thirdPartyConfig.apiKey
-
-  // 标记是否已初始化（防止删除后重新初始化）
-  const [initialized, setInitialized] = useState(false)
-
-  // 弹框打开时，将父组件的参考图初始化到本地状态
-  useEffect(() => {
-    if (open && !initialized && referenceImages.length > 0) {
-      setImages([...referenceImages])
-      setInitialized(true)
-    }
-    // 弹框关闭时重置初始化标记
-    if (!open) {
-      setInitialized(false)
-    }
-  }, [open, referenceImages, initialized])
-
-  // 使用本地 images 状态（已包含初始化的参考图）
-  const effectiveImages = images
+  const useThirdParty = model === THIRD_PARTY_OPTION
+  const thirdPartyConfigured = Boolean(
+    thirdPartyConfig.url.trim() && thirdPartyConfig.apiKey.trim() && thirdPartyConfig.model.trim()
+  )
+  const needsThirdPartyConfig = useThirdParty && !thirdPartyConfigured
+  const thirdPartyName = NANO_BANANA_MODELS.find((m) => m.id === thirdPartyConfig.model)?.name
+    ?? thirdPartyConfig.model
 
   // 将 URL 转换为 base64 (通过后端 API 代理避免 CORS 问题)
   const urlToBase64 = async (url: string): Promise<string> => {
@@ -130,7 +152,7 @@ export function AIImageDialog({
       const response = await fetch('/api/image-to-base64', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url: new URL(url, window.location.origin).href }),
       })
 
       const result = await response.json()
@@ -147,13 +169,13 @@ export function AIImageDialog({
 
   // 图片上传
   const handleImageUpload = useCallback(async (files: FileList) => {
-    if (images.length >= 10) return
+    if (images.length >= MAX_REFERENCE_IMAGES) return
 
     setUploading(true)
     const newImages: string[] = []
 
     for (const file of Array.from(files)) {
-      if (images.length + newImages.length >= 10) break
+      if (images.length + newImages.length >= MAX_REFERENCE_IMAGES) break
 
       const reader = new FileReader()
       const base64 = await new Promise<string>((resolve) => {
@@ -207,12 +229,6 @@ export function AIImageDialog({
     setAngleSelections([...DEFAULT_ANGLE_COMBINATION])
   }
 
-  // 获取角度的中文名称
-  const getAngleName = (angleId: string) => {
-    const angle = IMAGE_ANGLE_PRESETS.find((a) => a.id === angleId)
-    return angle?.nameZh || angleId
-  }
-
   // 构建最终的图片生成 prompt
   // 顺序：productName + anglePrompt + userPrompt
   const buildFinalPrompt = (userPrompt: string, anglePrompt?: string) => {
@@ -236,29 +252,33 @@ export function AIImageDialog({
     return parts.join('. ')
   }
 
-  // 使用第三方接口生成单张图片
-  const generateWithThirdParty = async (
+  const generateBatch = async (
     finalPrompt: string,
-    referenceUrls: string[]
+    references: string[],
+    count: number,
+    signal: AbortSignal
   ): Promise<string[]> => {
-    const response = await fetch('/api/ai/generate-image-third-party', {
+    const path = useThirdParty ? '/api/ai/generate-image-third-party' : '/api/ai/generate-image'
+    const options = useThirdParty
+      ? {
+          url: thirdPartyConfig.url.trim(),
+          apiKey: thirdPartyConfig.apiKey.trim(),
+          model: thirdPartyConfig.model.trim(),
+          aspectRatio: aspectRatio === '1:1' ? 'auto' : aspectRatio,
+          imageSize: '1K',
+        }
+      : { model, count, aspectRatio }
+    const response = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url: thirdPartyConfig.url,
-        apiKey: thirdPartyConfig.apiKey,
-        model: thirdPartyConfig.model,
-        prompt: finalPrompt,
-        aspectRatio: aspectRatio === '1:1' ? 'auto' : aspectRatio,
-        imageSize: '1K',
-        referenceImages: referenceUrls,
-      }),
+      body: JSON.stringify({ ...options, prompt: finalPrompt, referenceImages: references }),
+      signal,
     })
 
     const result: GenerateImageResponse = await response.json()
 
-    if (!result.success || !result.images) {
-      throw new Error(result.error || 'Third-party generation failed')
+    if (!response.ok || !result.success || !result.images?.length) {
+      throw new Error(result.error || 'Failed to generate images')
     }
 
     return result.images
@@ -266,147 +286,63 @@ export function AIImageDialog({
 
   // 生成图片
   const handleGenerate = async () => {
+    if (needsThirdPartyConfig) {
+      setSettingsOpen(true)
+      return
+    }
+
     if (!prompt.trim()) {
       setError('Please enter a prompt')
       return
     }
 
+    const controller = new AbortController()
+    activeRequest.current = controller
     setGenerating(true)
     setError('')
+    const newImages: string[] = []
 
     try {
-      // 将所有图片转换为 base64 格式
-      const base64Images = await Promise.all(
-        effectiveImages.map((img) => urlToBase64(img))
-      )
-      const validImages = base64Images.filter((img) => img.length > 0)
+      const references = await Promise.all(images.map(urlToBase64))
+      if (references.some((image) => !image)) {
+        throw new Error('无法读取参考图，请重新上传或移除无法读取的图片。')
+      }
 
-      if (multiAngleMode) {
-        // 多角度模式：分别为每个角度生成图片
-        const allGeneratedImages: string[] = []
-        const totalAngles = angleSelections.length
-
-        for (let i = 0; i < totalAngles; i++) {
-          const angleId = angleSelections[i]
-          const anglePreset = IMAGE_ANGLE_PRESETS.find((a) => a.id === angleId)
-          if (!anglePreset) continue
-
+      // GPT 普通模式可一次生成多张。第三方和多角度模式逐张请求。
+      if (!multiAngleMode && !useThirdParty) {
+        newImages.push(...await generateBatch(buildFinalPrompt(prompt), references, imageCount, controller.signal))
+      } else {
+        const total = multiAngleMode ? angleSelections.length : imageCount
+        for (let i = 0; i < total; i++) {
+          const angle = multiAngleMode
+            ? IMAGE_ANGLE_PRESETS.find((preset) => preset.id === angleSelections[i])
+            : undefined
           setGeneratingProgress({
             current: i + 1,
-            total: totalAngles,
-            currentAngle: anglePreset.nameZh,
+            total,
+            currentAngle: angle?.nameZh ?? `图片 ${i + 1}`,
           })
-
-          // 使用 buildFinalPrompt 构建完整提示词
-          const finalPrompt = buildFinalPrompt(prompt, anglePreset.prompt)
-
-          let images: string[] = []
-
-          if (useThirdParty) {
-            // 使用第三方接口
-            images = await generateWithThirdParty(finalPrompt, validImages)
-          } else {
-            // 使用 Gemini 接口
-            const response = await fetch('/api/ai/generate-image', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                referenceImages: validImages,
-                prompt: finalPrompt,
-                count: 1,
-                model,
-                aspectRatio,
-              }),
-            })
-
-            const result: GenerateImageResponse = await response.json()
-            if (result.success && result.images) {
-              images = result.images
-            }
-          }
-
-          if (images.length > 0) {
-            allGeneratedImages.push(images[0])
-          }
+          const finalPrompt = buildFinalPrompt(prompt, angle?.prompt)
+          const [image] = await generateBatch(finalPrompt, references, 1, controller.signal)
+          newImages.push(image)
         }
-
-        setGeneratingProgress(null)
-
-        if (allGeneratedImages.length === 0) {
-          throw new Error('Failed to generate any images')
-        }
-
-        // 将新生成的图片添加到已有图片前面
-        setGeneratedImages((prev) => [...allGeneratedImages, ...prev])
-        // 更新选中状态：选中新生成的图片
-        setSelectedImages((prev) => {
-          const newCount = allGeneratedImages.length
-          const shiftedPrev = new Set(Array.from(prev).map((i) => i + newCount))
-          const newSelected = new Set(allGeneratedImages.map((_, i) => i))
-          return new Set([...newSelected, ...shiftedPrev])
-        })
-      } else {
-        // 普通模式：一次生成多张
-        const finalPrompt = buildFinalPrompt(prompt)
-
-        let generatedImagesResult: string[] = []
-
-        if (useThirdParty) {
-          // 使用第三方接口（第三方一次只生成1张，需要循环）
-          for (let i = 0; i < imageCount; i++) {
-            setGeneratingProgress({
-              current: i + 1,
-              total: imageCount,
-              currentAngle: `图片 ${i + 1}`,
-            })
-            const images = await generateWithThirdParty(finalPrompt, validImages)
-            if (images.length > 0) {
-              generatedImagesResult.push(images[0])
-            }
-          }
-          setGeneratingProgress(null)
-        } else {
-          // 使用 Gemini 接口
-          const response = await fetch('/api/ai/generate-image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              referenceImages: validImages,
-              prompt: finalPrompt,
-              count: imageCount,
-              model,
-              aspectRatio,
-            }),
-          })
-
-          const result: GenerateImageResponse = await response.json()
-
-          if (!result.success || !result.images) {
-            throw new Error(result.error || 'Failed to generate images')
-          }
-
-          generatedImagesResult = result.images
-        }
-
-        if (generatedImagesResult.length === 0) {
-          throw new Error('Failed to generate any images')
-        }
-
-        // 将新生成的图片添加到已有图片前面
-        setGeneratedImages((prev) => [...generatedImagesResult, ...prev])
-        // 更新选中状态：选中新生成的图片
-        setSelectedImages((prev) => {
-          const newCount = generatedImagesResult.length
-          const shiftedPrev = new Set(Array.from(prev).map((i) => i + newCount))
-          const newSelected = new Set(generatedImagesResult.map((_, i) => i))
-          return new Set([...newSelected, ...shiftedPrev])
-        })
       }
     } catch (err) {
+      if (controller.signal.aborted) return
       setError(err instanceof Error ? err.message : 'Failed to generate images')
-      setGeneratingProgress(null)
     } finally {
+      activeRequest.current = null
+      setGeneratingProgress(null)
       setGenerating(false)
+    }
+
+    // 中途失败时保留已完成的结果，避免用户重复生成。
+    if (newImages.length) {
+      setGeneratedImages((prev) => [...newImages, ...prev])
+      setSelectedImages((prev) => {
+        const shiftedPrev = Array.from(prev, (index) => index + newImages.length)
+        return new Set([...newImages.keys(), ...shiftedPrev])
+      })
     }
   }
 
@@ -441,19 +377,6 @@ export function AIImageDialog({
       if (!confirmed) return
     }
 
-    if (!isOpen) {
-      setImages([])
-      setModel(DEFAULT_IMAGE_MODEL)
-      setAspectRatio('1:1')
-      setImageCount(1)
-      setPrompt('')
-      setGeneratedImages([])
-      setSelectedImages(new Set())
-      setError('')
-      setMultiAngleMode(false)
-      setAngleSelections([...DEFAULT_ANGLE_COMBINATION])
-      setGeneratingProgress(null)
-    }
     onOpenChange(isOpen)
   }
 
@@ -465,7 +388,7 @@ export function AIImageDialog({
             <DialogTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5" />
               AI Image Generator
-              {useThirdParty && (
+              {useThirdParty && thirdPartyConfigured && (
                 <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full">
                   第三方
                 </span>
@@ -480,11 +403,14 @@ export function AIImageDialog({
           <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
             <SheetTrigger asChild>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
+                aria-label="第三方接口配置"
+                disabled={generating}
                 className={cn(
                   'h-8 w-8',
-                  useThirdParty && 'text-green-600'
+                  useThirdParty && thirdPartyConfigured && 'text-green-600'
                 )}
               >
                 <Settings className="h-4 w-4" />
@@ -494,7 +420,7 @@ export function AIImageDialog({
               <SheetHeader>
                 <SheetTitle>第三方接口配置</SheetTitle>
                 <SheetDescription>
-                  配置后将使用第三方接口生成图片，清空 API Key 可恢复使用 Gemini
+                  配置完成后，在 Image Model 中选择“第三方”即可使用。选择 GPT 模型时会保留此配置。
                 </SheetDescription>
               </SheetHeader>
 
@@ -524,7 +450,7 @@ export function AIImageDialog({
                         apiKey: e.target.value,
                       }))
                     }
-                    placeholder="输入 API Key 以启用第三方接口"
+                    placeholder="输入第三方接口的 API Key"
                   />
                 </div>
 
@@ -554,10 +480,11 @@ export function AIImageDialog({
 
                 <div className="pt-4 flex justify-between items-center border-t">
                   <span className="text-sm text-muted-foreground">
-                    状态：{useThirdParty ? '已启用第三方接口' : '使用 Gemini（默认）'}
+                    {!thirdPartyConfigured ? '配置未完成' : useThirdParty ? '已配置，当前使用第三方' : '已配置，当前使用 GPT'}
                   </span>
-                  {useThirdParty && (
+                  {thirdPartyConfig.apiKey && (
                     <Button
+                      type="button"
                       variant="outline"
                       size="sm"
                       onClick={() =>
@@ -579,9 +506,9 @@ export function AIImageDialog({
         <div className="space-y-4 py-4 overflow-y-auto flex-1">
           {/* 参考图片 */}
           <div className="space-y-2">
-            <Label>Reference Images (Max 10)</Label>
+            <Label>Reference Images (Max {MAX_REFERENCE_IMAGES})</Label>
             <div className="flex flex-wrap gap-2">
-              {effectiveImages.slice(0, 10).map((src, index) => (
+              {images.map((src, index) => (
                 <div key={index} className="relative w-20 h-20 group">
                   <Image
                     src={src}
@@ -610,7 +537,7 @@ export function AIImageDialog({
                 </div>
               ))}
 
-              {effectiveImages.length < 10 && (
+              {images.length < MAX_REFERENCE_IMAGES && (
                 <label
                   className={cn(
                     'w-20 h-20 border-2 border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors',
@@ -636,36 +563,41 @@ export function AIImageDialog({
           </div>
 
           {/* 模型和比例选择 */}
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Image Model</Label>
-              <Select value={model} onValueChange={setModel}>
-                <SelectTrigger>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="col-span-2 space-y-2 sm:col-span-1">
+              <Label htmlFor="image-model">Image Model</Label>
+              <Select value={model} onValueChange={setModel} disabled={generating}>
+                <SelectTrigger id="image-model" className="max-w-full">
                   <SelectValue placeholder="Select model" />
                 </SelectTrigger>
                 <SelectContent>
-                  {GEMINI_IMAGE_MODELS.map((m) => (
+                  {GPT_IMAGE_MODELS.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.name}
                     </SelectItem>
                   ))}
+                  <SelectItem value={THIRD_PARTY_OPTION}>
+                    {thirdPartyConfigured ? `第三方 · ${thirdPartyName}` : '第三方（需配置）'}
+                  </SelectItem>
                 </SelectContent>
               </Select>
+              {needsThirdPartyConfig && (
+                <Button type="button" variant="link" className="h-auto p-0" onClick={() => setSettingsOpen(true)}>
+                  配置第三方接口
+                </Button>
+              )}
             </div>
 
             <div className="space-y-2">
-              <Label>Aspect Ratio</Label>
-              <Select value={aspectRatio} onValueChange={setAspectRatio}>
-                <SelectTrigger>
+              <Label htmlFor="image-ratio">Aspect Ratio</Label>
+              <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={generating}>
+                <SelectTrigger id="image-ratio">
                   <SelectValue placeholder="Select ratio" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1:1">1:1 (Square)</SelectItem>
-                  <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
-                  <SelectItem value="9:16">9:16 (Portrait)</SelectItem>
-                  <SelectItem value="4:3">4:3</SelectItem>
-                  <SelectItem value="3:4">3:4</SelectItem>
-                  <SelectItem value="21:9">21:9 (Ultra Wide)</SelectItem>
+                  {ratios.map((ratio) => (
+                    <SelectItem key={ratio} value={ratio}>{RATIO_LABELS[ratio] ?? ratio}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -675,7 +607,7 @@ export function AIImageDialog({
               <Select
                 value={String(imageCount)}
                 onValueChange={(v) => setImageCount(Number(v))}
-                disabled={multiAngleMode}
+                disabled={multiAngleMode || generating}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Count" />
@@ -696,6 +628,7 @@ export function AIImageDialog({
               <div className="flex items-center gap-2">
                 <Switch
                   id="multi-angle-mode"
+                  disabled={generating}
                   checked={multiAngleMode}
                   onCheckedChange={setMultiAngleMode}
                 />
@@ -782,7 +715,7 @@ export function AIImageDialog({
           <Button
             type="button"
             onClick={handleGenerate}
-            disabled={generating || !prompt.trim()}
+            disabled={generating || uploading || needsThirdPartyConfig || !prompt.trim()}
             className="w-full gap-2"
           >
             {generating ? (
