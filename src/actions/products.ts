@@ -72,25 +72,32 @@ export type ProductState = {
   success?: boolean
 }
 
-const productDetailInclude = {
-  translations: productTranslation,
-  category: { include: { translations: categoryTranslation, parent: { include: { translations: categoryTranslation } } } },
-  images: { orderBy: { sortOrder: 'asc' as const }, include: { translations: imageTranslation } },
-  variants: { include: { translations: { where: publishedFrench, select: { name: true, options: true } } } },
-  attributeValues: {
-    include: {
-      translations: { where: publishedFrench, select: { textValue: true } },
-      attribute: {
-        include: {
-          translations: { where: publishedFrench, select: { name: true } },
-          options: { include: { translations: { where: publishedFrench, select: { value: true } } } },
+function productDetailInclude(locale: AppLocale) {
+  const french = locale === 'fr'
+  const categoryFields = french && categoryTranslation
+  const optionValues = french && { where: publishedFrench, select: { value: true } }
+  return {
+    // English needs only the French publication flag for hreflang and the language switch.
+    _count: !french && { select: { translations: { where: publishedFrench } } },
+    translations: french && productTranslation,
+    category: { include: { translations: categoryFields, parent: { include: { translations: categoryFields } } } },
+    images: { orderBy: { sortOrder: 'asc' }, include: { translations: french && imageTranslation } },
+    variants: { include: { translations: french && { where: publishedFrench, select: { name: true, options: true } } } },
+    attributeValues: {
+      include: {
+        translations: french && { where: publishedFrench, select: { textValue: true } },
+        attribute: {
+          include: {
+            translations: french && { where: publishedFrench, select: { name: true } },
+            options: { include: { translations: optionValues } },
+          },
         },
+        option: { include: { translations: optionValues } },
       },
-      option: { include: { translations: { where: publishedFrench, select: { value: true } } } },
     },
-  },
-  priceTiers: { orderBy: { sortOrder: 'asc' as const } },
-} satisfies Parameters<typeof prisma.product.findUnique>[0]['include']
+    priceTiers: { orderBy: { sortOrder: 'asc' } },
+  } satisfies Prisma.ProductInclude
+}
 
 // Get all products with pagination and filters
 export async function getProducts({
@@ -267,9 +274,10 @@ export async function getProduct(id: string) {
 
 // Get product by slug (for store)
 export async function getProductBySlug(slug: string, locale: AppLocale = 'en') {
+  const include = productDetailInclude(locale)
   let product = await prisma.product.findUnique({
     where: { slug, isActive: true, ...frVisibilityFilter(locale) },
-    include: productDetailInclude,
+    include,
     omit: { cost: true },
   })
 
@@ -282,7 +290,7 @@ export async function getProductBySlug(slug: string, locale: AppLocale = 'en') {
     if (redirect) {
       product = await prisma.product.findUnique({
         where: { id: redirect.productId, isActive: true, ...frVisibilityFilter(locale) },
-        include: productDetailInclude,
+        include,
         omit: { cost: true },
       })
     }
@@ -291,13 +299,14 @@ export async function getProductBySlug(slug: string, locale: AppLocale = 'en') {
   if (!product) return null
 
   const coverage = locale === 'fr' ? await getFrenchCategoryVisibility() : null
+  const { _count, ...details } = product
   const category = product.category
   const parent = category?.parent
   // Convert Decimal to number for client component serialization
   return {
-    ...storefrontProduct(product, locale),
+    ...storefrontProduct(details, locale),
     requiresVariantSelection: locale === 'fr' && product.variants.length > 0,
-    availableLocales: catalogLocales(product.translations.length > 0),
+    availableLocales: catalogLocales(locale === 'fr' || _count?.translations > 0),
     category: category && (!coverage || coverage.visibleIds.has(category.id)) ? {
       ...overlayTranslation(category, locale),
       parent: parent ? { ...overlayTranslation(parent, locale), name: coverage && !coverage.visibleIds.has(parent.id) ? '' : overlayTranslation(parent, locale).name } : null,

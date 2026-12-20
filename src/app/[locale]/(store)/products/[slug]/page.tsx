@@ -4,6 +4,8 @@ import { getSchemaMoney } from '@/lib/currency/schema-money'
 import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { useTranslations } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { cache, Suspense } from 'react'
+import type { AppLocale } from '@/i18n/routing'
 import { getLocaleParams } from '@/i18n/params'
 import { permanentRedirect, Link } from '@/i18n/navigation'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -11,7 +13,8 @@ import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import type { Metadata } from 'next'
 import { ArrowRight, ChevronRight } from 'lucide-react'
-import { getProductBySlug, getProducts } from '@/actions/products'
+import { getProductBySlug } from '@/actions/products'
+import { getCatalogProductCards } from '@/lib/store-catalog-data'
 import { getTierPriceRange, type PriceTier } from '@/lib/pricing'
 import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { AddToCartButton } from '@/components/store/add-to-cart-button'
@@ -47,6 +50,11 @@ type ProductVariantOptions = Record<string, ProductVariantOptionValue>
 type Props = {
   params: Promise<{ locale: string; slug: string }>
 }
+
+// Metadata and the visible page must agree on price and availability within
+// one render. A later request still reads current stock and variant prices.
+const readProduct = cache(getProductBySlug)
+const readSettings = cache(getCurrencySettings)
 
 function isProductVariantOptionValue(value: unknown): value is ProductVariantOptionValue {
   return (
@@ -107,11 +115,36 @@ function SpecificationList({ specifications }: { specifications: ProductSpecific
   )
 }
 
+async function RelatedProducts({ categoryId, productId, locale }: {
+  categoryId: string
+  productId: string
+  locale: AppLocale
+}) {
+  const [products, t] = await Promise.all([
+    getCatalogProductCards({ categoryId, limit: 4 }, locale),
+    getTranslations('Catalog'),
+  ])
+  const related = products.filter(product => product.id !== productId)
+  if (!related.length) return null
+
+  return (
+    <section className={styles.contentSection}>
+      <h2>{t('relatedProducts')}</h2>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+        {related.map((product, index) => (
+          <ProductCard key={product.id} product={product} index={index} variant="catalog" deferImage />
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug: requestedSlug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const t = await getTranslations('Catalog')
-  const product = await getProductBySlug(requestedSlug, locale)
+  const [t, product, settings] = await Promise.all([
+    getTranslations('Catalog'), readProduct(requestedSlug, locale), readSettings(),
+  ])
 
   if (!product) {
     return {
@@ -121,7 +154,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const alternates = getPageAlternates(`/products/${product.slug}`, locale, product.availableLocales)
-  const offer = getSchemaMoney(product.price, locale, await getCurrencySettings())
+  const offer = getSchemaMoney(product.price, locale, settings)
   const productImage = product.ogImage || product.images[0]?.url
   const productImageAlt = product.images[0]?.alt || product.name
 
@@ -184,8 +217,9 @@ export default async function ProductDetailPage({
 }) {
   const { locale, slug } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const t = await getTranslations('Catalog')
-  const product = await getProductBySlug(slug, locale)
+  const [t, product, settings] = await Promise.all([
+    getTranslations('Catalog'), readProduct(slug, locale), readSettings(),
+  ])
 
   if (!product) {
     notFound()
@@ -195,16 +229,6 @@ export default async function ProductDetailPage({
     permanentRedirect({ href: `/products/${product.slug}`, locale })
   }
 
-  // Get related products from same category
-  const { products: relatedProducts } = product.categoryId
-    ? await getProducts({
-        categoryId: product.categoryId,
-        limit: 4,
-        activeOnly: true
-      }, locale)
-    : { products: [] }
-
-  const filteredRelated = relatedProducts.filter((p) => p.id !== product.id).slice(0, 4)
   const hasDiscount = product.comparePrice && Number(product.comparePrice) > Number(product.price)
   const discountPercentage = hasDiscount
     ? Math.round((1 - Number(product.price) / Number(product.comparePrice)) * 100)
@@ -297,7 +321,7 @@ export default async function ProductDetailPage({
       <ProductJsonLd
         product={product}
         locale={locale}
-        settings={await getCurrencySettings()}
+        settings={settings}
         baseUrl={baseUrl}
         orderTiers={isWhiteFrpHelmet && isB2B ? normalizedPriceTiers : undefined}
       />
@@ -309,12 +333,12 @@ export default async function ProductDetailPage({
             <Link href="/">{t('home')}</Link>
             <span className={styles.breadcrumbItem}>
               <ChevronRight aria-hidden="true" />
-              <Link href="/products">{t('products')}</Link>
+              <Link href="/products" prefetch={false}>{t('products')}</Link>
             </span>
             {categoryBreadcrumbs.map(({ name, href }) => (
               <span className={styles.breadcrumbItem} key={href}>
                 <ChevronRight aria-hidden="true" />
-                <Link href={href}>{name}</Link>
+                <Link href={href} prefetch={false}>{name}</Link>
               </span>
             ))}
             <span className={styles.breadcrumbItem}>
@@ -341,7 +365,7 @@ export default async function ProductDetailPage({
             </div>
             <div className={styles.media}>
               <ProductImageGallery
-                images={product.images}
+                images={product.images.map(({ id, url, alt }) => ({ id, url, alt }))}
                 productName={product.name}
                 hasDiscount={Boolean(hasDiscount)}
                 discountPercentage={discountPercentage}
@@ -430,21 +454,10 @@ export default async function ProductDetailPage({
             </section>
           )}
 
-          {filteredRelated.length > 0 && (
-            <section className={styles.contentSection}>
-              <h2>{t('relatedProducts')}</h2>
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-                {filteredRelated.map((relatedProduct, index) => (
-                  <ProductCard
-                    key={relatedProduct.id}
-                    product={relatedProduct}
-                    index={index}
-                    variant="catalog"
-                    deferImage
-                  />
-                ))}
-              </div>
-            </section>
+          {product.categoryId && (
+            <Suspense fallback={null}>
+              <RelatedProducts categoryId={product.categoryId} productId={product.id} locale={locale} />
+            </Suspense>
           )}
         </div>
       </div>

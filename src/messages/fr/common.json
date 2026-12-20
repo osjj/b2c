@@ -1,4 +1,6 @@
 {
   "language": "Langue",
-  "currency": "Devise"
+  "currency": "Devise",
+  "loadingPage": "Chargement…",
+  "loadingBlog": "Chargement des guides et articles…"
 }

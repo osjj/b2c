@@ -28,6 +28,50 @@ const revalidation = loadTs('src/i18n/revalidate.ts', {
 const homeCache = loadTs('src/lib/home-cache.ts', {
     'next/cache': nextCache, '@/i18n/revalidate': revalidation,
 });
+test('navigation reads a lean active tree and only applies published French coverage for French', async () => {
+    const rows = [
+        { id: 'root', slug: 'head-protection', parentId: null, name: 'Head', isActive: true, sortOrder: 1 },
+        { id: 'child', slug: 'hearing-protection', parentId: 'root', name: 'Ears', isActive: true, sortOrder: 2 },
+        { id: 'hidden', slug: 'empty', parentId: null, name: 'Empty', isActive: true, sortOrder: 3 },
+    ];
+    let coverageCalls = 0;
+    const { getNavigationCategories } = loadTs('src/modules/home-new/lib/navigation-data.ts', {
+        'server-only': {},
+        react: { cache: fn => fn },
+        'next/cache': { unstable_cache(fn, keys, options) {
+            assert.deepEqual(options, { revalidate: 300, tags: ['storefront-navigation'] });
+            return fn;
+        } },
+        '@/lib/catalog-locale': {
+            publishedFrench: { locale: 'fr', status: 'PUBLISHED' },
+            getFrenchCategoryVisibility: async () => {
+                coverageCalls++;
+                return { visibleIds: new Set(['root', 'child']) };
+            },
+        },
+        '@/lib/prisma': { prisma: { category: { async findMany({ where, select, orderBy }) {
+            assert.deepEqual(where, { isActive: true });
+            assert.deepEqual(orderBy, { sortOrder: 'asc' });
+            if (!select.translations) {
+                assert.deepEqual(Object.keys(select).sort(), Object.keys(rows[0]).sort());
+                return rows;
+            }
+            assert.deepEqual(select.translations.where, { locale: 'fr', status: 'PUBLISHED' });
+            return rows.map(row => ({ ...row, translations: [{ name: row.name + '-fr' }] }));
+        } } } },
+    });
+    const en = await getNavigationCategories('en');
+    assert.equal(coverageCalls, 0);
+    assert.equal(en.length, 3);
+    assert.equal(en[0].children[0].name, 'Ears');
+    const fr = await getNavigationCategories('fr');
+    assert.equal(coverageCalls, 1);
+    assert.equal(fr.length, 2);
+    assert.equal(fr[0].children[0].name, 'Ears-fr');
+    assert.equal(fr[1].parent.slug, 'head-protection');
+    assert.equal(fr[1].parent.name, 'Head-fr');
+    assert.equal('translations' in fr[0], false);
+});
 function fixture() {
     const entries = new Map();
     let stale = false, productCalls = 0, solutionCalls = 0, fail = false, price = 12;
@@ -134,3 +178,63 @@ for (const section of ['products', 'solutions'])
         assert.deepEqual(f.counts(), section === 'products' ? { productCalls: 2, solutionCalls: 1 } : { productCalls: 1, solutionCalls: 2 });
         assert.equal(result[0].products[0].price, section === 'products' ? 29 : 12);
     });
+
+test('Blog archives cache only valid pages per locale and restore dates across renders', async () => {
+    const { render, entries, incrementalCache } = fixture();
+    const reads = { counts: 0, pages: 0, solutions: 0 };
+    const publishedFrench = { locale: 'fr', status: 'PUBLISHED' };
+    const data = loadTs('src/lib/store-blog-data.ts', {
+        'server-only': {}, 'next/cache': nextCache, react: { cache: fn => fn },
+        '@/lib/home-cache': homeCache, '@/i18n/revalidate': revalidation,
+        '@/lib/store-blog-pagination': loadTs('src/lib/store-blog-pagination.ts', {}),
+        '@/lib/localized-content': { publishedFrench },
+        '@/actions/solutions': { getPublishedSolutionCards: async locale => {
+            reads.solutions++;
+            return [{ title: locale }];
+        } },
+        '@/lib/prisma': { prisma: { blogPost: {
+            async count({ where }) {
+                reads.counts++;
+                assert.equal(where.isPublished, true);
+                if (where.translations) assert.deepEqual(where.translations, { some: publishedFrench });
+                return where.translations ? 1 : 13;
+            },
+            async findMany({ where, select, skip, take }) {
+                reads.pages++;
+                assert.equal(take, 12);
+                assert.equal(where.isPublished, true);
+                assert.equal(select.content, undefined);
+                if (where.translations) assert.deepEqual(select.translations.where, publishedFrench);
+                else assert.equal(select.translations, false);
+                return [{
+                    id: String(skip), title: 'English', excerpt: null, coverImage: null, slug: 'article',
+                    createdAt: new Date('2026-01-01'), publishedAt: skip ? null : new Date('2026-02-01'),
+                    translations: where.translations ? [{ title: 'Français', excerpt: null }] : undefined,
+                }];
+            },
+        } } },
+    });
+    for (const page of [2, 99, Number.MAX_SAFE_INTEGER]) {
+        assert.equal(await render(() => data.getPublishedBlogPage('fr', page)), null);
+    }
+    assert.deepEqual(reads, { counts: 1, pages: 0, solutions: 0 });
+    assert.equal(entries.size, 1);
+    for (const [locale, page] of [['en', 1], ['en', 2], ['fr', 1], ['en', 1], ['fr', 1], ['en', 2]]) {
+        const [listing, solutions] = await render(() => Promise.all([
+            data.getPublishedBlogPage(locale, page), data.getBlogSolutionCards(locale),
+        ]));
+        assert.equal(listing.posts[0].title, locale === 'fr' ? 'Français' : 'English');
+        assert.equal(listing.posts[0].id, page === 2 ? '12' : '0');
+        assert.equal(listing.posts[0].date.toISOString().slice(0, 10), page === 2 ? '2026-01-01' : '2026-02-01');
+        assert.equal(solutions[0].title, locale);
+    }
+    assert.deepEqual(await render(() => data.getBlogPageLocales(2)), ['en']);
+    assert.deepEqual(reads, { counts: 2, pages: 3, solutions: 2 });
+    const tags = [...entries.values()].map(entry => entry.options.tags[0]);
+    assert.equal(tags.filter(tag => tag === 'published-blog-posts').length, 5);
+    assert.equal(tags.filter(tag => tag === 'home-solutions').length, 2);
+    const store = { route: '/api/test', page: '/api/test/route', incrementalCache };
+    workAsyncStorage.run(store, () => revalidation.revalidateStorefrontPath('/blog'));
+    assert.ok(store.pendingRevalidatedTags.some(e => e.tag === 'published-blog-posts' && e.profile?.expire === 0));
+    for (const locale of ['en', 'fr']) assert.ok(store.pendingRevalidatedTags.some(e => e.tag === '_N_T_/' + locale + '/blog'));
+});

@@ -78,7 +78,7 @@ export default async function CategoriesPage({ params }: LocalePageProps) {
               const Icon = categoryIcons[category.slug] ?? Package
 
               return (
-                <Link key={category.id} href={category.href} className={styles.categoryCard}>
+                <Link key={category.id} href={category.href} prefetch={false} className={styles.categoryCard}>
                   <div className={styles.categoryPhoto}>
                     {category.image ? (
                       <Image

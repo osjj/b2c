@@ -214,31 +214,39 @@ export async function getPublishedSolutionCards(locale: AppLocale = 'en') {
     },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     select: {
-      id: true, slug: true, title: true, excerpt: true, coverImage: true,
-      translations: { where: publishedFrench, select: { title: true, excerpt: true } },
+      id: true, slug: true, title: true, excerpt: true, coverImage: true, usageScenes: true,
+      translations: locale === 'fr' && { where: publishedFrench, select: { title: true, excerpt: true } },
     },
   })
-  return records.flatMap((record) => projectPublishedContent(record, locale) ?? [])
+  return records.flatMap(({ translations, ...card }) => {
+    if (locale === 'en') return [card]
+    return translations[0] ? [{ ...card, ...translations[0] }] : []
+  })
 }
 
 export async function getSolutionBySlug(slug: string, locale: AppLocale = 'en') {
   const solution = await prisma.solution.findFirst({
     where: { slug, isActive: true, ...(locale === 'fr' && { translations: { some: publishedFrench } }) },
     include: {
-      translations: { where: publishedFrench, select: solutionTranslationFields },
+      translations: { where: publishedFrench, select: locale === 'fr' ? solutionTranslationFields : { id: true } },
       sections: {
         where: locale === 'fr' ? { translations: { some: publishedFrench } } : undefined,
         orderBy: { sort: 'asc' },
-        include: { translations: { where: publishedFrench, select: { title: true, data: true } } },
+        include: { translations: locale === 'fr' && { where: publishedFrench, select: { title: true, data: true } } },
       },
-      productLinks: { orderBy: { sort: 'asc' } },
+      productLinks: { orderBy: { sort: 'asc' }, select: { productId: true, blockKey: true, sort: true } },
     },
   })
 
   if (!solution) return null
   const localized = projectPublishedContent(solution, locale)
   if (!localized) return null
-  return { ...localized, sections: solution.sections.flatMap((section) => projectPublishedContent(section, locale) ?? []) }
+  return {
+    ...localized,
+    sections: locale === 'en'
+      ? solution.sections
+      : solution.sections.flatMap((section) => projectPublishedContent(section, locale) ?? []),
+  }
 }
 
 // Create solution

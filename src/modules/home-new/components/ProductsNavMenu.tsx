@@ -97,7 +97,10 @@ export function ProductsNavMenu({
       focusFirstRef.current = false
     }
 
-    const outside = (event: globalThis.PointerEvent | FocusEvent) => {
+    // The mobile panel occupies space above the next links. Collapsing on
+    // pointerdown or focus changes would move the target before its click.
+    const outsideEvent = mobile ? "click" : "pointerdown"
+    const outside = (event: Event) => {
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) close()
     }
     const keydown = (event: globalThis.KeyboardEvent) => {
@@ -106,19 +109,19 @@ export function ProductsNavMenu({
       closeAndRestoreFocus()
     }
 
-    document.addEventListener("pointerdown", outside)
-    document.addEventListener("focusin", outside)
+    document.addEventListener(outsideEvent, outside)
+    if (!mobile) document.addEventListener("focusin", outside)
     document.addEventListener("keydown", keydown)
     window.addEventListener("resize", close)
     window.addEventListener("popstate", close)
     return () => {
-      document.removeEventListener("pointerdown", outside)
-      document.removeEventListener("focusin", outside)
+      document.removeEventListener(outsideEvent, outside)
+      if (!mobile) document.removeEventListener("focusin", outside)
       document.removeEventListener("keydown", keydown)
       window.removeEventListener("resize", close)
       window.removeEventListener("popstate", close)
     }
-  }, [open, close, closeAndRestoreFocus])
+  }, [open, mobile, close, closeAndRestoreFocus])
 
   const navigate = () => {
     close()
@@ -177,7 +180,7 @@ export function ProductsNavMenu({
       onBlur={(event) => {
         if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
           keyboardFocusRef.current = false
-          close()
+          if (!mobile) close()
         }
       }}
     >
@@ -185,6 +188,7 @@ export function ProductsNavMenu({
         <Link
           className={styles.productsLink}
           href="/products"
+          prefetch={false}
           aria-current={active ? "page" : undefined}
           onClick={navigate}
         >{t('products')}</Link>
@@ -211,7 +215,7 @@ export function ProductsNavMenu({
             <p className={styles.catalogLabel}>{t('productCatalog')}</p>
             <p className={styles.catalogTitle}>{t('findYourProtection')}</p>
             <p className={styles.catalogDescription}>{t('browseOurRangeByCategory')}</p>
-            <Link className={styles.allProducts} href="/products" aria-current={pathname === "/products" ? "page" : undefined} onClick={navigate}>{t('allProducts')}{' '}<ArrowRight size={16} aria-hidden="true" />
+            <Link className={styles.allProducts} href="/products" prefetch={false} aria-current={pathname === "/products" ? "page" : undefined} onClick={navigate}>{t('allProducts')}{' '}<ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles.catalogContent}>
@@ -226,6 +230,7 @@ export function ProductsNavMenu({
                       ref={index === 0 ? firstCategoryRef : undefined}
                       className={styles.categoryLink}
                       href={category.href}
+                      prefetch={false}
                       aria-current={current ? (category.href === pathname ? "page" : "location") : undefined}
                       onClick={navigate}
                     >

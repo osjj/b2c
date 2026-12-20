@@ -109,7 +109,7 @@ export function CatalogCategoryHeader({
           <ul>
             {subcategories.map(({ href, name }) => (
               <li key={href}>
-                <Link href={href} aria-current={href === activeHref ? 'page' : undefined}>
+                <Link href={href} prefetch={false} aria-current={href === activeHref ? 'page' : undefined}>
                   {name}
                 </Link>
               </li>

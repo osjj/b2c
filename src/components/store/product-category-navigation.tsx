@@ -24,7 +24,7 @@ export function ProductCategoryNavigation({
     <ul className={styles.categoryNavLinks}>
       {entries.map(({ href, name }) => (
         <li key={href}>
-          <Link href={href} aria-current={href === activeEntry?.href ? 'page' : undefined}>
+          <Link href={href} prefetch={false} aria-current={href === activeEntry?.href ? 'page' : undefined}>
             {name}
           </Link>
         </li>

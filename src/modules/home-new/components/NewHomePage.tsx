@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation"
 import { PriceDisplay } from "@/components/currency/PriceDisplay"
 import type { AppLocale } from "@/i18n/routing"
 import { getPublishedFrPaths } from "@/lib/published-fr-paths"
-import { getCategories } from "@/actions/categories"
+import { getNavigationCategories } from "../lib/navigation-data"
 import { ViewportImage } from "@/components/ui/viewport-image"
 import { buildCategoryPagePath } from "@/lib/category-pagination"
 import { StorefrontPhoneList } from "@/components/store/storefront-phone-list"
@@ -40,6 +40,8 @@ type HomeSolutionsData = NonNullable<Awaited<ReturnType<typeof getHomeSolutions>
 type HomeSolution = HomeSolutionsData["solutions"][number]
 
 const CATEGORY_CARD_ASSETS = `${ASSET_BASE}/category-cards`
+// Native lazy loading can request both rows of cards while the hero is still loading.
+const CATEGORY_IMAGE_MARGIN = "80px 0px"
 const STOREFRONT_TOP_ID = "storefront-top"
 
 async function FeaturedProducts({ locale }: { locale: AppLocale }) {
@@ -83,7 +85,7 @@ function getSolutionSceneLabel(solution: HomeSolution, locale: AppLocale, fallba
 export function NewHomePage({ locale }: { locale: AppLocale }) {
   const t = useTranslations('Home')
 
-  const categoryData = getCategories({}, locale)
+  const categoryData = getNavigationCategories(locale)
 
   return (
     <NewHomeShell>
@@ -293,7 +295,7 @@ function TrustStrip() {
   )
 }
 
-type StorefrontCategory = Awaited<ReturnType<typeof getCategories>>[number]
+type StorefrontCategory = Awaited<ReturnType<typeof getNavigationCategories>>[number]
 
 function ProtectionCard({ category, activeSubcategories }: {
   category: CategoryCard
@@ -309,11 +311,17 @@ function ProtectionCard({ category, activeSubcategories }: {
 
   return (
     <article className={`${industrial.category} ${motionStyles.hazardCard}`}>
-      <div className={industrial.categoryImage}>
-        <Image src={`${CATEGORY_CARD_ASSETS}/${category.slug}.webp`} alt="" fill loading="lazy" unoptimized />
-      </div>
+      <ViewportImage
+        frameClassName={industrial.categoryImage}
+        rootMargin={CATEGORY_IMAGE_MARGIN}
+        src={`${CATEGORY_CARD_ASSETS}/${category.slug}.webp`}
+        alt=""
+        fill
+        unoptimized
+        fetchPriority="low"
+      />
       <h3 className={industrial.categoryTitle}>
-        <Link className={industrial.categoryTitleLink} href={buildCategoryPagePath(category.slug)}>
+        <Link className={industrial.categoryTitleLink} href={buildCategoryPagePath(category.slug)} prefetch={false}>
           {category.name}
         </Link>
       </h3>
@@ -333,7 +341,7 @@ function ProtectionCard({ category, activeSubcategories }: {
   )
 }
 
-async function CategorySection({ categoryData, locale }: { locale: AppLocale; categoryData: ReturnType<typeof getCategories> }) {
+async function CategorySection({ categoryData, locale }: { locale: AppLocale; categoryData: ReturnType<typeof getNavigationCategories> }) {
   const t = await getTranslations('Home')
 
   const storefrontCategories = await categoryData.catch(() => [])
@@ -360,16 +368,16 @@ async function CategorySection({ categoryData, locale }: { locale: AppLocale; ca
             />
           ))}
           <Link className={`${industrial.category} ${motionStyles.hazardCard}`} href="/about#oem-odm">
-            <div className={`${industrial.categoryImage} ${industrial.categoryShowroom}`}>
-              <Image
-                src={`${CATEGORY_CARD_ASSETS}/oem-odm.webp`}
-                alt=""
-                width={293}
-                height={138}
-                loading="lazy"
-                unoptimized
-              />
-            </div>
+            <ViewportImage
+              frameClassName={`${industrial.categoryImage} ${industrial.categoryShowroom}`}
+              rootMargin={CATEGORY_IMAGE_MARGIN}
+              src={`${CATEGORY_CARD_ASSETS}/oem-odm.webp`}
+              alt=""
+              width={293}
+              height={138}
+              unoptimized
+              fetchPriority="low"
+            />
             <h3 className={industrial.categoryTitle}>{t('oemOdm')}</h3>
             <span className={industrial.categoryRow}>{t('learnMore')}{' '}<MoveRight size={18} aria-hidden="true" />
             </span>
@@ -401,10 +409,11 @@ function FactoryProcurementSection() {
           <p className={industrial.procurementIntro}>{t('exploreOurProductionFacilitiesComplianceDocumentsOemServicesAndCompleted')}</p>
         </div>
         <figure className={industrial.procurementPhoto}>
-          <Image
+          <ViewportImage
             src="https://shop.laifappe.com/homepage/hero/hero04-e302dc0bc7.webp"
             alt={t('ppeProductionAndPackingLineAtLaifappeSFoshanFactory')}
             fill
+            fetchPriority="low"
             sizes="(max-width: 760px) 100vw, (max-width: 1540px) 53vw, 795px"
           />
           <figcaption><MapPin size={14} aria-hidden="true" />{' '}{t('productionAndPackingFoshanChina')}</figcaption>
@@ -1207,12 +1216,12 @@ export function NewHomeFooter() {
         <div className={footer.directory}>
           <nav className={footer.group} aria-label={t('footerProducts')}>
             <h3>{t('products')}</h3>
-            <Link href="/categories/head-protection">{t('headProtection2')}</Link>
-            <Link href="/categories/hand-protection">{t('handProtection2')}</Link>
-            <Link href="/categories/foot-protection">{t('footProtection2')}</Link>
-            <Link href="/categories/body-protection">{t('workwear')}</Link>
-            <Link href="/categories/eye-protection">{t('eyeProtection2')}</Link>
-            <Link href="/categories/fall-protection">{t('fallProtection2')}</Link>
+            <Link href="/categories/head-protection" prefetch={false}>{t('headProtection2')}</Link>
+            <Link href="/categories/hand-protection" prefetch={false}>{t('handProtection2')}</Link>
+            <Link href="/categories/foot-protection" prefetch={false}>{t('footProtection2')}</Link>
+            <Link href="/categories/body-protection" prefetch={false}>{t('workwear')}</Link>
+            <Link href="/categories/eye-protection" prefetch={false}>{t('eyeProtection2')}</Link>
+            <Link href="/categories/fall-protection" prefetch={false}>{t('fallProtection2')}</Link>
           </nav>
           <nav className={footer.group} aria-label={t('footerIndustryGuides')}>
             <h3>{t('industryGuides')}</h3>

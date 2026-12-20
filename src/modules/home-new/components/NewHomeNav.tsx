@@ -22,6 +22,13 @@ import { ContactLinks } from "./ContactMenu"
 
 const brandNameZh = "粤来发劳保"
 
+function canWarmBlog() {
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string }
+  }).connection
+  return !connection?.saveData && !connection?.effectiveType?.includes("2g")
+}
+
 const getNavLinks = (t: CopyTranslator<'Home'>) => ([
   { href: "/", label: t('home') },
   { href: "/products", label: t('products') },
@@ -70,6 +77,27 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
   const t = useTranslations('Home')
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const [warmBlog, setWarmBlog] = useState(false)
+  const blogHover = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cancelHover = () => clearTimeout(blogHover.current)
+  const prepareBlog = () => {
+    if (pathname !== "/blog" && canWarmBlog()) setWarmBlog(true)
+  }
+  // A quick click should start only the navigation request, not a second
+  // full prefetch racing the click while the shared layout is still loading.
+  const scheduleBlog = () => {
+    cancelHover()
+    if (!warmBlog) blogHover.current = setTimeout(prepareBlog, 120)
+  }
+  useEffect(() => cancelHover, [])
+  const blogIntent = {
+    onMouseEnter: scheduleBlog,
+    onMouseLeave: cancelHover,
+    onFocus: scheduleBlog,
+    onBlur: cancelHover,
+    onClick: cancelHover,
+    prefetch: warmBlog,
+  }
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -166,6 +194,7 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
                   className={isActive ? styles.navLinkActive : undefined}
                   href={link.href}
                   key={link.href}
+                  {...(link.href === "/blog" ? blogIntent : {})}
                 >
                   {link.label}
                 </Link>
@@ -219,7 +248,10 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
               aria-expanded={menuOpen}
               aria-label={menuOpen ? t('closeNavigationMenu') : t('openNavigationMenu')}
               className={styles.mobileMenuButton}
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => {
+                if (!menuOpen) prepareBlog()
+                setMenuOpen((open) => !open)
+              }}
               type="button"
             >
               {menuOpen ? <X size={18} strokeWidth={2.2} /> : <Menu size={18} strokeWidth={2.2} />}
@@ -255,6 +287,7 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
                 aria-current={isActiveLink(link.href) ? "page" : undefined}
                 href={link.href}
                 key={link.href}
+                prefetch={!menuOpen ? false : link.href === "/blog" ? warmBlog : undefined}
                 onClick={() => setMenuOpen(false)}
               >
                 {link.label}

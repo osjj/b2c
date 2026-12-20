@@ -55,7 +55,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
 
       {hubs.length > 0 ? (
         <div className={styles.hubGrid}>
-          {hubs.map((hub) => (
+          {hubs.map((hub, index) => (
             <Link
               key={hub.slug}
               href={`/solutions/${hub.slug}`}
@@ -69,6 +69,8 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
                     src={hub.solution.coverImage}
                     alt={hub.solution.title}
                     fill
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={index === 0 ? 'high' : 'auto'}
                     sizes="(max-width: 639px) 94vw, (max-width: 1199px) 46vw, 22vw"
                     className={styles.coverImage}
                   />

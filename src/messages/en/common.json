@@ -1,4 +1,6 @@
 {
   "language": "Language",
-  "currency": "Currency"
+  "currency": "Currency",
+  "loadingPage": "Loading…",
+  "loadingBlog": "Loading guides and articles…"
 }

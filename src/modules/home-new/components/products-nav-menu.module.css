@@ -404,8 +404,11 @@
   font-family: var(--catalog-font);
 }
 
-@media (1024px <= width <= 1199px) {
-  [data-archivo-typography="true"] .desktop .productsLink { font-stretch: 75%; }
+@media (1024px <= width < 1360px) {
+  [data-archivo-typography="true"] .desktop .productsLink {
+    font-family: var(--compact-nav-font, var(--catalog-font));
+    font-stretch: 75%;
+  }
 }
 
 @media (1251px <= width <= 1399px) {
@@ -415,6 +418,11 @@
 [data-industrial-page="true"] .desktop .toggle {
   flex-basis: 30px;
   width: 30px;
+}
+
+[data-industrial-page="true"] .desktop .productsLink {
+  flex: 1;
+  justify-content: center;
 }
 
 [data-industrial-page="true"] .root .toggle:is(:hover,[aria-expanded="true"]) {

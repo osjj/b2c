@@ -7,7 +7,9 @@ import { notFound } from 'next/navigation'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { permanentRedirect } from '@/i18n/navigation'
 import { Metadata } from 'next'
-import { getCategories, getCategoryBySlug, getCategorySubtreeIds } from '@/actions/categories'
+import { cache } from 'react'
+import { getCategoryBySlug as readCategoryBySlug, getCategorySubtreeIds } from '@/actions/categories'
+import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
 import { getProducts } from '@/actions/products'
 import { CatalogCategoryHeader, CatalogListingLayout, CatalogProductResults, CatalogSortForm } from '@/components/store/catalog-listing'
 import { CategorySeoContent } from '@/components/store/category-seo-content'
@@ -16,6 +18,8 @@ import { buildProductCategoryNavigation } from '@/lib/product-category-navigatio
 import { getCategorySeoContent } from '@/lib/category-seo-content'
 import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
+
+const getCategoryBySlug = cache(readCategoryBySlug)
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>
@@ -118,7 +122,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       orderBy: sort.orderBy,
       priceDirection: sort.priceDirection,
     }, locale),
-    getCategories({}, locale),
+    getNavigationCategories(locale),
   ])
 
   if (page > 1 && page > pagination.totalPages) {

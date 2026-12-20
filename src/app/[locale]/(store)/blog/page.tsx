@@ -1,7 +1,7 @@
 import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
-import { getBlogPageLocales } from '@/lib/published-blog-count'
+import { getBlogPageLocales, getBlogSolutionCards, getPublishedBlogPage } from '@/lib/store-blog-data'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { getPageAlternates } from '@/i18n/metadata'
 import { Suspense } from 'react'
@@ -10,13 +10,10 @@ import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
 import { notFound } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
-import { getPublishedBlogPosts } from '@/actions/blog'
 import { BlogIndustrySolutions } from '@/components/store/blog/blog-industry-solutions'
-import { getPublishedSolutionCards } from '@/actions/solutions'
 import { BlogPostCard } from '@/components/store/blog/blog-post-card'
 import { StorePagination } from '@/components/store/store-pagination'
 import {
-  getStoreBlogPageConfig,
   getStoreBlogPageRange,
   getStoreBlogTotalPages,
   normalizeBlogPage,
@@ -61,20 +58,16 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
   const t = await getTranslations('Content')
   const params = await searchParams
   const page = normalizeBlogPage(params.page)
-  const pageConfig = getStoreBlogPageConfig(page)
-  const [{ posts, total }, solutions, availableLocales] = await Promise.all([
-    getPublishedBlogPosts({
-      skip: pageConfig.skip,
-      take: pageConfig.take,
-    }, locale),
-    getPublishedSolutionCards(locale),
+  // Keep both fragment targets in the first render and validate before sending
+  // a status code. The shared client navigation feedback owns the skeleton.
+  const [listing, solutions, availableLocales] = await Promise.all([
+    getPublishedBlogPage(locale, page),
+    getBlogSolutionCards(locale),
     getBlogPageLocales(page),
   ])
+  if (!listing) notFound()
+  const { posts, total } = listing
   const totalPages = getStoreBlogTotalPages(total)
-
-  if (page > 1 && page > totalPages) {
-    notFound()
-  }
 
   const { featuredPost: featured, regularPosts: rest } = splitFeaturedBlogPost(posts, page)
   const visibleRange = getStoreBlogPageRange(page, posts.length, total)
@@ -126,7 +119,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
                           fill
                           sizes="(max-width: 719px) 100vw, 48vw"
                           className={styles.coverImage}
-                          priority
+                          priority={!solutions.length}
                         />
                       ) : (
                         <span className={styles.imageFallback}>{t('noCoverImage')}</span>
@@ -134,8 +127,8 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
                     </div>
                     <div className={styles.featuredCopy}>
                       <p className={styles.eyebrow}>{t('featuredGuide')}</p>
-                      <time dateTime={(featured.publishedAt ?? featured.createdAt).toISOString()} className={styles.sectionMeta}>
-                        {formatDate(featured.publishedAt ?? featured.createdAt, locale)}
+                      <time dateTime={featured.date.toISOString()} className={styles.sectionMeta}>
+                        {formatDate(featured.date, locale)}
                       </time>
                       <h2 className={styles.featuredTitle}>{featured.title}</h2>
                       {featured.excerpt ? (
@@ -165,7 +158,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
                         title={post.title}
                         excerpt={post.excerpt}
                         coverImage={post.coverImage}
-                        date={post.publishedAt ?? post.createdAt}
+                        date={post.date}
                       />
                     ))}
                   </div>

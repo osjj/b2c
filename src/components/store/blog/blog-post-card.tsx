@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl'
-import Image from 'next/image'
+import { ViewportImage } from '@/components/ui/viewport-image'
 import { Link } from '@/i18n/navigation'
 import { ArrowRight } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
@@ -23,10 +23,11 @@ export function BlogPostCard({ slug, title, excerpt, coverImage, date }: BlogPos
     >
       <div className={styles.postMedia}>
         {coverImage ? (
-          <Image
+          <ViewportImage
             src={coverImage}
             alt={title}
             fill
+            fetchPriority="low"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className={styles.coverImage}
           />

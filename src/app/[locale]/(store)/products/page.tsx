@@ -11,6 +11,7 @@ import { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
 import { getProducts } from '@/actions/products'
 import { getCategories } from '@/actions/categories'
+import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
 import { ProductCard } from '@/components/store/product-card'
 import { CatalogListingLayout, CatalogProductResults, CatalogSortForm } from '@/components/store/catalog-listing'
 import styles from '@/components/store/catalog-listing.module.css'
@@ -117,7 +118,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
       orderBy: sort.orderBy,
       priceDirection: sort.priceDirection,
     }, locale),
-    getCategories({}, locale),
+    getNavigationCategories(locale),
     showOverview
       ? getProducts({ activeOnly: true, slugs: spotlight.map(item => item.slug), requireImage: true, limit: spotlight.length }, locale)
           .then(result => result.products)

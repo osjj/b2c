@@ -56,7 +56,10 @@ const metadata = await load('../src/i18n/metadata.ts', {
   './params': localeParams,
 })
 const page = await load('../src/app/[locale]/(store)/categories/page.tsx', {
-  '@/i18n/navigation': { Link: ({ children, href, ...props }) => createElement('a', { href, ...props }, children) },
+  '@/i18n/navigation': { Link: ({ children, href, prefetch, ...props }) => {
+    if (href.startsWith('/categories/')) assert.equal(prefetch, false)
+    return createElement('a', { href, ...props }, children)
+  } },
   '@/i18n/metadata': metadata,
   '@/i18n/params': localeParams,
   'next-intl/server': {
@@ -159,8 +162,9 @@ for (const operation of ['createCategory', 'updateCategory', 'deleteCategory']) 
   else await actions[operation]('id')
   assert.equal(h.writes(), 1)
   assert.deepEqual(h.invalidations, [
-    ['/', 'layout'], ['/admin/categories'], ['published-fr-paths', { expire: 0 }], ['/en/products'], ['/fr/products'],
-    ['published-fr-paths', { expire: 0 }],
+    ['/', 'layout'], ['/admin/categories'], ['published-fr-paths', { expire: 0 }],
+    ['storefront-navigation', { expire: 0 }], ['/en/products'], ['/fr/products'],
+    ['published-fr-paths', { expire: 0 }], ['storefront-navigation', { expire: 0 }],
     ['/en/categories', 'layout'], ['/fr/categories', 'layout'],
   ])
 }

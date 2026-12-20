@@ -13,6 +13,7 @@ import { currencyPreferenceKey, getDefaultCurrency } from "@/lib/currency/config
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { getPublishedFrPaths } from "@/lib/published-fr-paths";
 import { PublishedPathsProvider } from "@/i18n/published-link";
+import { NavigationFeedback } from "@/components/store/navigation-feedback";
 import "../globals.css";
 
 const baseUrl = getSiteUrl()
@@ -172,6 +173,7 @@ export default async function LocaleLayout({
           Static: messages.Static,
           Commerce: messages.Commerce,
         }}>
+          <NavigationFeedback />
           <PublishedPathsProvider paths={paths ? [...paths] : null}>
             <CurrencyProvider locale={locale} settings={settings}>{children}</CurrencyProvider>
           </PublishedPathsProvider>

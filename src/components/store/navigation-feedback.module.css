@@ -1,0 +1,73 @@
+.feedback {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  pointer-events: none;
+}
+
+.track {
+  height: 4px;
+  background: #e4d9cb;
+  overflow: hidden;
+}
+
+.track::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 38%;
+  background: #d4490e;
+  animation: travel 1.15s ease-in-out alternate infinite;
+}
+
+/* Only the thin progress bar is visible on a fast transition. */
+.notice {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  background: #19221f;
+  color: white;
+  border-radius: 6px;
+  box-shadow: 0 4px 22px #12120e30;
+  font: 600 15px/1.35 Archivo, "Segoe UI", sans-serif;
+  animation: appear .12s .2s both;
+}
+
+.preview {
+  width: min(272px, calc(100vw - 68px));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.preview span {
+  height: 40px;
+  --block: linear-gradient(#f4efe6, #f4efe6);
+  background:
+    var(--block) left center / 34% 100%,
+    var(--block) right 3px / 58% 7px,
+    var(--block) right 18px / 58% 4px,
+    var(--block) 70% 29px / 40% 4px;
+  background-repeat: no-repeat;
+  opacity: .65;
+}
+
+@keyframes travel {
+  to { transform: translateX(164%); }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track::before { animation: none; width: 100%; }
+  .notice { animation: none; }
+}
