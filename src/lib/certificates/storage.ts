@@ -127,7 +127,13 @@ async function validatePdf(bytes: Buffer) {
     // Let the reader open the file without credentials, including PDFs with copy/edit restrictions.
     const doc = await task.promise
     if (!doc.numPages) throw new CertificateError(400, invalidPdf)
-    if (await doc.hasJSActions() || hasPdfEntries(await doc.getJSActions()) || hasPdfEntries(await doc.getAttachments())) {
+    // PDF.js 5.6 counts a signature field's missing "actions" property as JavaScript.
+    // Inspect the actions themselves, including those on the widget annotations below.
+    const fields = await doc.getFieldObjects()
+    const hasFieldActions = Object.values(fields ?? {}).some(group =>
+      group.some(field => 'actions' in field && hasPdfEntries(field.actions)),
+    )
+    if (hasFieldActions || hasPdfEntries(await doc.getJSActions()) || hasPdfEntries(await doc.getAttachments())) {
       throw new CertificateError(400, activePdf)
     }
     for (let index = 1; index <= doc.numPages; index++) {

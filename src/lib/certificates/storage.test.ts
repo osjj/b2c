@@ -33,6 +33,46 @@ function restrictedPdf(userPassword = '') {
   }).text('Sample certificate', 10, 10)
 }
 
+// Synthetic PDF structure only. Signature widgets omit the actions property in PDF.js field data.
+function signaturePdf(extra?: 'script' | 'attachment') {
+  const action = extra === 'script' ? '/A << /S /JavaScript /JS (void 0) >>' : ''
+  const annotation = extra === 'attachment'
+    ? '/Subtype /FileAttachment /FS << /F (note.txt) /EF << /F 6 0 R >> >>'
+    : '/Subtype /Stamp /Name /Approved'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /SigFlags 3 >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R 5 0 R] >>',
+    `<< /Type /Annot /Subtype /Widget /FT /Sig /T (Signature) /Rect [0 0 10 10] /V << /Type /Sig >> ${action} >>`,
+    `<< /Type /Annot /Rect [20 20 100 80] ${annotation} >>`,
+  ]
+  if (extra === 'attachment') objects.push('<< /Length 4 >>\nstream\nnote\nendstream')
+  let body = '%PDF-1.7\n'
+  const xref = objects.map((object, index) => {
+    const offset = String(body.length).padStart(10, '0')
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return `${offset} 00000 n \n`
+  })
+  const count = objects.length + 1
+  const trailer = `xref\n0 ${count}\n0000000000 65535 f \n${xref.join('')}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF`
+  return new File([body, trailer], 'signature.pdf', { type: 'application/pdf' })
+}
+
+test('preserves a PDF with a signature widget and a static approval stamp byte for byte', async t => {
+  await usePrivateFixture(t)
+  const file = signaturePdf()
+  const [stored] = await storeCertificateFiles([file])
+  assert.deepEqual(await readCertificateFile(stored), Buffer.from(await file.arrayBuffer()))
+})
+
+test('a signature widget never exempts scripts or attached files from batch validation', async t => {
+  const root = await usePrivateFixture(t)
+  for (const file of [signaturePdf('script'), signaturePdf('attachment')]) {
+    await assert.rejects(storeCertificateFiles([sample, file]), status(400))
+  }
+  assert.deepEqual(await readdir(root), [])
+})
+
 test('preserves the original permission-restricted PDF when opening requires no password', async t => {
   await usePrivateFixture(t)
   const bytes = Buffer.from(restrictedPdf().output('arraybuffer'))
