@@ -330,7 +330,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       },
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
-        label: 'Guantes mecánicos anticorte A5 con protección contra impactos TPR',
+        label: 'Guantes mecánicos anticorte con protección contra impactos TPR',
       },
       {
         href: '/products/en166f-anti-fog-anti-scratch-dustproof-safety-glasses',
@@ -426,7 +426,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     products: [
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
-        label: 'Guantes mecánicos anticorte A5 con protección contra impactos TPR',
+        label: 'Guantes mecánicos anticorte con protección contra impactos TPR',
       },
       {
         href: '/products/blue-nitrile-coated-safety-work-gloves-n518',
@@ -468,7 +468,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     products: [
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
-        label: 'Guantes mecánicos anticorte A5',
+        label: 'Guantes mecánicos anticorte',
       },
       {
         href: '/products/blue-nitrile-coated-safety-work-gloves-n518',
@@ -1123,7 +1123,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       },
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
-        label: 'Guantes mecánicos anticorte A5',
+        label: 'Guantes mecánicos anticorte',
       },
     ],
     cta: {
@@ -1514,7 +1514,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       },
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
-        label: 'Guantes mecánicos antiimpacto A5',
+        label: 'Guantes mecánicos antiimpacto',
       },
       {
         href: '/products/pvc-steel-toe-safety-rain-boots-for-mining-and-industrial',
@@ -1682,7 +1682,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       },
       {
         href: '/products/a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile',
-        label: 'Guantes mecánicos antiimpacto A5',
+        label: 'Guantes mecánicos antiimpacto',
       },
       {
         href: '/products/pvc-steel-toe-safety-rain-boots-for-mining-and-industrial',

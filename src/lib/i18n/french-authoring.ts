@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient, type TranslationStatus } from '@prisma/client'
 import type { NonDefaultLocale } from '@/i18n/routing'
 import { prisma } from '@/lib/prisma'
-import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
+import { productTranslationLabel, productTranslationSource } from './product-translation-source'
 import { localizeCase, publicCaseSelect } from '@/lib/cases/publication'
 import { isLocaleExcluded, type FrenchEntity } from './french-release'
 import { translateLocalizedFields, type FrenchFields, type FrenchTranslator } from './french-text'
@@ -47,10 +47,11 @@ async function readTree(db: Db, kind: FrenchEntity, id: string, locale: NonDefau
           select: {...identity, name: true, options: {select: {...identity, value: true}}},
         }}},
       }})
-      const fields = pickFields(row, productFields)
-      if (fields.specifications != null) fields.specifications = getStorefrontVisibleProductSpecifications(fields.specifications)
+      const fields = { ...pickFields(row, productFields), ...productTranslationSource(row, locale) }
       const units = [unit('productTranslation', row, fields)]
-      for (const image of row.images) units.push(unit('productImageTranslation', image, {alt: image.alt}))
+      for (const image of row.images) units.push(unit('productImageTranslation', image, {
+        alt: productTranslationLabel(image.alt, row.slug, locale),
+      }))
       for (const variant of row.variants) units.push(unit('productVariantTranslation', variant, {name: variant.name, options: variant.options}))
       for (const value of row.attributeValues) {
         units.push(unit('productAttributeValueTranslation', value, {textValue: value.textValue}))

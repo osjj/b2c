@@ -2,7 +2,7 @@ import { Prisma, type TranslationStatus } from '@prisma/client'
 import type { NonDefaultLocale } from '@/i18n/routing'
 import type { PublicationKind } from '../french-publication'
 import { caseViewSchema, hasCasePrivateImages } from '../cases/types'
-import { getStorefrontVisibleProductSpecifications } from '../product-specification-visibility'
+import { productTranslationLabel, productTranslationSource } from './product-translation-source'
 import { isLocaleExcluded } from './french-release'
 import { sameFrenchStructure } from './french-text'
 
@@ -40,7 +40,7 @@ type Row = Record<string, unknown> & { translations: TranslationRow[] }
 function editorFields(definitions: readonly Field[], row: Row, prefix = '', group = ''): FrenchEditorField[] {
   const translated = row.translations[0]
   return definitions.map(([key, label, type = 'text']) => {
-    const source = key === 'specifications' && row[key] != null ? getStorefrontVisibleProductSpecifications(row[key]) : row[key]
+    const source = row[key]
     return {
       key: prefix + key, label: group + label, type, required: !prefix && (key === 'title' || key === 'name'),
       source: display(source, type), value: display(translated?.[key], type),
@@ -69,12 +69,14 @@ export async function readLocaleEditor(tx: Tx, kind: PublicationKind, id: string
   const nested: FrenchEditorField[] = []
   switch (kind) {
     case 'product': {
-      const product = await tx.product.findUnique({ where, select: { ...select,
-        images: { orderBy: { sortOrder: 'asc' }, select: localizedSelect(images, locale) },
+      const product = await tx.product.findUnique({ where, select: { ...select, name: true, specifications: true,
+        images: { orderBy: { sortOrder: 'asc' }, select: { ...localizedSelect(images, locale), alt: true } },
         variants: { orderBy: { id: 'asc' }, select: localizedSelect(variants, locale) },
       } })
-      row = product
-      product?.images.forEach((image, i) => nested.push(...editorFields(images, image, 'image:' + image.id + ':', '图片 ' + (i + 1) + ' · ')))
+      row = product && { ...product, ...productTranslationSource(product, locale) }
+      product?.images.forEach((image, i) => nested.push(...editorFields(images, {
+        ...image, alt: productTranslationLabel(image.alt, product.slug, locale),
+      }, 'image:' + image.id + ':', '图片 ' + (i + 1) + ' · ')))
       product?.variants.forEach((variant, i) => nested.push(...editorFields(variants, variant, 'variant:' + variant.id + ':', '变体 ' + (i + 1) + ' · ')))
       break
     }
