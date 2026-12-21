@@ -1,4 +1,6 @@
-import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { isNonDefaultLocale } from '@/i18n/routing'
+import { buildAlternatePaths } from '@/i18n/alternate-paths'
+import { getPublishedLocalePaths } from '@/lib/published-fr-paths'
 import { getCurrencySettings } from '@/lib/currency/settings'
 import { getSchemaMoney } from '@/lib/currency/schema-money'
 import { localizedOpenGraph } from '@/lib/seo-alternates'
@@ -166,7 +168,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const keywordsFromDb = product.metaKeywords
   const keywords = keywordsFromDb
     ? keywordsFromDb.split(',').map((k: string) => k.trim())
-    : [product.name, product.category?.name, locale === 'fr' ? 'EPI' : 'PPE', t('safetyEquipment'), product.sku].filter(Boolean)
+    : [product.name, product.category?.name, locale === 'fr' ? 'EPI' : locale === 'es' ? 'EPP' : 'PPE', t('safetyEquipment'), product.sku].filter(Boolean)
 
   // OG fields with fallbacks
   const ogTitle = product.ogTitle || title
@@ -266,7 +268,7 @@ export default async function ProductDetailPage({
   const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
   const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
   const productContent = product.content as unknown as ProductContent
-  const publishedFrPaths = locale === 'fr' && productContent ? await getPublishedFrPaths() : undefined
+  const publishedFrPaths = isNonDefaultLocale(locale) && productContent ? await getPublishedLocalePaths(locale) : undefined
   const minimumQuantity = normalizedPriceTiers.length > 0
     ? Math.min(...normalizedPriceTiers.map((tier) => tier.minQuantity)) : null
   const minimumOrderFromTier = minimumQuantity === null ? null : t('arg1Units', { arg1: minimumQuantity })
@@ -317,7 +319,7 @@ export default async function ProductDetailPage({
 
   return (
     <>
-      <PageAlternatePaths alternatePaths={{ en: productPath, fr: product.availableLocales.includes('fr') ? productPath : null }} />
+      <PageAlternatePaths alternatePaths={buildAlternatePaths(productPath, product.availableLocales)} />
       <ProductJsonLd
         product={product}
         locale={locale}

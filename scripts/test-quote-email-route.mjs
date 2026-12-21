@@ -132,6 +132,14 @@ control.rate = '0.81000000'
 assert.equal((await post(french)).status, 200)
 assert.equal(control.records.get(input.submissionId).exchangeRate, '0.92000000')
 assert.equal((await post({ ...french, currency: 'USD' })).status, 409)
-assert.equal((await post({ ...french, locale: 'es' })).status, 400)
+assert.equal((await post({ ...french, locale: 'es' })).status, 409)
+assert.equal((await post({ ...french, locale: 'de' })).status, 400)
+
+reset()
+const spanish = { ...input, locale: 'es' }
+assert.equal((await post(spanish)).status, 200)
+const spanishRecord = control.records.get(input.submissionId)
+assert.match(spanishRecord.textBody, /Language: es/)
+assert.match(spanishRecord.textBody, /Currency: USD/)
 
 process.stdout.write('Fast RFQ route: capture, validation, replay, conflict and deferred delivery checks passed.\n')

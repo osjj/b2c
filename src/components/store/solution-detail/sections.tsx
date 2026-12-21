@@ -1,4 +1,5 @@
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { normalizeAppLocale, type Locale } from '@/i18n/routing'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { Fragment, type ReactNode } from 'react'
 import { StorefrontLink as Link } from '@/i18n/StorefrontLink'
@@ -33,7 +34,7 @@ interface SolutionSectionsProps {
 const INLINE_CONTENT_LINK_CLASS =
   'content-inline-link'
 
-function renderSectionText(text: string, keyPrefix: string, publishedFrPaths?: ReadonlySet<string>) {
+function renderSectionText(text: string, keyPrefix: string, locale: Locale, publishedFrPaths?: ReadonlySet<string>) {
   const pattern = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g
   const parts = text.split(pattern).filter(Boolean)
 
@@ -44,7 +45,7 @@ function renderSectionText(text: string, keyPrefix: string, publishedFrPaths?: R
       const [, label, href] = linkMatch
       const isInternal = href.startsWith('/') && !href.startsWith('//')
       if (isInternal) {
-        const normalizedLink = localizeRichTextLink(href, { locale: publishedFrPaths ? 'fr' : 'en', publishedFrPaths })
+        const normalizedLink = localizeRichTextLink(href, { locale, publishedFrPaths })
         const fallback = 'fallbackLocale' in normalizedLink && normalizedLink.fallbackLocale === 'en'
         return (
           <a
@@ -156,8 +157,9 @@ function TaskCardsGrid({ data }: { data: SectionTaskCardsData }) {
 }
 
 function SectionRenderer({ section, publishedFrPaths }: { section: SolutionSectionItem; publishedFrPaths?: ReadonlySet<string> }) {
+  const locale = normalizeAppLocale(useLocale())
   const t = useTranslations('Content')
-  const renderRichText = (text: string, key: string) => renderSectionText(text, key, publishedFrPaths)
+  const renderRichText = (text: string, key: string) => renderSectionText(text, key, locale, publishedFrPaths)
   const showCta = (href: string) => !publishedFrPaths || canShowStorefrontLink(normalizePublicCtaHref(href), publishedFrPaths)
   const common = (children: ReactNode) => (
     <section id={section.key} className={styles.section}>

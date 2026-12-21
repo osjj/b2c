@@ -6,6 +6,7 @@ import styles from './ppe-logo-picker.module.css'
 const COPY = {
   en: { heading: 'Choose a PPE item', edit: 'Open editor', choose: 'Customize', colors: 'Colors' },
   fr: { heading: 'Choisir un EPI', edit: 'Ouvrir l’éditeur', choose: 'Personnaliser', colors: 'Couleurs' },
+  es: { heading: 'Elegir un artículo de EPP', edit: 'Abrir editor', choose: 'Personalizar', colors: 'Colores' },
 }
 
 type PickerProps = {

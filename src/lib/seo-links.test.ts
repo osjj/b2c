@@ -126,3 +126,11 @@ test('unverified blog and category pagination falls back until the requested Fre
   assert.match(rewriteInternalAttributionLinksInHtml(source, 'fr', new Set(['/categories/boots?page=2'])), /href="\/fr\/categories\/boots\?view=grid&amp;page=2#items"/)
   assert.match(rewriteInternalAttributionLinksInHtml('<a href="/blog?page=2">', 'fr'), /hreflang="en"/)
 })
+
+test('Spanish links localize the RFQ landing page and verified product pages only', () => {
+  const html = '<a href="/downloads/construction-ppe-rfq-template">RFQ</a><a href="/downloads/template.xlsx">XLSX</a>'
+  assert.equal(rewriteInternalAttributionLinksInHtml(html, 'es'), html.replace('/downloads/construction', '/es/downloads/construction'))
+  const page = '<a href="/products?page=2">'
+  assert.match(rewriteInternalAttributionLinksInHtml(page, 'es'), /hreflang="en"/)
+  assert.equal(rewriteInternalAttributionLinksInHtml(page, 'es', new Set(['/products?page=2'])), '<a href="/es/products?page=2">')
+})

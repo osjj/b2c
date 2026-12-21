@@ -9,8 +9,8 @@ import { Link } from '@/i18n/navigation'
 import { ChevronRight, Ruler, Footprints, Info, Clock } from 'lucide-react'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { prisma } from '@/lib/prisma'
-import type { AppLocale } from '@/i18n/routing'
-import { frVisibilityFilter, publishedFrench } from '@/lib/catalog-locale'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
+import { findLocaleTranslation, publishedTranslations, visibilityFilter } from '@/lib/catalog-locale'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
 import { FeaturedSkusSidebar, type SizeGuideFeaturedSku } from './featured-skus-sidebar'
 import { SizeConverter } from './size-converter-client'
@@ -66,13 +66,14 @@ const FEATURED_SKU_CONFIG: SizeGuideFeaturedSku[] = [
 async function getFeaturedSizeGuideSkus(locale: AppLocale): Promise<SizeGuideFeaturedSku[]> {
   try {
     const slugs = FEATURED_SKU_CONFIG.map((item) => item.slug)
+    const isLocalized = isNonDefaultLocale(locale)
     const products = await prisma.product.findMany({
-      where: { slug: { in: slugs }, isActive: true, ...frVisibilityFilter(locale) },
+      where: { slug: { in: slugs }, isActive: true, ...visibilityFilter(locale) },
       select: {
         id: true,
         slug: true,
         name: true,
-        translations: { where: publishedFrench, select: { name: true } },
+        translations: { where: publishedTranslations, select: { locale: true, name: true } },
         _count: { select: { variants: true } },
         price: true,
         sku: true,
@@ -88,12 +89,12 @@ async function getFeaturedSizeGuideSkus(locale: AppLocale): Promise<SizeGuideFea
     return FEATURED_SKU_CONFIG.flatMap((fallback) => {
       const live = bySlug.get(fallback.slug)
       if (!live) return locale === 'en' ? [fallback] : []
-      const name = locale === 'fr' ? live.translations[0]?.name : live.name
+      const name = isLocalized ? findLocaleTranslation(live.translations, locale)?.name : live.name
       if (!name) return []
       return {
         ...fallback,
         id: live.id,
-        requiresVariantSelection: locale === 'fr' && live._count.variants > 0,
+        requiresVariantSelection: isLocalized && live._count.variants > 0,
         name,
         price: Number(live.price),
         sku: live.sku ?? fallback.sku,

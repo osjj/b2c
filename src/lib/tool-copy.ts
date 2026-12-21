@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/routing'
 import en from '../messages/en/tools.json'
 import fr from '../messages/fr/tools.json'
+import es from '../messages/es/tools.json'
 
 export type ToolMessageKey = keyof typeof en
 const keys = Object.keys(en) as ToolMessageKey[]
@@ -30,7 +31,7 @@ function matchTemplate(input: string, parts: string[]) {
 }
 
 export function getToolCopy(locale: Locale) {
-  const labels: typeof en = locale === 'fr' ? fr : en
+  const labels: typeof en = locale === 'fr' ? fr : locale === 'es' ? es : en
   function text(value: string): string
   function text<T extends string | number | null | undefined>(value: T): string | Exclude<T, string>
   function text(value: string | number | null | undefined) {

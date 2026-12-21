@@ -1,6 +1,6 @@
 import type { Category, ProductImage } from '@prisma/client'
 import type { JSX } from 'react'
-import type { AppLocale } from '@/i18n/routing'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
 import { defaultCurrencySettings, type CurrencySettings } from '@/lib/currency/config'
 import { getSchemaMoney } from '@/lib/currency/schema-money'
 import { JsonLd } from './json-ld'
@@ -45,7 +45,7 @@ export function buildProductJsonLd(
   settings: CurrencySettings = defaultCurrencySettings,
 ): Record<string, unknown> {
   const siteOrigin = new URL(baseUrl).origin
-  const localizedBase = locale === 'fr' ? siteOrigin + '/fr' : siteOrigin
+  const localizedBase = isNonDefaultLocale(locale) ? `${siteOrigin}/${locale}` : siteOrigin
   const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
   const offer: Record<string, unknown> = {
     '@type': 'Offer',
@@ -79,7 +79,7 @@ export function buildProductJsonLd(
           minValue: tier.minQuantity,
           ...(tier.maxQuantity !== null && { maxValue: tier.maxQuantity }),
           unitCode: 'H87',
-          unitText: locale === 'fr' ? 'casque' : 'helmet',
+          unitText: locale === 'fr' ? 'casque' : locale === 'es' ? 'casco' : 'helmet',
         },
       }))
     : offer

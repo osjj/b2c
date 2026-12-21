@@ -2,9 +2,9 @@ import 'server-only'
 import type { Prisma } from '@prisma/client'
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
-import type { AppLocale } from '@/i18n/routing'
+import { isNonDefaultLocale, nonDefaultLocales, type AppLocale } from '@/i18n/routing'
 import { STOREFRONT_CATALOG_TAG } from '@/i18n/revalidate'
-import { catalogLocales, categoryCoverage, frVisibilityFilter, publishedFrench } from '@/lib/catalog-locale'
+import { categoryCoverage, publishedLocale, publishedTranslations, visibilityFilter } from '@/lib/catalog-locale'
 import { getCatalogSort, type CatalogSortValue } from '@/lib/catalog-sort'
 import { prisma } from '@/lib/prisma'
 import { PRODUCTS_PAGE_SIZE } from '@/lib/products-pagination'
@@ -18,26 +18,39 @@ const readTaxonomy = unstable_cache(async () => {
   const [rows, translations, counts] = await Promise.all([
     prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
     prisma.categoryTranslation.findMany({
-      where: { ...publishedFrench, category: { isActive: true } },
-      select: { categoryId: true, name: true, description: true, metaTitle: true, metaDescription: true },
+      where: { ...publishedTranslations, category: { isActive: true } },
+      select: { categoryId: true, locale: true, name: true, description: true, metaTitle: true, metaDescription: true },
     }),
-    prisma.product.groupBy({
-      by: ['categoryId'], where: frVisibilityFilter('fr'), _count: { _all: true },
-    }),
+    Promise.all(nonDefaultLocales.map(async locale => ({
+      locale,
+      totals: await prisma.product.groupBy({
+        by: ['categoryId'], where: visibilityFilter(locale), _count: { _all: true },
+      }),
+    }))),
   ])
   return { rows, translations, counts }
-}, ['store-catalog-taxonomy-v1'], catalogCache)
+}, ['store-catalog-taxonomy-v2'], catalogCache)
 
 export const getCatalogCategories = cache(async (locale: AppLocale) => {
   const { rows, translations, counts } = await readTaxonomy()
-  const french = new Map(translations.map(({ categoryId, ...text }) => [categoryId, text]))
-  const { visibleIds, rollupCounts, children } = categoryCoverage(
-    rows.map(row => ({ ...row, translated: french.has(row.id) })),
-    new Map(counts.map(row => [row.categoryId, row._count._all])),
-  )
-  const visible = rows.filter(row => locale === 'en' || visibleIds.has(row.id)).map(row => ({
+  const coverage = counts.map(({ locale: lang, totals }) => {
+    const names = new Map(translations.filter(row => row.locale === lang)
+      .map(({ categoryId, name, description, metaTitle, metaDescription }) =>
+        [categoryId, { name, description, metaTitle, metaDescription }]))
+    return {
+      lang, names,
+      ...categoryCoverage(
+        rows.map(row => ({ ...row, translated: names.has(row.id) })),
+        new Map(totals.map(row => [row.categoryId, row._count._all])),
+      ),
+    }
+  })
+  const current = coverage.find(state => state.lang === locale)
+  // The hierarchy includes all active descendants regardless of translation.
+  const { children } = coverage[0]
+  const visible = rows.filter(row => locale === 'en' || current?.visibleIds.has(row.id)).map(row => ({
     ...row,
-    ...(locale === 'fr' && french.get(row.id)),
+    ...current?.names.get(row.id),
     createdAt: new Date(row.createdAt),
     updatedAt: new Date(row.updatedAt),
   }))
@@ -46,18 +59,23 @@ export const getCatalogCategories = cache(async (locale: AppLocale) => {
 
   return visible.map(row => {
     const parent = row.parentId ? byId.get(row.parentId) : undefined
-    // Match getCategorySubtreeIds. English uses two levels. French rolls up
+    // Match getCategorySubtreeIds. English uses two levels. Other locales roll up
     // every active descendant, including those without their own public page.
     const direct = children.get(row.id) ?? []
     const ids = new Set([row.id, ...direct])
-    for (const id of locale === 'fr' ? ids : direct) {
+    for (const id of current ? ids : direct) {
       for (const child of children.get(id) ?? []) ids.add(child)
     }
+    const availableLocales: AppLocale[] = ['en', ...coverage.filter(state => state.visibleIds.has(row.id)).map(state => state.lang)]
+    const localeProductCounts = Object.fromEntries(
+      coverage.map(state => [state.lang, state.rollupCounts.get(row.id) ?? 0]),
+    )
     return {
       ...row,
       subtreeIds: [...ids],
-      availableLocales: catalogLocales(visibleIds.has(row.id)),
-      frenchProductCount: rollupCounts.get(row.id) ?? 0,
+      availableLocales,
+      localeProductCounts,
+      frenchProductCount: localeProductCounts.fr,
       parent: parent ? { ...parent, children: childrenFor(parent.id) } : null,
       children: childrenFor(row.id),
     }
@@ -84,15 +102,15 @@ type CardFilters = {
 type Scope = { categoryIds: string[]; includeUncategorized?: boolean }
 
 function listingFilter(locale: AppLocale, scope?: Scope, search?: string): Prisma.ProductWhereInput {
-  const where: Prisma.ProductWhereInput = { isActive: true, ...frVisibilityFilter(locale) }
+  const where: Prisma.ProductWhereInput = { isActive: true, ...visibilityFilter(locale) }
   if (scope) {
     const categoryId = { in: scope.categoryIds }
     if (scope.includeUncategorized) where.AND = [{ OR: [{ categoryId }, { categoryId: null }] }]
     else where.categoryId = categoryId
   }
   if (search) where.OR = [
-    locale === 'fr'
-      ? { translations: { some: { ...publishedFrench, name: { contains: search, mode: 'insensitive' } } } }
+    isNonDefaultLocale(locale)
+      ? { translations: { some: { ...publishedLocale(locale), name: { contains: search, mode: 'insensitive' } } } }
       : { name: { contains: search, mode: 'insensitive' } },
     { sku: { contains: search, mode: 'insensitive' } },
   ]
@@ -115,11 +133,12 @@ async function readCards(
   where: Prisma.ProductWhereInput, locale: AppLocale, sort: CatalogSortValue | 'featured',
   take: number, skip = 0, includeCategory = false,
 ) {
+  const localized = isNonDefaultLocale(locale)
   const select = {
     id: true, slug: true, name: true, isActive: true, isFeatured: true, price: true, comparePrice: true,
     categoryId: includeCategory,
-    translations: locale === 'fr' && { where: publishedFrench, select: { name: true } },
-    _count: locale === 'fr' && { select: { variants: true } },
+    translations: localized && { where: publishedLocale(locale), select: { name: true } },
+    _count: localized && { select: { variants: true } },
     images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
     priceTiers: {
       orderBy: { sortOrder: 'asc' },
@@ -127,9 +146,9 @@ async function readCards(
     },
   } as const
   const [rows, categories] = await Promise.all([
-    locale === 'fr' && sort === 'name'
+    localized && sort === 'name'
       ? prisma.productTranslation.findMany({
-        where: { ...publishedFrench, product: where },
+        where: { ...publishedLocale(locale), product: where },
         select: { product: { select } }, skip, take,
         orderBy: [{ name: 'asc' }, { productId: 'asc' }],
       }).then(rows => rows.map(row => row.product))
@@ -138,12 +157,12 @@ async function readCards(
   ])
   const names = new Map(categories.map(row => [row.id, row.name]))
   return rows.flatMap(row => {
-    const name = locale === 'fr' ? row.translations[0]?.name : row.name
+    const name = localized ? row.translations[0]?.name : row.name
     if (name === undefined) return []
     const categoryName = row.categoryId && names.get(row.categoryId)
     return [{
       id: row.id, slug: row.slug, name, isActive: row.isActive, isFeatured: row.isFeatured,
-      requiresVariantSelection: locale === 'fr' && row._count.variants > 0,
+      requiresVariantSelection: localized && row._count.variants > 0,
       category: categoryName ? { name: categoryName } : null,
       images: row.images,
       price: Number(row.price),

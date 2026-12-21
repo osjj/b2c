@@ -1,32 +1,58 @@
 import { buildCategoryPagePath } from './category-pagination'
 import { cache } from 'react'
-import type { AppLocale } from '@/i18n/routing'
+import { isNonDefaultLocale, nonDefaultLocales, type AppLocale, type NonDefaultLocale } from '@/i18n/routing'
 import { prisma } from '@/lib/prisma'
-import { publishedFrench } from '@/lib/localized-content'
+import { publishedFrench, publishedLocale, publishedTranslations } from '@/lib/localized-content'
 import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
 
-export { publishedFrench }
+export { publishedFrench, publishedLocale, publishedTranslations }
 export const productTranslation = {
-  where: publishedFrench,
+  where: publishedTranslations,
   select: {
+    locale: true,
     name: true, description: true, specifications: true, content: true,
     metaTitle: true, metaDescription: true, metaKeywords: true, ogTitle: true, ogDescription: true,
   },
 } as const
 export const categoryTranslation = {
-  where: publishedFrench, select: { name: true, description: true, metaTitle: true, metaDescription: true },
+  where: publishedTranslations,
+  select: { locale: true, name: true, description: true, metaTitle: true, metaDescription: true },
 } as const
-export const imageTranslation = { where: publishedFrench, select: { alt: true } } as const
+export const imageTranslation = { where: publishedTranslations, select: { locale: true, alt: true } } as const
 export const collectionTranslation = {
-  where: publishedFrench, select: { name: true, description: true },
+  where: publishedTranslations,
+  select: { locale: true, name: true, description: true },
 } as const
 
-export function frVisibilityFilter(locale: AppLocale) {
-  return locale === 'fr' ? { isActive: true, translations: { some: publishedFrench } } : {}
+export function visibilityFilter(locale: AppLocale) {
+  return isNonDefaultLocale(locale) ? { isActive: true, translations: { some: publishedLocale(locale) } } : {}
 }
+
+export const frVisibilityFilter = visibilityFilter
 
 export function catalogLocales(hasFrench: boolean): AppLocale[] {
   return hasFrench ? ['en', 'fr'] : ['en']
+}
+
+export function catalogLocalesFromTranslations(
+  translations: ReadonlyArray<{ locale?: string }>,
+  active = true,
+): AppLocale[] {
+  if (!active) return ['en']
+  const present = new Set<NonDefaultLocale>()
+  for (const row of translations) {
+    const lang = typeof row.locale === 'string' ? row.locale : 'fr'
+    if (isNonDefaultLocale(lang)) present.add(lang)
+  }
+  return ['en', ...nonDefaultLocales.filter(lang => present.has(lang))]
+}
+
+export function findLocaleTranslation<T extends { locale?: string }>(
+  translations: readonly T[],
+  locale: AppLocale,
+): T | undefined {
+  if (!isNonDefaultLocale(locale)) return undefined
+  return translations.find(row => (row.locale ?? 'fr') === locale)
 }
 
 /** Queries select just the localizable columns, so IDs, stock, SKU and USD amounts stay authoritative. */
@@ -34,14 +60,21 @@ export function overlayTranslation<Fields extends object, Row extends { translat
   row: Row, locale: AppLocale,
 ): Omit<Row, 'translations'> {
   const { translations, ...base } = row
-  return { ...base, ...(locale === 'fr' ? translations[0] : {}) }
+  if (!isNonDefaultLocale(locale)) return base
+  const matched = findLocaleTranslation(translations as Array<Fields & { locale?: string }>, locale)
+  if (!matched) return base
+  const fields = { ...matched }
+  delete fields.locale
+  return { ...base, ...fields }
 }
 
-export function localizeProductImage<Row extends { alt: string | null; translations: { alt: string | null }[] }>(
+export function localizeProductImage<Row extends { alt: string | null; translations: { locale?: string; alt: string | null }[] }>(
   row: Row, locale: AppLocale,
 ) {
   const { translations, ...image } = row
-  return { ...image, alt: locale === 'fr' ? translations[0]?.alt ?? null : image.alt }
+  if (!isNonDefaultLocale(locale)) return image
+  const matched = findLocaleTranslation(translations, locale)
+  return { ...image, alt: matched?.alt ?? null }
 }
 
 export function storefrontProduct<Row extends { specifications: unknown; translations: object[] }>(row: Row, locale: AppLocale) {
@@ -115,14 +148,15 @@ export function categoryCoverage(nodes: HierarchyNode[], directCounts: Map<strin
   return { visibleIds, rollupCounts, children }
 }
 
-export async function readFrenchCategoryVisibility() {
+export async function readLocaleCategoryVisibility(locale: NonDefaultLocale) {
+  const published = publishedLocale(locale)
   const [categories, counts] = await Promise.all([
     prisma.category.findMany({
       where: { isActive: true },
-      select: { id: true, parentId: true, slug: true, translations: { where: publishedFrench, select: { id: true } } },
+      select: { id: true, parentId: true, slug: true, translations: { where: published, select: { id: true } } },
     }),
     prisma.product.groupBy({
-      by: ['categoryId'], where: frVisibilityFilter('fr'), _count: { _all: true },
+      by: ['categoryId'], where: visibilityFilter(locale), _count: { _all: true },
     }),
   ])
   const coverage = categoryCoverage(
@@ -134,6 +168,21 @@ export async function readFrenchCategoryVisibility() {
     row.id, buildCategoryPagePath(row.slug, row.parentId ? slugs.get(row.parentId) : undefined),
   ]))
   return { ...coverage, paths }
+}
+
+export const getLocaleCategoryVisibility = cache(readLocaleCategoryVisibility)
+
+export async function readAllLocaleCategoryVisibility() {
+  const entries = await Promise.all(
+    nonDefaultLocales.map(async locale => [locale, await readLocaleCategoryVisibility(locale)] as const),
+  )
+  return Object.fromEntries(entries) as Record<NonDefaultLocale, Awaited<ReturnType<typeof readLocaleCategoryVisibility>>>
+}
+
+export const getAllLocaleCategoryVisibility = cache(readAllLocaleCategoryVisibility)
+
+export async function readFrenchCategoryVisibility() {
+  return readLocaleCategoryVisibility('fr')
 }
 
 export const getFrenchCategoryVisibility = cache(readFrenchCategoryVisibility)

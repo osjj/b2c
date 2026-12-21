@@ -35,39 +35,42 @@ const product = {
   attributeValues: [{ attribute: { options: [] }, textValue: 'Leather' }],
 }
 
-test('English detail reads only French publication count on canonical and redirected slugs', async () => {
-  let publishedCount = 1
+test('English detail reads only published locale codes on canonical and redirected slugs', async () => {
+  let translations = [{ locale: 'es' }, { locale: 'fr' }]
   const read = fixture(async ({ where, include, omit }) => {
     assert.equal(where.isActive, true)
     assert.deepEqual(omit, { cost: true })
-    const { _count, ...relations } = include
-    assert.deepEqual(_count.select.translations, { where: published })
+    const { translations: fields, ...relations } = include
+    assert.deepEqual(fields, {
+      where: { locale: { in: ['fr', 'es'] }, status: 'PUBLISHED' }, select: { locale: true },
+    })
     assert.doesNotMatch(JSON.stringify(relations), /"translations":\{/)
     if (where.slug === 'old') return null
     assert.ok(where.id === 'p1' || where.slug === 'boot')
-    return { ...product, _count: { translations: publishedCount } }
+    return { ...product, translations }
   })
   const detail = await read('old', 'en')
   assert.equal(detail.slug, 'boot')
-  assert.deepEqual(detail.availableLocales, ['en', 'fr'])
+  assert.deepEqual(detail.availableLocales, ['en', 'fr', 'es'])
   assert.equal('_count' in detail, false)
   assert.deepEqual(detail.specifications, [{ name: 'Color', value: 'Blue' }])
   assert.equal(detail.variants[0].stock, 5)
   assert.equal(detail.priceTiers[0].price, 10)
   assert.equal(detail.images[0].alt, 'Blue boot')
   assert.equal(detail.attributeValues[0].textValue, 'Leather')
-  publishedCount = 0
+  translations = []
   assert.deepEqual((await read('boot', 'en')).availableLocales, ['en'])
 })
 
 test('French detail keeps publication checks, hides unavailable variants and preserves option keys', async () => {
   const read = fixture(async ({ where, include }) => {
     assert.deepEqual(where, { slug: 'boot', isActive: true, translations: { some: published } })
-    assert.equal(include._count, false)
+    assert.deepEqual(include._count.select.translations.where, { locale: 'es', status: 'PUBLISHED' })
     assert.deepEqual(include.translations.where, published)
     assert.deepEqual(include.variants.include.translations.where, published)
     return {
-      ...product, translations: [{ name: 'Botte' }], attributeValues: [],
+      ...product, translations: [{ locale: 'fr', name: 'Botte' }], attributeValues: [],
+      _count: { translations: 0 },
       images: [{ ...product.images[0], translations: [{ alt: 'Botte bleue' }] }],
       variants: [
         { ...product.variants[0], translations: [{ name: 'Bleu', options: { Pointure: 40 } }] },
@@ -76,6 +79,7 @@ test('French detail keeps publication checks, hides unavailable variants and pre
     }
   })
   const detail = await read('boot', 'fr')
+  assert.deepEqual(detail.availableLocales, ['en', 'fr'])
   assert.equal(detail.name, 'Botte')
   assert.equal(detail.images[0].alt, 'Botte bleue')
   assert.equal(detail.requiresVariantSelection, true)
@@ -83,4 +87,36 @@ test('French detail keeps publication checks, hides unavailable variants and pre
   assert.deepEqual(detail.variants[0].options, { Size: 40 })
   assert.deepEqual(detail.variants[0].optionLabels, { Size: 'Pointure' })
   assert.equal(detail.variants[0].price, 14)
+})
+
+test('Spanish detail and redirects select only Spanish bodies and expose published sibling locales', async () => {
+  const es = { locale: 'es', status: 'PUBLISHED' }
+  const read = fixture(async ({ where, include }) => {
+    assert.deepEqual(where.translations.some, es)
+    assert.deepEqual(include.translations.where, es)
+    assert.deepEqual(include.images.include.translations.where, es)
+    assert.deepEqual(include.variants.include.translations.where, es)
+    assert.deepEqual(include._count.select.translations.where, published)
+    if (where.slug === 'old') return null
+    assert.equal(where.id, 'p1')
+    return {
+      ...product, translations: [{ locale: 'es', name: 'Bota' }], attributeValues: [],
+      _count: { translations: 1 },
+      images: [{ ...product.images[0], translations: [{ locale: 'es', alt: 'Bota azul' }] }],
+      variants: [
+        { ...product.variants[0], translations: [{ locale: 'es', name: 'Azul', options: { Talla: 40 } }] },
+        { sku: 'untranslated', translations: [] },
+      ],
+    }
+  })
+  const detail = await read('old', 'es')
+  assert.deepEqual(detail.availableLocales, ['en', 'fr', 'es'])
+  assert.equal(detail.name, 'Bota')
+  assert.equal(detail.images[0].alt, 'Bota azul')
+  assert.deepEqual(detail.variants.map(v => v.name), ['Azul'])
+  assert.deepEqual(detail.variants[0].optionLabels, { Size: 'Talla' })
+  assert.equal('_count' in detail, false)
+  assert.equal('translations' in detail, false)
+  const unavailable = fixture(async () => ({ ...product, translations: [{ locale: 'fr' }] }))
+  assert.equal(await unavailable('boot', 'es'), null)
 })

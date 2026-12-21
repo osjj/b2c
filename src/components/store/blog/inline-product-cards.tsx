@@ -91,7 +91,7 @@ export async function getInlineProductCards(
     const image = product.image
     const sheet = [
       t('lAIFAPPEProductSpecificationSheet'), name, ...(sku ? [`SKU: ${sku}`] : []),
-      `${getSiteUrl()}${locale === 'fr' ? '/fr' : ''}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
+      `${getSiteUrl()}${locale !== 'en' ? `/${locale}` : ''}${href}`, '', ...specs.map((spec) => `${spec.name}: ${spec.value}`), '', entry.note,
     ].join('\r\n')
     cards.set(slots[cards.size], (
       <aside className={styles.card} aria-label={product.name} data-article-product={product.slug}>

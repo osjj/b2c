@@ -45,7 +45,7 @@ export function ArticleJsonLd({
     dateModified: dateModified.toISOString(),
     author: {
       '@type': 'Organization',
-      name: authorName ?? (locale === 'fr' ? 'Équipe Laifappe' : 'Laifappe Team'),
+      name: authorName ?? (locale === 'fr' ? 'Équipe Laifappe' : locale === 'es' ? 'Equipo Laifappe' : 'Laifappe Team'),
     },
     publisher: {
       '@type': 'Organization',

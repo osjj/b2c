@@ -65,6 +65,23 @@ const COPY = {
     backToStudio: 'Retour au studio',
     closeModal: 'Fermer le studio',
   },
+  es: {
+    kicker: 'Estudio Interactivo de Marcaje OEM',
+    title: 'Previsualiza el logotipo de tu empresa en EPP',
+    sub: 'Elige un artículo y color abajo para probar la ubicación de tu logotipo en tu navegador y enviar la especificación exacta a nuestro equipo OEM.',
+    methods: ['Tampografía', 'Transferencia térmica', 'Serigrafía', 'Bordado', 'Empaque OEM'],
+    tryNow: 'Abrir estudio de logotipos',
+    openFullTool: 'Herramienta completa',
+    tryCard: 'Probar logo',
+    moqPrefix: 'MOQ',
+    customizeAria: 'Personalizar logotipo en',
+    footnote: 'Vista previa conceptual únicamente. Confirma disponibilidad, colores exactos y ubicación certificada con nuestro equipo OEM.',
+    modalTitle: 'Estudio de Vista Previa de Logotipos EPP',
+    quoteTitle: 'Solicitar cotización OEM para este concepto',
+    quoteEyebrow: 'CONSULTA OEM / ODM',
+    backToStudio: 'Volver al estudio',
+    closeModal: 'Cerrar estudio',
+  },
 } as const
 
 export function HomeLogoPreviewStrip({ locale }: { locale: Locale }) {

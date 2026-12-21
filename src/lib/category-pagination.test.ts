@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   buildCategoryPagePath,
   buildCategoryPageTitle,
+  getCategoryPageTranslations,
   MAX_CATEGORY_PAGE,
   normalizeCategoryPage,
 } from './category-pagination'
@@ -47,4 +48,19 @@ test('page titles distinguish subsequent pages without losing suffixes on long m
   assert.ok(long.includes(' - Page 123'))
   assert.ok(long.length <= 60)
   assert.equal(buildCategoryPageTitle('Safety Shoes', Number.NaN), 'Safety Shoes | Laifappe')
+})
+
+test('translated category pagination distinguishes published, shorter and missing listings', () => {
+  const path = '/categories/hand-protection'
+  assert.deepEqual(getCategoryPageTranslations(path, 2, {
+    availableLocales: ['en', 'fr', 'es'], localeProductCounts: { fr: 12, es: 13 },
+  }), {
+    availableLocales: ['en', 'es'], alternatePaths: { en: path, fr: path + '?page=1', es: path },
+  })
+  assert.deepEqual(getCategoryPageTranslations(path, 1, {
+    availableLocales: ['en', 'fr'], localeProductCounts: { fr: 12, es: 13 },
+  }), {
+    availableLocales: ['en', 'fr'], alternatePaths: { en: path, fr: path, es: null },
+  })
+  assert.equal(buildCategoryPageTitle('Guantes', 2, 'es'), 'Guantes - Página 2 | Laifappe')
 })

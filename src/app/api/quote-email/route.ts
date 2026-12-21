@@ -30,7 +30,7 @@ const quoteEmailInputSchema = z.object({
   referrer: z.string().trim().max(1000, 'Referrer is too long.').optional(),
   submissionId: z.string().uuid().optional(),
   quoteNumber: z.string().trim().max(100).optional(),
-  locale: z.enum(['en', 'fr']).optional(),
+  locale: z.enum(['en', 'fr', 'es']).optional(),
   currency: z.enum(['USD', 'EUR']).optional(),
 })
 

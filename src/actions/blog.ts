@@ -1,21 +1,28 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import type { AppLocale } from '@/i18n/routing'
-import { projectPublishedContent, publishedFrench } from '@/lib/localized-content'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
+import { projectPublishedContent, publishedLocale, publishedTranslations } from '@/lib/localized-content'
+
+const alternates = { where: publishedTranslations, select: { locale: true } } as const
 
 export async function getBlogPostBySlug(slug: string, locale: AppLocale = 'en') {
-  const post = await prisma.blogPost.findFirst({
-    where: { slug, isPublished: true, ...(locale === 'fr' && { translations: { some: publishedFrench } }) },
-    include: {
-      translations: {
-        where: publishedFrench,
-        // English metadata only needs to know if a French alternate exists.
-        select: locale === 'fr'
-          ? { title: true, excerpt: true, content: true, seoTitle: true, seoDescription: true, seoKeywords: true }
-          : { id: true },
+  const where = { slug, isPublished: true }
+  if (isNonDefaultLocale(locale)) {
+    // Read only the requested article body. The other translations supply
+    // locale codes for hreflang and the language switch, never their JSON.
+    const translated = await prisma.blogPostTranslation.findFirst({
+      where: { ...publishedLocale(locale), blogPost: where },
+      select: {
+        title: true, excerpt: true, content: true, seoTitle: true, seoDescription: true, seoKeywords: true,
+        blogPost: { omit: { content: true }, include: { translations: alternates } },
       },
-    },
-  })
+    })
+    if (!translated) return null
+    const { blogPost, ...text } = translated
+    return projectPublishedContent({ ...blogPost, ...text }, locale)
+  }
+
+  const post = await prisma.blogPost.findFirst({ where, include: { translations: alternates } })
   return post && projectPublishedContent(post, locale)
 }

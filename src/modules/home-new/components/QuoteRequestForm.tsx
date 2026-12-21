@@ -156,14 +156,18 @@ function getQuoteTrackingContext() {
   }
 }
 
-export function getQuoteCountryCodes(locale: 'en' | 'fr') {
+export function getQuoteCountryCodes(locale: 'en' | 'fr' | 'es') {
   const names = new Intl.DisplayNames([locale], { type: 'region' })
-  const priority = ['+33', '+32', '+41', '+1', '+212', '+213', '+216', '+221', '+225', '+237', '+243']
+  const priorityByLocale: Partial<Record<'fr' | 'es', string[]>> = {
+    fr: ['+33', '+32', '+41', '+1', '+212', '+213', '+216', '+221', '+225', '+237', '+243'],
+    es: ['+52', '+56', '+51', '+57', '+54', '+34', '+1', '+593', '+507', '+502', '+591', '+598', '+595'],
+  }
   const codes = COUNTRY_CODES.map(item => ({
     code: item.code,
-    country: locale === 'fr' ? item.regions.split(' ').map(region => names.of(region)).join(' / ') : item.country,
+    country: locale !== 'en' ? item.regions.split(' ').map(region => names.of(region)).join(' / ') : item.country,
   }))
-  if (locale === 'fr') {
+  const priority = locale !== 'en' ? priorityByLocale[locale] : undefined
+  if (priority) {
     const rank = (code: string) => priority.includes(code) ? priority.indexOf(code) : priority.length
     codes.sort((left, right) => rank(left.code) - rank(right.code))
   }

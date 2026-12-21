@@ -1,5 +1,5 @@
 import { FrenchListActions, FrenchStatusFilter, FrenchRowStatus } from '@/components/admin/french-list-controls'
-import { parseFrenchListFilter } from '@/lib/admin/french-list-filter'
+import { parseFrenchListFilter, parseTranslationLocale, translationLocaleLabels } from '@/lib/admin/french-list-filter'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -26,14 +26,15 @@ function dateLabel(value: string) {
 }
 
 export default async function AdminCasesPage({ searchParams }: {
-  searchParams: Promise<{ search?: string; status?: string; frStatus?: string; page?: string }>
+  searchParams: Promise<{ search?: string; status?: string; frStatus?: string; lang?: string; page?: string }>
 }) {
   const params = await searchParams
   const search = (params.search ?? '').trim().slice(0, 200)
   const parsedStatus = caseStatusSchema.safeParse(params.status)
   const status = parsedStatus.success ? parsedStatus.data : 'all'
+  const locale = parseTranslationLocale(params.lang)
   const frStatus = parseFrenchListFilter(params.frStatus)
-  const cases = await listAdminCases(frStatus)
+  const cases = await listAdminCases(frStatus, locale)
   const searchText = search.toLocaleLowerCase('en')
   const filtered = cases.filter((item) => (status === 'all' || item.status === status)
     && (!searchText || [item.title, item.slug, item.country, item.industry].some((value) => value.toLocaleLowerCase('en').includes(searchText))))
@@ -44,6 +45,7 @@ export default async function AdminCasesPage({ searchParams }: {
   const pageUrl = (destination: number) => {
     const query = new URLSearchParams({ page: String(destination) })
     if (search) query.set('search', search)
+    if (locale !== 'fr') query.set('lang', locale)
     if (frStatus !== 'all') query.set('frStatus', frStatus)
     if (status !== 'all') query.set('status', status)
     return `/admin/cases?${query.toString()}`
@@ -84,12 +86,12 @@ export default async function AdminCasesPage({ searchParams }: {
             {CASE_STATUSES.map((value) => <option key={value} value={value}>{statusLabels[value]}</option>)}
           </select>
         </div>
-        <FrenchStatusFilter value={frStatus} />
+        <FrenchStatusFilter value={frStatus} locale={locale} />
         <Button type="submit" variant="outline" className="min-h-11">Apply filters</Button>
-        {search || status !== 'all' || frStatus !== 'all' ? <Button asChild variant="ghost" className="min-h-11"><Link href="/admin/cases">Clear</Link></Button> : null}
+        {search || status !== 'all' || frStatus !== 'all' || locale !== 'fr' ? <Button asChild variant="ghost" className="min-h-11"><Link href="/admin/cases">Clear</Link></Button> : null}
       </form>
 
-      <FrenchListActions kind="case" eligible={visible.filter(row => row.frStatus).map(row => row.id)}>
+      <FrenchListActions kind="case" locale={locale} eligible={visible.filter(row => row.frStatus).map(row => row.id)}>
         <div className="overflow-hidden rounded-lg border bg-card">
           <Table>
             <TableHeader>
@@ -97,7 +99,7 @@ export default async function AdminCasesPage({ searchParams }: {
                 <TableHead className="w-20">Cover</TableHead>
                 <TableHead>Case / Buyer context</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>法语状态</TableHead>
+                <TableHead>{translationLocaleLabels[locale]}状态</TableHead>
                 <TableHead>Order date</TableHead>
                 <TableHead>Updated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>

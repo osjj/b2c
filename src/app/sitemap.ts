@@ -2,10 +2,11 @@ import { MetadataRoute } from 'next'
 import { prisma } from '@/lib/prisma'
 import { getSiteUrl } from '@/lib/site-url'
 import { normalizeSitemapImageUrls } from '@/lib/sitemap-images'
+import { isNonDefaultLocale, nonDefaultLocales, type NonDefaultLocale } from '@/i18n/routing'
 import { listPublishedCases } from '@/lib/cases/data'
-import { sitemapLanguageEntries } from '@/lib/sitemap-locales'
-import { readFrenchCategoryVisibility } from '@/lib/catalog-locale'
-import { publishedFrench } from '@/lib/localized-content'
+import { sitemapLanguageEntries, type SitemapLocaleDates } from '@/lib/sitemap-locales'
+import { readAllLocaleCategoryVisibility } from '@/lib/catalog-locale'
+import { publishedTranslations } from '@/lib/localized-content'
 
 export const revalidate = 3600
 export const dynamic = 'force-dynamic'
@@ -30,8 +31,8 @@ const SOLUTIONS_HUB_LASTMOD = new Date('2026-05-09')
 const BLOG_HUB_LASTMOD = new Date('2026-05-09')
 const EXCLUDED_SOLUTION_SLUGS = new Set(['ppe-safety-equipment-for-construction-sites'])
 
-const translationDate = { where: publishedFrench, select: { updatedAt: true } }
-type TranslationDates = { translations: { updatedAt: Date }[] }
+const translationDate = { where: publishedTranslations, select: { locale: true, updatedAt: true } }
+type TranslationDates = { translations: { locale: string; updatedAt: Date }[] }
 
 type SitemapProduct = TranslationDates & {
   slug: string
@@ -208,7 +209,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...['/contact', '/faq', '/quote'].map(path => ({ url: baseUrl + path })),
   ]
 
-  const [products, categories, solutions, blogPosts, cases, frenchCategories] = await Promise.all([
+  const [products, categories, solutions, blogPosts, cases, categoryVisibility] = await Promise.all([
     safeQuery<SitemapProduct[]>(
       prisma.product.findMany({
         where: { isActive: true },
@@ -263,7 +264,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       [],
     ),
     safeQuery(listPublishedCases(), []),
-    safeQuery(readFrenchCategoryVisibility().then(data => data.visibleIds), new Set<string>()),
+    safeQuery(
+      readAllLocaleCategoryVisibility().then(all => Object.fromEntries(
+        nonDefaultLocales.map(locale => [locale, all[locale].visibleIds]),
+      ) as Record<NonDefaultLocale, Set<string>>),
+      Object.fromEntries(nonDefaultLocales.map(locale => [locale, new Set<string>()])) as Record<NonDefaultLocale, Set<string>>,
+    ),
   ])
 
   const productPages: MetadataRoute.Sitemap = products.map((product) => ({
@@ -318,30 +324,50 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...buildImageSitemapField(baseUrl, [caseStudy.coverImage]),
   }))
 
-  const translations = new Map<string, Date | undefined>()
+  const translations = new Map<string, SitemapLocaleDates>()
+  const setLocaleDate = (path: string, locale: NonDefaultLocale, updatedAt: Date | undefined) => {
+    const existing = translations.get(path) ?? {}
+    existing[locale] = updatedAt
+    translations.set(path, existing)
+  }
   for (const [section, rows] of [
     ['products', products], ['blog', blogPosts], ['solutions', solutions],
   ] as const) {
     for (const row of rows) {
-      if (row.translations[0]) translations.set('/' + section + '/' + row.slug, row.translations[0].updatedAt)
+      for (const translation of row.translations) {
+        if (isNonDefaultLocale(translation.locale)) {
+          setLocaleDate('/' + section + '/' + row.slug, translation.locale, translation.updatedAt)
+        }
+      }
     }
   }
   for (const category of categories) {
-    if (frenchCategories.has(category.id)) {
-      const segments = [category.parent?.slug, category.slug].filter(Boolean)
-      translations.set('/categories/' + segments.join('/'), category.translations[0]?.updatedAt)
+    const segments = [category.parent?.slug, category.slug].filter(Boolean)
+    const path = '/categories/' + segments.join('/')
+    for (const locale of nonDefaultLocales) {
+      if (categoryVisibility[locale].has(category.id)) {
+        const translation = category.translations.find(item => item.locale === locale)
+        setLocaleDate(path, locale, translation?.updatedAt)
+      }
     }
   }
   for (const record of cases) {
-    if (record.availableLocales.includes('fr')) translations.set('/cases/' + record.slug, undefined)
+    for (const locale of nonDefaultLocales) {
+      if (record.availableLocales.includes(locale)) {
+        setLocaleDate('/cases/' + record.slug, locale, record.localeUpdatedAt?.[locale])
+      }
+    }
   }
 
+  const allStaticLocales: SitemapLocaleDates = Object.fromEntries(
+    nonDefaultLocales.map(locale => [locale, undefined]),
+  )
   const dynamicPages = [...productPages, ...categoryPages, ...solutionPages, ...blogPostPages, ...casePages]
   return [
-    ...staticPages.flatMap(entry => sitemapLanguageEntries(entry, baseUrl, true)),
+    ...staticPages.flatMap(entry => sitemapLanguageEntries(entry, baseUrl, allStaticLocales)),
     ...dynamicPages.flatMap(entry => {
       const path = new URL(entry.url).pathname
-      return sitemapLanguageEntries(entry, baseUrl, translations.has(path), translations.get(path))
+      return sitemapLanguageEntries(entry, baseUrl, translations.get(path) ?? {})
     }),
   ]
 }

@@ -1,4 +1,4 @@
-import type { Locale } from '@/i18n/routing'
+import { isNonDefaultLocale, type Locale } from '@/i18n/routing'
 import { storefrontStaticPaths } from './storefront-static-paths'
 
 const INTERNAL_URL_BASE = 'https://internal.laifappe'
@@ -55,29 +55,31 @@ export function normalizeInternalAttributionLink(
 export interface RichTextLinkContext {
   locale?: Locale
   publishedFrPaths?: ReadonlySet<string>
+  publishedLocalePaths?: ReadonlySet<string>
 }
 
-export function localizeRichTextLink(href: string, { locale = 'en', publishedFrPaths }: RichTextLinkContext) {
+export function localizeRichTextLink(href: string, { locale = 'en', publishedFrPaths, publishedLocalePaths }: RichTextLinkContext) {
   const link = normalizeInternalAttributionLink(href)
   const url = parseInternalHref(link.href)
-  if (locale !== 'fr' || !url) return link
-  const path = url.pathname.replace(/^\/(?:en|fr)(?=\/|$)/, '') || '/'
+  if (!isNonDefaultLocale(locale) || !url) return link
+  const publishedPaths = publishedLocalePaths ?? publishedFrPaths
+  const path = url.pathname.replace(/^\/(?:en|fr|es)(?=\/|$)/, '') || '/'
   const logical = path.replace(/\/$/, '') || '/'
   const suffix = (link.href.match(/[?#][\s\S]*$/) ?? [''])[0]
   // Files and infrastructural namespaces always use their original root.
-  if (/^\/(?:api|admin|_next|downloads|fonts|homepage)(?:\/|$)/.test(path) || /\/[^/]+\.[a-z0-9]+$/i.test(path)) {
+  if (/^\/(?:api|admin|_next|fonts|homepage)(?:\/|$)/.test(path) || /\/[^/]+\.[a-z0-9]+$/i.test(path)) {
     return { ...link, href: path + suffix }
   }
   // A published first page does not imply that the translated collection has a second page.
   const page = url.searchParams.get('page')
-  const pagePath = (logical === '/blog' || logical.startsWith('/categories/')) && page && /^\d+$/.test(page) && Number(page) > 1
+  const pagePath = (logical === '/products' || logical === '/blog' || logical.startsWith('/categories/')) && page && /^\d+$/.test(page) && Number(page) > 1
     ? logical + '?page=' + Number(page)
     : undefined
   const available = pagePath
-    ? publishedFrPaths?.has(pagePath)
-    : storefrontStaticPaths.has(logical) || publishedFrPaths?.has(logical)
+    ? publishedPaths?.has(pagePath)
+    : storefrontStaticPaths.has(logical) || publishedPaths?.has(logical)
   if (available) {
-    return { ...link, href: (path === '/' ? '/fr' : '/fr' + path) + suffix }
+    return { ...link, href: (path === '/' ? `/${locale}` : `/${locale}` + path) + suffix }
   }
   const fallbackLocale = pagePath || /^\/(?:products|categories|blog|solutions|cases)\/.+/.test(logical) ? 'en' as const : undefined
   return { ...link, href: path + suffix, fallbackLocale }
@@ -96,7 +98,8 @@ function decodeAttribute(value: string) {
   })
 }
 
-export function rewriteInternalAttributionLinksInHtml(html: string, locale: Locale = 'en', publishedFrPaths?: ReadonlySet<string>): string {
+export function rewriteInternalAttributionLinksInHtml(html: string, locale: Locale = 'en', publishedLocalePaths?: ReadonlySet<string>): string {
+  const isLocalized = isNonDefaultLocale(locale)
   return html.replace(htmlTokens, tag => {
     if (!/^<a(?=[\s/>])/i.test(tag)) return tag
     const attrs = Array.from(tag.matchAll(anchorAttribute))
@@ -110,14 +113,14 @@ export function rewriteInternalAttributionLinksInHtml(html: string, locale: Loca
       updates.set('download', '')
     } else {
       if (!parseInternalHref(href)) return tag
-      const link = localizeRichTextLink(href, { locale, publishedFrPaths })
+      const link = localizeRichTextLink(href, { locale, publishedLocalePaths })
       if (link.source) updates.set('data-source', link.source)
-      if (locale === 'fr' || link.source || /[?&]source=/.test(href)) updates.set('href', link.href)
+      if (isLocalized || link.source || /[?&]source=/.test(href)) updates.set('href', link.href)
       const fallback = 'fallbackLocale' in link && link.fallbackLocale === 'en'
       if (fallback) {
         updates.set('hreflang', 'en')
         updates.set('data-fallback-locale', 'en')
-      } else if (locale === 'fr' && attrs.some(attr => attr[1].toLowerCase() === 'data-fallback-locale')) {
+      } else if (isLocalized && attrs.some(attr => attr[1].toLowerCase() === 'data-fallback-locale')) {
         updates.set('hreflang', null)
         updates.set('data-fallback-locale', null)
       }

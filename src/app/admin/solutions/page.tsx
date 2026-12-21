@@ -1,5 +1,5 @@
 import { FrenchListActions, FrenchStatusFilter, FrenchRowStatus } from '@/components/admin/french-list-controls'
-import { parseFrenchListFilter } from '@/lib/admin/french-list-filter'
+import { parseFrenchListFilter, parseTranslationLocale, translationLocaleLabels } from '@/lib/admin/french-list-filter'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Plus, Search } from 'lucide-react'
@@ -22,11 +22,12 @@ import { SolutionActions } from './solution-actions'
 export default async function AdminSolutionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; scene?: string }>
+  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; lang?: string; scene?: string }>
 }) {
   const params = await searchParams
   const requestedPage = Number(params.page)
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const locale = parseTranslationLocale(params.lang)
   const frStatus = parseFrenchListFilter(params.frStatus)
   const search = params.search || ''
   const sceneFilter = params.scene
@@ -36,6 +37,7 @@ export default async function AdminSolutionsPage({
     search,
     scene: sceneFilter,
     frStatus,
+    locale,
   })
 
   return (
@@ -65,11 +67,11 @@ export default async function AdminSolutionsPage({
           <option value="all">All Scenes</option>
           {USAGE_SCENES.map(scene => <option key={scene} value={scene}>{formatUsageSceneLabel(scene)}</option>)}
         </select>
-        <FrenchStatusFilter value={frStatus} />
+        <FrenchStatusFilter value={frStatus} locale={locale} />
         <Button type="submit" variant="outline">Apply filters</Button>
       </form>
 
-      <FrenchListActions kind="solution" eligible={solutions.filter(row => row.frStatus).map(row => row.id)}>
+      <FrenchListActions kind="solution" locale={locale} eligible={solutions.filter(row => row.frStatus).map(row => row.id)}>
         <div className="border rounded-lg">
           <Table>
             <TableHeader>
@@ -78,7 +80,7 @@ export default async function AdminSolutionsPage({
                 <TableHead>Title</TableHead>
                 <TableHead>Usage Scenes</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>法语状态</TableHead>
+                <TableHead>{translationLocaleLabels[locale]}状态</TableHead>
                 <TableHead>Order</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>

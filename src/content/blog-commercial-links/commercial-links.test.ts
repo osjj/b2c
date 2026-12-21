@@ -3,6 +3,7 @@ import test from 'node:test'
 import { getBlogCommercialLinks } from '@/lib/blog-commercial-links'
 import { commercialLinks as english } from './en'
 import { commercialLinks as french } from './fr'
+import { commercialLinks as spanish } from './es'
 
 const featuredByTopic = {
   'reflective-rainwear-bulk-buying-guide': 'body-protection/rainwear',
@@ -19,9 +20,9 @@ const featuredByTopic = {
   'construction-respiratory-protection': 'respiratory-protection/half-face-respirators',
 }
 
-test('English and French buyer guides feature the relevant category and preserve quote attribution', () => {
+test('English, French and Spanish buyer guides feature the relevant category and preserve quote attribution', () => {
   for (const [slug, category] of Object.entries(featuredByTopic)) {
-    for (const locale of ['en', 'fr'] as const) {
+    for (const locale of ['en', 'fr', 'es'] as const) {
       const links = getBlogCommercialLinks(slug, locale)
       assert.ok(links?.featuredCategory, slug)
       assert.equal(links.featuredCategory.href, `/categories/${category}`, slug)
@@ -30,11 +31,12 @@ test('English and French buyer guides feature the relevant category and preserve
       assert.equal(links.cta.source, `blog-${slug}`)
     }
     assert.notEqual(english[slug].featuredCategory?.title, french[slug].featuredCategory?.title)
+    assert.notEqual(english[slug].featuredCategory?.title, spanish[slug].featuredCategory?.title)
   }
 })
 
-test('shortlists use distinct product links and canonical destinations in both locales', () => {
-  for (const articles of [english, french]) {
+test('shortlists use distinct product links and canonical destinations in all locales', () => {
+  for (const articles of [english, french, spanish]) {
     for (const [slug, links] of Object.entries(articles)) {
       const productPaths = links.products.map(product => product.href)
       assert.ok(productPaths.length >= 2, slug)
@@ -56,7 +58,7 @@ test('shortlists use distinct product links and canonical destinations in both l
 
 test('receiving checklist separates the mid-article packing example from the glove shortlist', () => {
   const slug = 'bulk-ppe-receiving-inspection-checklist'
-  for (const locale of ['en', 'fr'] as const) {
+  for (const locale of ['en', 'fr', 'es'] as const) {
     const links = getBlogCommercialLinks(slug, locale)
     assert.equal(links?.inlineCategory?.href, '/categories/body-protection/disposable-coveralls')
     assert.equal(links?.inlineCategory?.source, `blog-${slug}`)

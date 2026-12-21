@@ -22,7 +22,7 @@ const fallbackSchema = z.object({
 
 const draftSchema = z.object({
   version: z.literal(1),
-  locale: z.enum(['en', 'fr']).optional(),
+  locale: z.enum(['en', 'fr', 'es']).optional(),
   id: z.string().refine(isGloveMarkingDraftId),
   createdAt: z.number().int().min(0),
   input: z.string().min(1).max(MAX_GLOVE_INPUT_LENGTH),
@@ -60,7 +60,7 @@ function buildMessage(input: string, fallback?: GloveDecodeContext, locale: Loca
 
 /** Store source text and explicit context only; no stored explanation is trusted. */
 export function serializeGloveMarkingInquiry(input: string, draftId: string, fallback?: GloveDecodeContext, now = Date.now(), locale: Locale = 'en'): string {
-  const result = draftSchema.safeParse({ version: 1, ...(locale === 'fr' ? { locale } : {}), id: draftId, createdAt: now, input, ...(fallback !== undefined ? { fallback } : {}) })
+  const result = draftSchema.safeParse({ version: 1, ...(locale !== 'en' ? { locale } : {}), id: draftId, createdAt: now, input, ...(fallback !== undefined ? { fallback } : {}) })
   if (!result.success) {
     throw new Error('The glove label input or edition context is invalid. Review it before preparing an RFQ.')
   }

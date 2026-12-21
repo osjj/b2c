@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getBlogPageLocales, getPublishedBlogPage } from '@/lib/store-blog-data'
 import { getStoreSolutionCards } from '@/lib/store-solution-cards'
+import { buildAlternatePaths } from '@/i18n/alternate-paths'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { getPageAlternates } from '@/i18n/metadata'
 import { Suspense } from 'react'
@@ -75,7 +76,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
 
   return (
     <div className={styles.page}>
-      <PageAlternatePaths alternatePaths={{ en: '/blog', fr: availableLocales.includes('fr') ? '/blog' : null }} />
+      <PageAlternatePaths alternatePaths={buildAlternatePaths('/blog', availableLocales)} />
       <div className={styles.frame}>
         <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <ol>
@@ -97,7 +98,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
               <a href="#articles" className={solutions.length > 0 ? styles.outlineButton : styles.solidButton}>{t('articlesChecklists')}</a>
             </nav>
             <p className={styles.sectionMeta}>
-              {total} article{total === 1 ? '' : 's'}
+              {t('articleCount', { count: total })}
             </p>
           </div>
         </header>
@@ -148,7 +149,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
                     <h2 className={styles.sectionTitle}>
                       {page === 1 ? t('articlesChecklists') : t('latestArticles')}
                     </h2>
-                    <span className={styles.sectionMeta}>{t('page')} {page} {t('articles')} {visibleRange.start}–{visibleRange.end} of {total}
+                    <span className={styles.sectionMeta}>{t('page')} {page} {t('articles')} {t('articleRange', { ...visibleRange, total })}
                     </span>
                   </div>
                   <div className={styles.postGrid}>

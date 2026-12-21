@@ -200,6 +200,98 @@ const PAGE_COPY = {
     guidesIntro: 'Associez votre maquette de logo aux vérifications techniques indispensables avant de lancer un échantillon OEM.',
     guidesCta: 'Lire le guide',
   },
+  es: {
+    metaTitle: 'Herramienta Gratuita de Vista Previa de Logotipo en EPP - Cascos, Chalecos, Chaquetas y Guantes',
+    metaDescription:
+      'Herramienta gratuita en línea de maqueta y vista previa de logotipo en EPP para compradores B2B. Previsualiza tu logotipo en cascos de seguridad, chalecos de alta visibilidad, chaquetas reflectantes y guantes antes de solicitar cotización OEM.',
+    keywords: [
+      'vista previa logotipo casco seguridad',
+      'maqueta chaleco alta visibilidad con logo',
+      'cascos de seguridad personalizados con logo',
+      'EPP personalizado con logotipo',
+      'EPI personalizado empresa',
+      'ubicación logotipo ropa de trabajo',
+      'proveedor EPP OEM personalizado',
+      'guantes de trabajo OEM con logo',
+    ],
+    breadcrumbHome: 'Inicio',
+    breadcrumbTools: 'Herramientas',
+    breadcrumbCurrent: 'Vista Previa de Logotipo EPP',
+    methodsHeading: 'Técnicas de marcaje OEM por tipo de EPP',
+    methodsIntro:
+      'Elige el método adecuado para la carcasa, el tejido o el soporte de punto para que el logotipo permanezca legible frente al uso en obra y el lavado industrial.',
+    tableHeaders: ['Técnica', 'Artículos EPP recomendados', 'MOQ OEM habitual', 'Durabilidad y notas prácticas'],
+    methodRows: [
+      ['Tampografía', 'Cascos de seguridad ABS / HDPE', '500 unidades', 'Tinta industrial de alta adherencia diseñada para carcasas curvas sin debilitar el polímero.'],
+      ['Calcomanía industrial', 'Cascos, diseños multicolores o reflectantes', '500 unidades', 'Película adhesiva impermeable ideal para degradados, insignias de seguridad o emblemas laterales.'],
+      ['Transferencia térmica', 'Chalecos AV, chaquetas de trabajo, guantes recubiertos', '500 unidades / 1.000+ pares', 'Textos pequeños y logotipos multicolores nítidos; mantiene intactas las costuras impermeables sin perforaciones.'],
+      ['Serigrafía', 'Chalecos AV, ropa de trabajo, guantes tejidos', '500 unidades / 1.000+ pares', 'Solución económica de 1 a 3 colores planos para grandes pedidos de contratistas y reposiciones periódicas.'],
+      ['Bordado', 'Chaquetas AV, ropa de trabajo de sarga gruesa', '300–500 unidades', 'Acabado texturizado duradero al lavado industrial; confirmar hilo ignífugo o respaldo sellado cuando corresponda.'],
+    ],
+    placementEyebrow: 'Guía de ubicación',
+    placementHeading: 'Guía de ubicación de logotipos en EPP y ropa de trabajo',
+    placementIntro:
+      'Posiciones estándar y áreas de impresión habituales que los compradores confirman antes de muestrear cascos, chalecos de alta visibilidad, chaquetas y guantes.',
+    placementCards: [
+      {
+        item: 'Casco de seguridad personalizado con logotipo',
+        zones: 'Frente (50 × 35 mm) · Lateral (55 × 30 mm)',
+        note: 'Centra el logotipo principal en la parte frontal lisa sobre la visera, lejos de ranuras de ventilación, anclajes de suspensión y marcados certificados ANSI Z89.1 / EN 397.',
+      },
+      {
+        item: 'Chaleco de alta visibilidad con logotipo',
+        zones: 'Pecho izquierdo / derecho (80–100 mm) · Espalda superior (240–280 mm)',
+        note: 'Ubica los emblemas en zonas libres sobre o entre las cintas retrorreflectantes para mantener la superficie fluorescente exigida por EN ISO 20471 / ANSI 107.',
+      },
+      {
+        item: 'Chaqueta de trabajo reflectante',
+        zones: 'Pecho izquierdo sobre bolsillo (80–100 mm) · Espalda superior (240–280 mm)',
+        note: 'Usa bordado en sarga gruesa o transferencia térmica en chaquetas impermeables con costuras selladas; especifica hilo ignífugo en prendas FR.',
+      },
+      {
+        item: 'Guantes de trabajo recubiertos OEM',
+        zones: 'Dorso de la mano (45 × 35 mm) · Puño elástico (35 × 15 mm)',
+        note: 'Mantén el diseño compacto en tejidos elásticos para evitar grietas y conservar la legibilidad de los pictogramas EN 388 y la talla.',
+      },
+    ],
+    workflowHeading: 'Cómo funciona el muestreo OEM de logotipos',
+    workflowSteps: [
+      { step: '01', title: 'Valida ubicación y colores', body: 'Usa el estudio arriba para alinear color, zona de marcaje y técnica con tu equipo de obra o distribución.' },
+      { step: '02', title: 'Comparte el arte vectorial', body: 'Envía archivos AI, EPS, PDF o PNG en alta resolución con códigos Pantone, cantidades y normas EN/ANSI requeridas.' },
+      { step: '03', title: 'Aprueba la muestra física', body: 'Verificamos adherencia de tinta, densidad de bordado, margen de cintas reflectantes y etiquetado antes de producción.' },
+      { step: '04', title: 'Producción en serie y control de calidad', body: 'Lotes con color consistente, opciones de empaque de marca privada y fotos de inspección preembarque.' },
+    ],
+    categoriesHeading: 'Explora categorías de EPP relacionadas',
+    categoriesSub: 'Revisa modelos reales del catálogo y sus especificaciones técnicas junto con tu concepto de marcaje.',
+    browseCategory: 'Ver categoría',
+    faqHeading: 'Preguntas frecuentes sobre personalización OEM',
+    faqs: [
+      {
+        q: '¿Esta herramienta sube el logotipo de mi empresa a un servidor?',
+        a: 'No. Cualquier archivo PNG, JPG, WebP o SVG seleccionado se previsualiza únicamente en local dentro de tu navegador y nunca se envía ni almacena en nuestros servidores.',
+      },
+      {
+        q: '¿Cuál es la cantidad mínima de pedido (MOQ) para EPP con logotipo personalizado?',
+        a: 'Los mínimos OEM habituales parten de 300–500 unidades para cascos, chalecos y chaquetas de alta visibilidad, y de 1.000–3.000 pares para guantes recubiertos, según modelo y técnica.',
+      },
+      {
+        q: '¿Agregar un logotipo afecta el cumplimiento de EN ISO 20471, ANSI 107 o ANSI Z89.1?',
+        a: 'La ubicación y los materiales son clave. En prendas de alta visibilidad el logotipo debe quedar fuera de las cintas retrorreflectantes y preservar el área fluorescente mínima. En cascos deben usarse tintas sin solventes o calcomanías aprobadas por el fabricante.',
+      },
+      {
+        q: '¿Qué formato de archivo necesitan para muestreo y producción?',
+        a: 'Los archivos vectoriales (AI, EPS o PDF editable) con códigos Pantone ofrecen la mayor precisión para tampografía, serigrafía y bordado. Un PNG a 300 DPI sirve para cotización inicial.',
+      },
+      {
+        q: '¿Puedo previsualizar varios artículos de EPP para un kit completo de contratista?',
+        a: 'Sí. Cambia entre casco, chaleco AV, chaqueta AV y guantes en el estudio, descarga cada vista previa en PNG para revisión interna y combínalos en una sola solicitud de cotización OEM.',
+      },
+    ],
+    guidesEyebrow: 'Guías de compra relacionadas',
+    guidesTitle: 'Normas, códigos de color y aprobación de muestras antes del marcaje en serie',
+    guidesIntro: 'Combina tu maqueta de logotipo con las verificaciones técnicas que confirman los compradores antes de aprobar una muestra OEM.',
+    guidesCta: 'Leer guía',
+  },
 } as const
 
 export const generateMetadata = createPageMetadata(PAGE_PATH, (locale) => {
@@ -226,7 +318,7 @@ export const generateMetadata = createPageMetadata(PAGE_PATH, (locale) => {
 export default async function PpeLogoPreviewPage({ params }: LocalePageProps) {
   const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
-  const typedLocale: Locale = locale === 'fr' ? 'fr' : 'en'
+  const typedLocale: Locale = locale
   const copy = PAGE_COPY[typedLocale]
 
   const siteUrl = getStorefrontBaseUrl(typedLocale)
@@ -355,7 +447,7 @@ export default async function PpeLogoPreviewPage({ params }: LocalePageProps) {
         <section aria-labelledby="matching-categories-heading" data-tool-reading className={[theme.panel, 'p-4 sm:p-7'].join(' ')}>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{typedLocale === 'fr' ? 'Catalogue' : 'Catalog'}</span>
+            <span>{typedLocale === 'fr' ? 'Catalogue' : typedLocale === 'es' ? 'Catálogo' : 'Catalog'}</span>
           </div>
           <h2 id="matching-categories-heading" className="mt-2 text-2xl font-extrabold tracking-tight">
             {copy.categoriesHeading}

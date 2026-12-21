@@ -107,7 +107,7 @@ export function CaseDetail({ caseStudy, preview = false }: { caseStudy: CaseView
                     <table className={styles.procurementTable}>
                       <caption className={styles.srOnly}>{t('productsAndQuantitiesForThisProcurementCase')}</caption>
                       <thead><tr><th scope="col">{t('product')}</th><th scope="col">{t('quantity')}</th><th scope="col">{t('unit')}</th></tr></thead>
-                      <tbody>{c.procurement.map((item, index) => <tr key={`${item.name}-${index}`}><th scope="row"><span className={styles.rowIndex}>{caseNumber(index)}</span><span>{item.href ? <Link href={item.href} prefetch={false} className={styles.procurementLink}>{item.name}<ArrowUpRight size={13} aria-hidden="true" /></Link> : item.name}{item.note && <small>{item.note}</small>}</span></th><td>{item.quantity.toLocaleString(locale === 'fr' ? 'fr' : 'en-GB')}</td><td>{item.unit}</td></tr>)}</tbody>
+                      <tbody>{c.procurement.map((item, index) => <tr key={`${item.name}-${index}`}><th scope="row"><span className={styles.rowIndex}>{caseNumber(index)}</span><span>{item.href ? <Link href={item.href} prefetch={false} className={styles.procurementLink}>{item.name}<ArrowUpRight size={13} aria-hidden="true" /></Link> : item.name}{item.note && <small>{item.note}</small>}</span></th><td>{item.quantity.toLocaleString(locale === 'en' ? 'en-GB' : locale)}</td><td>{item.unit}</td></tr>)}</tbody>
                     </table>
                   </div>
                   <div className={styles.orderActions}>

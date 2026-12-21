@@ -1,5 +1,6 @@
 import { localizedOpenGraph } from '@/lib/seo-alternates'
-import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { isNonDefaultLocale } from '@/i18n/routing'
+import { getPublishedLocalePaths } from '@/lib/published-fr-paths'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -90,7 +91,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const sort = getCatalogSort(sortParam)
 
   if (slug === 'uncategorized') {
-    if (locale === 'fr' && !await getCategoryBySlug('other-supplies', locale)) notFound()
+    if (isNonDefaultLocale(locale) && !await getCategoryBySlug('other-supplies', locale)) notFound()
     permanentRedirect({ href: categoryRedirectPath('other-supplies', null, page, sortParam), locale })
   }
 
@@ -108,13 +109,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Roll up the whole subtree so the parent page keeps its listing after products
   // are moved into more-specific child categories.
-  const [{ products, pagination }, categories, publishedFrPaths] = await Promise.all([
+  const [{ products, pagination }, categories, publishedPaths] = await Promise.all([
     getCatalogListing({
       locale, page, sort: sort.value,
       scope: { categoryIds: category.subtreeIds, includeUncategorized: category.slug === 'other-supplies' },
     }),
     getNavigationCategories(locale),
-    locale === 'fr' ? getPublishedFrPaths() : undefined,
+    isNonDefaultLocale(locale) ? getPublishedLocalePaths(locale) : undefined,
   ])
 
   if (page > 1 && page > pagination.totalPages) {
@@ -154,7 +155,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
       <CatalogListingLayout categories={navigationCategories} activeHref={categoryPath}>
         <CatalogCategoryHeader
-          publishedFrPaths={publishedFrPaths}
+          publishedFrPaths={publishedPaths}
           name={category.name}
           headingTitle={seoContent.headingTitle}
           description={seoContent.heroDescription ?? (isFootProtection ? t('safetyFootwearForConstructionIndustrialWorkAndOn') : category.description)}
@@ -172,7 +173,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         />
         <div className="mt-12">
           <CategorySeoContent
-            publishedFrPaths={publishedFrPaths}
+            publishedFrPaths={publishedPaths}
             category={category}
             productCount={pagination.total}
             childCount={category.children.length}

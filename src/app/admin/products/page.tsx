@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Plus, Search } from 'lucide-react'
 import { listAdminProducts } from '@/lib/admin/content-lists'
-import { parseFrenchListFilter } from '@/lib/admin/french-list-filter'
+import { parseFrenchListFilter, parseTranslationLocale, translationLocaleLabels } from '@/lib/admin/french-list-filter'
 import { FrenchListActions, FrenchStatusFilter } from '@/components/admin/french-list-controls'
 import { getCategories } from '@/actions/categories'
 import { Button } from '@/components/ui/button'
@@ -13,11 +13,12 @@ import { Pagination } from '@/components/admin/pagination'
 export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; category?: string | string[] }>
+  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; lang?: string; category?: string | string[] }>
 }) {
   const params = await searchParams
   const requestedPage = Number(params.page)
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const locale = parseTranslationLocale(params.lang)
   const frStatus = parseFrenchListFilter(params.frStatus)
   const search = params.search || ''
 
@@ -29,7 +30,7 @@ export default async function AdminProductsPage({
     : []
 
   const [{ products, pagination }, categories] = await Promise.all([
-    listAdminProducts({ page, search, categoryIds, frStatus }),
+    listAdminProducts({ page, search, categoryIds, frStatus, locale }),
     getCategories({ includeInactive: true }),
   ])
 
@@ -65,14 +66,14 @@ export default async function AdminProductsPage({
               className="pl-10"
             />
           </div>
-          <FrenchStatusFilter value={frStatus} />
+          <FrenchStatusFilter value={frStatus} locale={locale} />
           <Button type="submit" variant="outline">Search</Button>
         </form>
         <ProductFilters categories={categories} />
       </div>
 
-      <FrenchListActions kind="product" eligible={products.filter(row => row.frStatus).map(row => row.id)}>
-        <SortableProductTable products={products} />
+      <FrenchListActions kind="product" locale={locale} eligible={products.filter(row => row.frStatus).map(row => row.id)}>
+        <SortableProductTable products={products} translationLabel={`${translationLocaleLabels[locale]}状态`} />
       </FrenchListActions>
 
       <Pagination {...pagination} />

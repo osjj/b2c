@@ -1,8 +1,9 @@
 import { Prisma, type TranslationStatus } from '@prisma/client'
+import type { NonDefaultLocale } from '@/i18n/routing'
 import type { PublicationKind } from '../french-publication'
 import { caseViewSchema, hasCasePrivateImages } from '../cases/types'
 import { getStorefrontVisibleProductSpecifications } from '../product-specification-visibility'
-import { isFrenchExcluded } from './french-release'
+import { isLocaleExcluded } from './french-release'
 import { sameFrenchStructure } from './french-text'
 
 type FieldType = 'text' | 'multiline' | 'json'
@@ -56,21 +57,21 @@ const caseTranslationSchema = caseViewSchema.pick({
   timeline: true, gallery: true, relatedLinks: true,
 })
 
-function localizedSelect(fields: readonly Field[]) {
+function localizedSelect(fields: readonly Field[], locale: NonDefaultLocale) {
   const select = Object.fromEntries(fields.map(([key]) => [key, true])) as Record<string, true>
-  return { ...select, id: true, translations: { where: { locale: 'fr' }, select: { ...select, status: true, updatedAt: true } } } as const
+  return { ...select, id: true, translations: { where: { locale }, select: { ...select, status: true, updatedAt: true } } } as const
 }
 
-export async function readFrenchEditor(tx: Tx, kind: PublicationKind, id: string): Promise<FrenchEditor> {
-  const select = { ...localizedSelect(fieldsByKind[kind]), slug: true } as const
+export async function readLocaleEditor(tx: Tx, kind: PublicationKind, id: string, locale: NonDefaultLocale = 'fr'): Promise<FrenchEditor> {
+  const select = { ...localizedSelect(fieldsByKind[kind], locale), slug: true } as const
   const where = { id }
   let row: (Row & { slug: string }) | null
   const nested: FrenchEditorField[] = []
   switch (kind) {
     case 'product': {
       const product = await tx.product.findUnique({ where, select: { ...select,
-        images: { orderBy: { sortOrder: 'asc' }, select: localizedSelect(images) },
-        variants: { orderBy: { id: 'asc' }, select: localizedSelect(variants) },
+        images: { orderBy: { sortOrder: 'asc' }, select: localizedSelect(images, locale) },
+        variants: { orderBy: { id: 'asc' }, select: localizedSelect(variants, locale) },
       } })
       row = product
       product?.images.forEach((image, i) => nested.push(...editorFields(images, image, 'image:' + image.id + ':', '图片 ' + (i + 1) + ' · ')))
@@ -79,7 +80,7 @@ export async function readFrenchEditor(tx: Tx, kind: PublicationKind, id: string
     }
     case 'solution': {
       const solution = await tx.solution.findUnique({ where, select: { ...select,
-        sections: { orderBy: { sort: 'asc' }, select: { ...localizedSelect(sections), key: true } },
+        sections: { orderBy: { sort: 'asc' }, select: { ...localizedSelect(sections, locale), key: true } },
       } })
       row = solution
       solution?.sections.forEach(section => nested.push(...editorFields(sections, section, 'section:' + section.id + ':', section.key + ' · ')))
@@ -92,7 +93,11 @@ export async function readFrenchEditor(tx: Tx, kind: PublicationKind, id: string
   if (!row) throw new FrenchEditorError('找不到对应的英文记录。')
   const translation = row.translations[0]
   return { fields: [...editorFields(fieldsByKind[kind], row), ...nested], status: translation?.status ?? null,
-    updatedAt: translation?.updatedAt.toISOString() ?? null, excluded: isFrenchExcluded(kind, row.slug) }
+    updatedAt: translation?.updatedAt.toISOString() ?? null, excluded: isLocaleExcluded(kind, row.slug, locale) }
+}
+
+export async function readFrenchEditor(tx: Tx, kind: PublicationKind, id: string): Promise<FrenchEditor> {
+  return readLocaleEditor(tx, kind, id, 'fr')
 }
 
 function parseJson(field: FrenchEditorField, raw: string): Prisma.InputJsonValue | null {
@@ -109,9 +114,9 @@ function parseJson(field: FrenchEditorField, raw: string): Prisma.InputJsonValue
   }
 }
 
-export async function writeFrenchEditor(tx: Tx, kind: PublicationKind, id: string, input: FrenchEditorInput) {
-  const current = await readFrenchEditor(tx, kind, id)
-  if (current.excluded) throw new FrenchEditorError('此内容已列入法语跳过清单。')
+export async function writeLocaleEditor(tx: Tx, kind: PublicationKind, id: string, input: FrenchEditorInput, locale: NonDefaultLocale = 'fr') {
+  const current = await readLocaleEditor(tx, kind, id, locale)
+  if (current.excluded) throw new FrenchEditorError(`此内容已列入${locale === 'es' ? '西语' : '法语'}跳过清单。`)
   if (current.updatedAt !== input.expectedUpdatedAt) throw new FrenchEditorError('内容已更新，请重新载入后再保存。')
   const values = input.fields
   const allowed = new Set(current.fields.map(field => field.key))
@@ -124,7 +129,6 @@ export async function writeFrenchEditor(tx: Tx, kind: PublicationKind, id: strin
     if (field.type === 'json') json[field.key] = parseJson(field, raw)
     else strings[field.key] = raw.trim()
   }
-  const locale = 'fr'
   const text = (key: string) => strings[key] || null
   const jsonOrNull = (key: string) => json[key] ?? Prisma.DbNull
   const seoFields = { seoTitle: text('seoTitle'), seoDescription: text('seoDescription'), seoKeywords: text('seoKeywords') }
@@ -186,4 +190,8 @@ export async function writeFrenchEditor(tx: Tx, kind: PublicationKind, id: strin
       await tx.solutionSectionTranslation.upsert({ where: { solutionSectionId_locale: { solutionSectionId: childId, locale } }, create: { solutionSectionId: childId, locale, ...data }, update: data })
     }
   }
+}
+
+export async function writeFrenchEditor(tx: Tx, kind: PublicationKind, id: string, input: FrenchEditorInput) {
+  return writeLocaleEditor(tx, kind, id, input, 'fr')
 }

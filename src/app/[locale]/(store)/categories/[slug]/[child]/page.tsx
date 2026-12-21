@@ -1,5 +1,6 @@
 import { localizedOpenGraph } from '@/lib/seo-alternates'
-import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { isNonDefaultLocale } from '@/i18n/routing'
+import { getPublishedLocalePaths } from '@/lib/published-fr-paths'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { AppLocale } from '@/i18n/routing'
 import { getLocaleParams } from '@/i18n/params'
@@ -136,13 +137,13 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
     permanentRedirect({ href: categoryRedirectPath(category.slug, parent.slug, page, sortParam), locale })
   }
 
-  const [{ products, pagination }, categories, publishedFrPaths] = await Promise.all([
+  const [{ products, pagination }, categories, publishedPaths] = await Promise.all([
     getCatalogListing({
       locale, page, sort: sort.value,
       scope: { categoryIds: category.subtreeIds },
     }),
     getNavigationCategories(locale),
-    locale === 'fr' ? getPublishedFrPaths() : undefined,
+    isNonDefaultLocale(locale) ? getPublishedLocalePaths(locale) : undefined,
   ])
 
   if (page > 1 && page > pagination.totalPages) {
@@ -196,7 +197,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
 
       <CatalogListingLayout categories={navigationCategories} activeHref={activeNavigationHref}>
         <CatalogCategoryHeader
-          publishedFrPaths={publishedFrPaths}
+          publishedFrPaths={publishedPaths}
           name={category.name}
           headingTitle={seoContent.headingTitle}
           description={heroDescription}
@@ -222,7 +223,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
         />
         <div className="mt-12">
           <CategorySeoContent
-            publishedFrPaths={publishedFrPaths}
+            publishedFrPaths={publishedPaths}
             category={category}
             parent={parent}
             productCount={pagination.total}

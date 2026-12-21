@@ -1,7 +1,7 @@
 import 'server-only'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import type { AppLocale } from '@/i18n/routing'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
 import { calculateTierPrice } from './pricing'
 
 type RequestedItem = { productId: string; variantId?: string | null; quantity: number }
@@ -11,17 +11,18 @@ export class UnavailableItemError extends Error {}
 export async function resolveCommerceItems(
   items: RequestedItem[], locale: AppLocale, client: Pick<Prisma.TransactionClient, 'product'> = prisma, omitUnavailable = false,
 ) {
-  const published = { locale: 'fr', status: 'PUBLISHED' as const }
+  const isLocalized = isNonDefaultLocale(locale)
+  const published = isLocalized ? { locale, status: 'PUBLISHED' as const } : { locale: 'fr', status: 'PUBLISHED' as const }
   const products = await client.product.findMany({
     where: { id: { in: [...new Set(items.map(item => item.productId))] }, isActive: true,
-      ...(locale === 'fr' && { translations: { some: published } }) },
+      ...(isLocalized && { translations: { some: published } }) },
     select: {
       id: true, slug: true, name: true, sku: true, price: true,
       translations: { where: published, select: { name: true } },
       _count: { select: { variants: true } },
       images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
       priceTiers: { select: { id: true, minQuantity: true, maxQuantity: true, price: true, sortOrder: true } },
-      variants: { where: locale === 'fr' ? { translations: { some: published } } : {},
+      variants: { where: isLocalized ? { translations: { some: published } } : {},
         select: { id: true, name: true, price: true, sku: true, stock: true, translations: { where: published, select: { name: true } } } },
     },
   })
@@ -33,7 +34,7 @@ export async function resolveCommerceItems(
       throw new UnavailableItemError()
     }
     const variant = item.variantId ? product.variants.find(row => row.id === item.variantId) : undefined
-    if (!variant && (item.variantId || (locale === 'fr' && product._count.variants > 0))) {
+    if (!variant && (item.variantId || (isLocalized && product._count.variants > 0))) {
       if (omitUnavailable) return []
       throw new UnavailableItemError()
     }
@@ -42,7 +43,7 @@ export async function resolveCommerceItems(
     const tierPrice = calculateTierPrice(tiers, item.quantity, base)
     const price = Math.max(0, Number((tierPrice + Number(variant?.price ?? product.price) - base).toFixed(2)))
     return { productId: product.id, slug: product.slug, variantId: variant?.id, quantity: item.quantity, price,
-      name: locale === 'fr' ? (variant ?? product).translations[0].name : (variant ?? product).name,
+      name: isLocalized ? (variant ?? product).translations[0].name : (variant ?? product).name,
       sku: variant?.sku ?? product.sku ?? '', image: product.images[0]?.url ?? '' }
   })
 }

@@ -199,7 +199,7 @@ export default async function ConstructionPpeRfqTemplatePage({ params }: LocaleP
                   data-download-asset="construction-ppe-rfq-template"
                   data-download-source="construction-ppe-rfq-template"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />{t('downloadRfqTemplate')}{locale === 'fr' && ' (EN)'}
+                  <Download className="h-4 w-4" aria-hidden="true" />{t('downloadRfqTemplate')}{locale !== 'en' && ' (EN)'}
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="min-h-11">
@@ -398,7 +398,7 @@ export default async function ConstructionPpeRfqTemplatePage({ params }: LocaleP
                   data-download-asset="construction-ppe-rfq-template"
                   data-download-source="construction-ppe-rfq-template-bottom"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />{t('downloadTemplate')}{locale === 'fr' && ' (EN)'}
+                  <Download className="h-4 w-4" aria-hidden="true" />{t('downloadTemplate')}{locale !== 'en' && ' (EN)'}
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="min-h-11 bg-background">

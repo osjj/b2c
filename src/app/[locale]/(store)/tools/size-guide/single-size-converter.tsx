@@ -35,13 +35,13 @@ function findRow(system: System, value: string) {
 function chartValue(row: SizeRow, system: System, locale: string) {
   if (system === 'cm') return (row.mm / 10).toLocaleString(locale)
   const value = String(row[system])
-  return locale === 'fr' ? value.replace('.', ',') : value
+  return locale === 'fr' || locale === 'es' ? value.replace('.', ',') : value
 }
 
 export function SingleSizeConverter({ onTeamSystem }: { onTeamSystem: (system: TeamSizingSystem) => void }) {
   const { labels, text, locale } = useToolCopy()
-  const [system, setSystem] = useState<System>(locale === 'fr' ? 'eu' : 'usMen')
-  const [entry, setEntry] = useState({ system, value: locale === 'fr' ? '44' : '10' })
+  const [system, setSystem] = useState<System>(locale === 'fr' || locale === 'es' ? 'eu' : 'usMen')
+  const [entry, setEntry] = useState({ system, value: locale === 'fr' || locale === 'es' ? '44' : '10' })
   const [clipboard, setClipboard] = useState<{ mm: number; ok: boolean } | null>(null)
   const sourceRow = findRow(entry.system, entry.value)
   const unavailable = system === 'usWomen' && sourceRow?.usWomen === '—'

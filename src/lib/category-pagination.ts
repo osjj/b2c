@@ -1,5 +1,5 @@
 import { buildPageTitle } from './seo-title'
-import type { AppLocale } from '@/i18n/routing'
+import { nonDefaultLocales, type AppLocale, type NonDefaultLocale } from '@/i18n/routing'
 
 export const CATEGORY_PAGE_SIZE = 12
 const MAX_PRISMA_OFFSET = 2_147_483_647
@@ -8,14 +8,28 @@ const MAX_PRISMA_OFFSET = 2_147_483_647
 export const MAX_CATEGORY_PAGE = Math.floor(MAX_PRISMA_OFFSET / CATEGORY_PAGE_SIZE) + 1
 
 export function getCategoryPageTranslations(
-  path: string, page: number, category: { availableLocales: AppLocale[]; frenchProductCount: number },
+  path: string,
+  page: number,
+  category: {
+    availableLocales: AppLocale[]
+    frenchProductCount?: number
+    localeProductCounts?: Partial<Record<NonDefaultLocale, number>>
+  },
 ) {
-  const published = category.availableLocales.includes('fr')
-  const hasSamePage = published && page <= Math.ceil(category.frenchProductCount / CATEGORY_PAGE_SIZE)
-  return {
-    availableLocales: hasSamePage ? category.availableLocales : ['en'] as AppLocale[],
-    alternatePaths: { en: path, fr: hasSamePage ? path : published ? path + '?page=1' : null },
+  const counts: Partial<Record<NonDefaultLocale, number>> = {
+    ...(category.frenchProductCount !== undefined ? { fr: category.frenchProductCount } : {}),
+    ...category.localeProductCounts,
   }
+  const availableLocales: AppLocale[] = ['en']
+  const alternatePaths: Partial<Record<AppLocale, string | null>> = { en: path }
+  for (const lang of nonDefaultLocales) {
+    const published = category.availableLocales.includes(lang)
+    const count = counts[lang] ?? 0
+    const hasSamePage = published && page <= Math.ceil(count / CATEGORY_PAGE_SIZE)
+    if (hasSamePage) availableLocales.push(lang)
+    alternatePaths[lang] = hasSamePage ? path : published ? path + '?page=1' : null
+  }
+  return { availableLocales, alternatePaths }
 }
 
 function isCategoryPage(page: number): boolean {
@@ -35,7 +49,7 @@ export function buildCategoryPagePath(slug: string, parentSlug?: string | null, 
 
 export function buildCategoryPageTitle(title: string, page = 1, locale: AppLocale = 'en'): string {
   if (!isCategoryPage(page) || page < 2) return buildPageTitle(title, { locale })
-  const suffix = ` - Page ${page}`
+  const suffix = locale === 'es' ? ` - Página ${page}` : ` - Page ${page}`
   // Reserve the suffix before title truncation, so long curated titles still
   // identify the requested page in search results.
   const pageTitle = `${buildPageTitle(title, { locale, includeBrand: false, maxLength: 60 - suffix.length })}${suffix}`

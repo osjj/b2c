@@ -1,7 +1,13 @@
-import type { Locale } from "./routing"
+import { routing, type Locale } from "./routing"
 
 /** A page supplies its verified counterparts. A missing or null entry means unavailable. */
 export type AlternatePaths = Partial<Record<Locale, string | null>>
+
+export function buildAlternatePaths(path: string, availableLocales: readonly Locale[]): AlternatePaths {
+  return Object.fromEntries(
+    routing.locales.map(locale => [locale, availableLocales.includes(locale) ? path : null]),
+  ) as AlternatePaths
+}
 
 const sectionPaths = new Set(["products", "categories", "solutions", "blog", "cases", "tools", "account"])
 
@@ -41,7 +47,7 @@ export function getLanguageSwitchHref(
   }
 
   // The localized router supplies the target prefix, including for public URLs from the CMS.
-  const stripped = alternate.replace(/^\/(en|fr)(?=\/|[?#]|$)/, "")
+  const stripped = alternate.replace(/^\/(?:en|fr|es)(?=\/|[?#]|$)/, "")
   const href = stripped.startsWith("/") ? stripped : "/" + stripped
   if (href.startsWith("//")) return getSectionPath(pathname)
   return href === pathname ? href + search + hash : href

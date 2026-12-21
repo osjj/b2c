@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCartItems, addToCart, updateCartItem, removeFromCart, clearCart } from '@/actions/cart'
+import { normalizeAppLocale } from '@/i18n/routing'
+
+function readCartLocale(request: NextRequest) {
+  return normalizeAppLocale(request.nextUrl.searchParams.get('locale'))
+}
 
 // GET /api/cart - Get cart items
 export async function GET(request: NextRequest) {
   try {
-    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
+    const items = await getCartItems(readCartLocale(request))
     return NextResponse.json({ items })
   } catch (error) {
     console.error('Get cart error:', error)
@@ -28,8 +33,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    await addToCart(productId, quantity, variantId, request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
-    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
+    const locale = readCartLocale(request)
+    await addToCart(productId, quantity, variantId, locale)
+    const items = await getCartItems(locale)
 
     return NextResponse.json({ items })
   } catch (error) {
@@ -55,7 +61,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     await updateCartItem(productId, quantity, variantId)
-    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
+    const items = await getCartItems(readCartLocale(request))
 
     return NextResponse.json({ items })
   } catch (error) {
@@ -86,7 +92,7 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const items = await getCartItems(request.nextUrl.searchParams.get('locale') === 'fr' ? 'fr' : 'en')
+    const items = await getCartItems(readCartLocale(request))
     return NextResponse.json({ items })
   } catch (error) {
     console.error('Delete cart error:', error)

@@ -1,15 +1,15 @@
 import type { AppLocale } from '@/i18n/routing'
 import { getSiteUrl } from './site-url'
 
-const openGraphLocales = { en: 'en_US', fr: 'fr_FR' } as const
-const storefrontLocales = ['en', 'fr'] as const
+const openGraphLocales = { en: 'en_US', fr: 'fr_FR', es: 'es_ES' } as const
+const storefrontLocales = ['en', 'fr', 'es'] as const
 
 export function localizedPageUrl(pathname: string, locale: AppLocale, baseUrl = getSiteUrl()) {
   if (!pathname.startsWith('/') || pathname.startsWith('//') || pathname.includes('\\')) {
     throw new Error('Expected an internal storefront pathname')
   }
   const url = new URL(pathname, baseUrl)
-  const logicalPath = url.pathname.replace(/^\/(?:en|fr)(?=\/|$)/, '').replace(/\/$/, '')
+  const logicalPath = url.pathname.replace(/^\/(?:en|fr|es)(?=\/|$)/, '').replace(/\/$/, '')
   url.pathname = (locale === 'en' ? '' : '/' + locale) + logicalPath || '/'
   url.hash = ''
   return url.href

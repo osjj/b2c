@@ -17,13 +17,13 @@ function parseArgs(args: string[]) {
 }
 
 function revalidationTransport() {
-  const secret = process.env.FR_REVALIDATION_SECRET
-  const address = process.env.FR_REVALIDATION_URL
-  if (!address || !secret) throw new Error('Publishing requires FR_REVALIDATION_URL and FR_REVALIDATION_SECRET')
+  const secret = process.env.I18N_REVALIDATION_SECRET || process.env.FR_REVALIDATION_SECRET
+  const address = process.env.I18N_REVALIDATION_URL || process.env.FR_REVALIDATION_URL
+  if (!address || !secret) throw new Error('Publishing requires I18N_REVALIDATION_URL/FR_REVALIDATION_URL and I18N_REVALIDATION_SECRET/FR_REVALIDATION_SECRET')
   const url = new URL(address)
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   if (url.username || url.password || url.search || url.hash || url.pathname !== '/api/i18n/revalidate' ||
-    !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) throw new Error('Invalid FR_REVALIDATION_URL')
+    !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) throw new Error('Invalid revalidation URL')
   return async (paths: string[], kind: FrenchEntity) => {
     const payload = JSON.stringify({kind, paths})
     try {

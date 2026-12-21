@@ -1,9 +1,10 @@
 import { Prisma, type PrismaClient, type TranslationStatus } from '@prisma/client'
+import type { NonDefaultLocale } from '@/i18n/routing'
 import { prisma } from '@/lib/prisma'
 import { getStorefrontVisibleProductSpecifications } from '@/lib/product-specification-visibility'
 import { localizeCase, publicCaseSelect } from '@/lib/cases/publication'
-import { isFrenchExcluded, type FrenchEntity } from './french-release'
-import { translateFrenchFields, type FrenchFields, type FrenchTranslator } from './french-text'
+import { isLocaleExcluded, type FrenchEntity } from './french-release'
+import { translateLocalizedFields, type FrenchFields, type FrenchTranslator } from './french-text'
 
 type Db = Prisma.TransactionClient
 const productFields = { name: true, description: true, specifications: true, content: true, metaTitle: true,
@@ -13,7 +14,8 @@ const articleFields = {title: true, excerpt: true, seoTitle: true, seoDescriptio
 const caseFields = {title: true, summary: true, country: true, industry: true, buyerProfile: true, coverAlt: true,
   procurement: true, customization: true, sections: true, timeline: true, gallery: true, relatedLinks: true,
   seoTitle: true, seoDescription: true} as const
-const identity = {id: true, translations: {where: {locale: 'fr'}, select: {id: true, status: true}}} as const
+const localeLabel = (locale: NonDefaultLocale) => locale === 'es' ? '西语' : '法语'
+const identityFor = (locale: NonDefaultLocale) => ({id: true, translations: {where: {locale}, select: {id: true, status: true}}}) as const
 const foreignKeys = {
   productTranslation: 'productId', categoryTranslation: 'categoryId', collectionTranslation: 'collectionId',
   blogPostTranslation: 'blogPostId', caseStudyTranslation: 'caseStudyId', solutionTranslation: 'solutionId',
@@ -34,7 +36,8 @@ function pickFields<T extends Record<string, unknown>>(row: T, select: Record<st
   return Object.fromEntries(Object.keys(select).map(key => [key, row[key]]))
 }
 
-async function readTree(db: Db, kind: FrenchEntity, id: string) {
+async function readTree(db: Db, kind: FrenchEntity, id: string, locale: NonDefaultLocale) {
+  const identity = identityFor(locale)
   const where = { id }
   switch (kind) {
     case 'product': {
@@ -86,8 +89,8 @@ async function readTree(db: Db, kind: FrenchEntity, id: string) {
   }
 }
 
-async function insertMissing(db: Db, row: Unit, fields: FrenchFields) {
-  const data: Record<string, unknown> = { ...fields, [foreignKeys[row.model]]: row.owner, locale: 'fr', status: 'DRAFT' }
+async function insertMissing(db: Db, row: Unit, fields: FrenchFields, locale: NonDefaultLocale) {
+  const data: Record<string, unknown> = { ...fields, [foreignKeys[row.model]]: row.owner, locale, status: 'DRAFT' }
   for (const key of ['content', 'specifications', 'options']) {
     if (data[key] === null) data[key] = Prisma.DbNull
   }
@@ -100,38 +103,55 @@ async function insertMissing(db: Db, row: Unit, fields: FrenchFields) {
 }
 
 /** Generate only absent rows. A rerun never overwrites another editor's copy or publication decision. */
-export async function generateFrenchDraft(kind: FrenchEntity, id: string, translator?: FrenchTranslator, client: PrismaClient = prisma) {
-  const before = await readTree(client, kind, id)
-  if (isFrenchExcluded(kind, before.slug)) throw new Error('此内容已列为永久跳过法语翻译')
+export async function generateLocaleDraft(
+  kind: FrenchEntity,
+  id: string,
+  locale: NonDefaultLocale = 'fr',
+  translator?: FrenchTranslator,
+  client: PrismaClient = prisma,
+) {
+  const before = await readTree(client, kind, id, locale)
+  if (isLocaleExcluded(kind, before.slug, locale)) throw new Error(`此内容已列为永久跳过${localeLabel(locale)}翻译`)
   const missing = before.units.filter(row => !row.existing)
   if (!missing.length) return {created: 0, existing: before.units.length}
-  const results = await translateFrenchFields(missing.map(row => row.fields), translator)
+  const results = await translateLocalizedFields(missing.map(row => row.fields), locale, translator)
 
   const created = await client.$transaction(async db => {
-    const after = await readTree(db, kind, id)
+    const after = await readTree(db, kind, id, locale)
     if (after.slug !== before.slug) throw new Error('英文内容已更改，请重新生成')
     const current = new Map(after.units.map(row => [row.model + '/' + row.owner, row]))
     let writes = 0
     for (const [index, source] of missing.entries()) {
       const live = current.get(source.model + '/' + source.owner)
       if (!live || JSON.stringify(live.fields) !== JSON.stringify(source.fields)) throw new Error('英文内容已更改，请重新生成')
-      if (!live.existing) writes += await insertMissing(db, source, results[index])
+      if (!live.existing) writes += await insertMissing(db, source, results[index], locale)
     }
     return writes
   }, {isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000})
   return {created, existing: before.units.length - created}
 }
 
+export async function generateFrenchDraft(kind: FrenchEntity, id: string, translator?: FrenchTranslator, client: PrismaClient = prisma) {
+  return generateLocaleDraft(kind, id, 'fr', translator, client)
+}
+
 /** Run in the caller's transaction so a parent and its owned children change status atomically. */
-export async function setFrenchTreeStatus(db: Db, kind: FrenchEntity, id: string, status: TranslationStatus) {
-  const tree = await readTree(db, kind, id)
-  if (status === 'PUBLISHED' && isFrenchExcluded(kind, tree.slug)) throw new Error('此内容已列为永久跳过法语发布')
-  if (!tree.units[0].existing) throw new Error('请先保存法语草稿')
+export async function setLocaleTreeStatus(
+  db: Db,
+  kind: FrenchEntity,
+  id: string,
+  status: TranslationStatus,
+  locale: NonDefaultLocale = 'fr',
+) {
+  const tree = await readTree(db, kind, id, locale)
+  const label = localeLabel(locale)
+  if (status === 'PUBLISHED' && isLocaleExcluded(kind, tree.slug, locale)) throw new Error(`此内容已列为永久跳过${label}发布`)
+  if (!tree.units[0].existing) throw new Error(`请先保存${label}草稿`)
   if (kind === 'case' && status === 'PUBLISHED') {
     const candidate = await db.caseStudy.findUniqueOrThrow({where: {id}, select: {
-      ...publicCaseSelect, translations: {where: {locale: 'fr'}, select: caseFields},
+      ...publicCaseSelect, translations: {where: {locale}, select: {locale: true, updatedAt: true, ...caseFields}},
     }})
-    if (!localizeCase(candidate, 'fr')) throw new Error('案例包含无效的法语字段或后台专用图片')
+    if (!localizeCase(candidate, locale)) throw new Error(`案例包含无效的${label}字段或后台专用图片`)
   }
   const models = new Map<Model, string[]>()
   for (const row of tree.units) {
@@ -147,7 +167,11 @@ export async function setFrenchTreeStatus(db: Db, kind: FrenchEntity, id: string
     const writer: {updateMany(args: {
       where: {id: {in: string[]}; locale: string}; data: {status: TranslationStatus}
     }): Promise<{count: number}>} = db[model]
-    changed += (await writer.updateMany({where: {id: {in: ids}, locale: 'fr'}, data: {status}})).count
+    changed += (await writer.updateMany({where: {id: {in: ids}, locale}, data: {status}})).count
   }
   return changed
+}
+
+export async function setFrenchTreeStatus(db: Db, kind: FrenchEntity, id: string, status: TranslationStatus) {
+  return setLocaleTreeStatus(db, kind, id, status, 'fr')
 }

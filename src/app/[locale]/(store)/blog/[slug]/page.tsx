@@ -1,7 +1,9 @@
 import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { useTranslations } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { isNonDefaultLocale } from '@/i18n/routing'
+import { buildAlternatePaths } from '@/i18n/alternate-paths'
+import { getPublishedLocalePaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getStorefrontBaseUrl } from '@/i18n/metadata'
@@ -121,7 +123,7 @@ export default async function BlogDetailPage({ params }: Props) {
   const commercialLinks = getBlogCommercialLinks(slug, locale)
   const [inlineProducts, publishedFrPaths] = await Promise.all([
     getInlineProductCards(slug, content?.blocks ?? [], locale, commercialLinks?.products),
-    locale === 'fr' ? getPublishedFrPaths() : undefined,
+    isNonDefaultLocale(locale) ? getPublishedLocalePaths(locale) : undefined,
   ])
   const tocItems = extractTocFromContent(content)
   const faqItems = extractFaqFromContent(content)
@@ -174,7 +176,7 @@ export default async function BlogDetailPage({ params }: Props) {
 
   return (
     <div className={`${styles.page} ${styles.detailPage}`}>
-      <PageAlternatePaths alternatePaths={{ en: postPath, fr: post.availableLocales.includes('fr') ? postPath : null }} />
+      <PageAlternatePaths alternatePaths={buildAlternatePaths(postPath, post.availableLocales)} />
       <ArticleJsonLd
         locale={locale}
         type="BlogPosting"

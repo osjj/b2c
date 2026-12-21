@@ -361,7 +361,7 @@ async function CategorySection({ categoryData, locale }: { locale: AppLocale; ca
           {visible.map((category) => (
             <ProtectionCard
               key={category.slug}
-              category={locale === 'fr' ? { ...category, name: roots.get(category.slug)?.name ?? category.name } : category}
+              category={locale === 'en' ? category : { ...category, name: roots.get(category.slug)?.name ?? category.name }}
               activeSubcategories={roots.get(category.slug)?.children ?? []}
             />
           ))}

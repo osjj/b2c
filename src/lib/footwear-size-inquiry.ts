@@ -33,7 +33,7 @@ const draftRowSchema = z.object({
 
 const draftSchema = z.object({
   version: z.literal(1),
-  locale: z.enum(['en', 'fr']).optional(),
+  locale: z.enum(['en', 'fr', 'es']).optional(),
   id: z.string().refine(isFootwearInquiryDraftId),
   createdAt: z.number().int().min(0),
   sparePercent: z.number().min(0).max(100).refine(value => /^\d+(?:\.\d{1,2})?$/.test(String(value))),
@@ -118,7 +118,7 @@ export function serializeFootwearInquiry(plan: AllocationPlan, draftId: string, 
     throw new Error('Correct the allocation errors before sending a valid plan to the RFQ.')
   }
   const result = draftSchema.safeParse({
-    version: 1, ...(locale === 'fr' ? { locale } : {}), id: draftId, createdAt: now, sparePercent: plan.sparePercent,
+    version: 1, ...(locale !== 'en' ? { locale } : {}), id: draftId, createdAt: now, sparePercent: plan.sparePercent,
     rows: plan.rows.map(row => ({
       model: row.model, color: row.color, system: row.system, size: row.size,
       quantity: row.quantity, orderQuantity: row.orderQuantity, overridden: row.overridden,

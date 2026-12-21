@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ExternalLink, GripVertical } from 'lucide-react'
@@ -38,15 +38,13 @@ interface Product {
 
 interface SortableProductTableProps {
   products: Product[]
+  translationLabel?: string
 }
 
-export function SortableProductTable({ products: initialProducts }: SortableProductTableProps) {
-  const [products, setProducts] = useState(initialProducts)
-
-  // Sync with props when they change (e.g., pagination)
-  useEffect(() => {
-    setProducts(initialProducts)
-  }, [initialProducts])
+export function SortableProductTable({ products: initialProducts, translationLabel = '法语状态' }: SortableProductTableProps) {
+  // A language or page change must use its own status rows immediately.
+  const [edit, setEdit] = useState<{ source: Product[]; rows: Product[] } | null>(null)
+  const products = edit?.source === initialProducts ? edit.rows : initialProducts
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -87,7 +85,7 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
     newProducts.splice(dragIndex, 1)
     newProducts.splice(dropIndex, 0, draggedProduct)
 
-    setProducts(newProducts)
+    setEdit({ source: initialProducts, rows: newProducts })
     setDragIndex(null)
     setDragOverIndex(null)
 
@@ -96,10 +94,9 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
       try {
         await updateProductsOrder(newProducts.map((p) => p.id))
         toast.success('Product order updated')
-      } catch (error) {
+      } catch {
         toast.error('Failed to update order')
-        // Revert on error
-        setProducts(initialProducts)
+        setEdit(current => current?.source === initialProducts ? null : current)
       }
     })
   }
@@ -116,11 +113,12 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
       try {
         await updateProductSortOrder(productId, newOrder)
         // Update local state
-        setProducts((prev) =>
-          prev.map((p) => (p.id === productId ? { ...p, sortOrder: newOrder } : p))
-        )
+        setEdit({
+          source: initialProducts,
+          rows: products.map((p) => (p.id === productId ? { ...p, sortOrder: newOrder } : p)),
+        })
         toast.success('Sort order updated')
-      } catch (error) {
+      } catch {
         toast.error('Failed to update sort order')
       }
     })
@@ -138,7 +136,7 @@ export function SortableProductTable({ products: initialProducts }: SortableProd
             <TableHead>SKU</TableHead>
             <TableHead>Price</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>法语状态</TableHead>
+            <TableHead>{translationLabel}</TableHead>
             <TableHead className="w-28">Actions</TableHead>
           </TableRow>
         </TableHeader>

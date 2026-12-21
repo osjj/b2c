@@ -1,6 +1,7 @@
 import type { AppLocale } from '@/i18n/routing'
 import en from '@/messages/en/content.json'
 import fr from '@/messages/fr/content.json'
+import es from '@/messages/es/content.json'
 
 const procurementBriefs = {
   footwear: {
@@ -24,7 +25,7 @@ const procurementBriefs = {
 export type ProcurementBriefKind = keyof typeof procurementBriefs
 
 export function getProcurementBrief(kind: ProcurementBriefKind, locale: AppLocale = 'en') {
-  const copy = (locale === 'fr' ? fr : en).procurement[kind]
+  const copy = (locale === 'fr' ? fr : locale === 'es' ? es : en).procurement[kind]
   const brief = procurementBriefs[kind]
   return {
     source: brief.source,

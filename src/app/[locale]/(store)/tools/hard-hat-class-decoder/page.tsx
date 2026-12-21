@@ -316,7 +316,7 @@ export default async function HardHatClassDecoderPage({ params }: LocalePageProp
                 href="/categories/head-protection"
                 data-source={LINK_SOURCE}
                 className="inline-flex min-h-11 items-center justify-center rounded-none border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-              >{locale === 'fr' ? 'Voir les casques de sécurité en gros' : 'Browse Wholesale Safety Helmets'}</Link>
+              >{locale === 'fr' ? 'Voir les casques de sécurité en gros' : locale === 'es' ? 'Ver cascos de seguridad al por mayor' : 'Browse Wholesale Safety Helmets'}</Link>
               <Link
                 href={QUOTE_HREF}
                 data-source={LINK_SOURCE}

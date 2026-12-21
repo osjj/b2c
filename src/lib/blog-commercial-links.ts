@@ -1,6 +1,7 @@
 import type { AppLocale } from '@/i18n/routing'
 import { commercialLinks as en } from '@/content/blog-commercial-links/en'
 import { commercialLinks as fr } from '@/content/blog-commercial-links/fr'
+import { commercialLinks as es } from '@/content/blog-commercial-links/es'
 import { normalizeInternalAttributionLink } from '@/lib/seo-links'
 
 export interface BlogCommercialLink {
@@ -40,7 +41,7 @@ function normalizeBlogCommercialLink(
 }
 
 export function getBlogCommercialLinks(slug: string, locale: AppLocale = 'en'): BlogCommercialLinks | undefined {
-  const links = (locale === 'fr' ? fr : en)[slug]
+  const links = (locale === 'fr' ? fr : locale === 'es' ? es : en)[slug]
 
   if (!links) {
     return undefined

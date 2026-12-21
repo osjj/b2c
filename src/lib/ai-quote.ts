@@ -24,7 +24,9 @@ export function buildQuoteItemsFromSelections(
     mergedSelections.set(selection.productId, {
       productId: selection.productId,
       quantity: (existing?.quantity ?? 0) + quantity,
-      reason: (typeof selection.reason === 'string' && selection.reason.trim()) || existing?.reason || (locale === 'fr' ? 'Recommandé pour cette demande' : 'AI Recommended'),
+      reason: (typeof selection.reason === 'string' && selection.reason.trim()) || existing?.reason || (
+        locale === 'fr' ? 'Recommandé pour cette demande' : locale === 'es' ? 'Recomendado para esta solicitud' : 'AI Recommended'
+      ),
     })
   }
 

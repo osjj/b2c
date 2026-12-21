@@ -19,6 +19,8 @@ export function truncateTitle(value: string, maxLength: number, locale: Locale =
 
   const trailingStopwords = locale === 'fr'
     ? /(?:^|\s+)(?:(?:de|du|des|le|la|les|un|une|pour|et|ou|avec|en|sur|par|au|aux)(?:\s+|$))+$/iu
+    : locale === 'es'
+    ? /(?:^|\s+)(?:(?:de|del|el|la|los|las|un|una|unos|unas|para|por|con|en|y|o|e|u|a|al)(?:\s+|$))+$/iu
     : /\b(?:a|an|and|by|for|from|in|of|on|or|the|to|with)$/i
   return candidate
     .slice(0, safeCutoff)

@@ -1,4 +1,4 @@
-import type { Locale } from '@/i18n/routing'
+import { isAppLocale, isNonDefaultLocale, type Locale } from '@/i18n/routing'
 import { getDefaultCurrency, isCurrency } from '@/lib/currency/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { buildQuoteItemsFromSelections } from '@/lib/ai-quote'
@@ -7,15 +7,53 @@ import { generateText, parseJSONResponse } from '@/lib/openai'
 import { searchProductsByEmbedding } from '@/lib/vector-search'
 import type { AiQuoteResponse, AiQuoteSelection } from '@/types/ai-quote'
 
+const localeLanguageNames: Record<Locale, string> = {
+  en: 'English',
+  fr: 'French',
+  es: 'Spanish',
+}
+
 const messages = {
-  invalidDescription: { en: "Please enter at least 5 characters describing your requirements.", fr: "Décrivez vos besoins en au moins cinq caractères." },
-  searchFailed: { en: "Failed to parse your requirements. Please try again.", fr: "Impossible d’analyser vos besoins. Veuillez réessayer." },
-  noCandidates: { en: "No matching products found. Try rephrasing your description.", fr: "Aucun produit correspondant. Essayez de reformuler vos besoins." },
-  selectionFailed: { en: "AI product selection failed. Please try again.", fr: "La sélection de produits a échoué. Veuillez réessayer." },
-  invalidResponse: { en: "Unexpected AI response format. Please try again.", fr: "La réponse reçue est illisible. Veuillez réessayer." },
-  noMatches: { en: "Not enough matching products. Try rephrasing your description.", fr: "Aucun produit adapté. Essayez de préciser votre demande." },
-  serverError: { en: "Server error. Please try again later.", fr: "Une erreur est survenue. Veuillez réessayer plus tard." },
-  invalidOptions: { en: "Please select a supported language and currency.", fr: "Sélectionnez une langue et une devise prises en charge." },
+  invalidDescription: {
+    en: "Please enter at least 5 characters describing your requirements.",
+    fr: "Décrivez vos besoins en au moins cinq caractères.",
+    es: "Describe tus necesidades con al menos 5 caracteres.",
+  },
+  searchFailed: {
+    en: "Failed to parse your requirements. Please try again.",
+    fr: "Impossible d’analyser vos besoins. Veuillez réessayer.",
+    es: "No se pudieron analizar tus requisitos. Inténtalo de nuevo.",
+  },
+  noCandidates: {
+    en: "No matching products found. Try rephrasing your description.",
+    fr: "Aucun produit correspondant. Essayez de reformuler vos besoins.",
+    es: "No se encontraron productos coincidentes. Intenta reformular tu descripción.",
+  },
+  selectionFailed: {
+    en: "AI product selection failed. Please try again.",
+    fr: "La sélection de produits a échoué. Veuillez réessayer.",
+    es: "Error en la selección de productos por IA. Inténtalo de nuevo.",
+  },
+  invalidResponse: {
+    en: "Unexpected AI response format. Please try again.",
+    fr: "La réponse reçue est illisible. Veuillez réessayer.",
+    es: "Formato de respuesta inesperado. Inténtalo de nuevo.",
+  },
+  noMatches: {
+    en: "Not enough matching products. Try rephrasing your description.",
+    fr: "Aucun produit adapté. Essayez de préciser votre demande.",
+    es: "No hay suficientes productos compatibles. Intenta precisar tu solicitud.",
+  },
+  serverError: {
+    en: "Server error. Please try again later.",
+    fr: "Une erreur est survenue. Veuillez réessayer plus tard.",
+    es: "Error del servidor. Inténtalo más tarde.",
+  },
+  invalidOptions: {
+    en: "Please select a supported language and currency.",
+    fr: "Sélectionnez une langue et une devise prises en charge.",
+    es: "Selecciona un idioma y una moneda compatibles.",
+  },
 } as const
 
 function failure(code: keyof typeof messages, locale: Locale, status: number) {
@@ -26,9 +64,9 @@ export async function POST(request: NextRequest) {
   let locale: Locale = 'en'
   try {
     const payload = await request.json().catch(() => null)
-    if (payload?.locale === 'fr') locale = 'fr'
+    if (isAppLocale(payload?.locale)) locale = payload.locale
     const { description, currency = getDefaultCurrency(locale) } = payload ?? {}
-    if ((payload?.locale !== undefined && payload.locale !== 'en' && payload.locale !== 'fr') || !isCurrency(currency)) {
+    if ((payload?.locale !== undefined && !isAppLocale(payload.locale)) || !isCurrency(currency)) {
       return failure('invalidOptions', locale, 400)
     }
     const model = process.env.AI_QUOTE_MODEL || 'gpt-6.2-sol'
@@ -39,9 +77,9 @@ export async function POST(request: NextRequest) {
 
     const query = description.trim()
     let searchText = query
-    if (locale === 'fr') {
+    if (isNonDefaultLocale(locale)) {
       const rewrite = await generateText(
-        'Convert this French procurement request into concise English PPE search terms. Preserve tasks, hazards, quantities and standards. Return only the search terms. Request: ' + JSON.stringify(query),
+        `Convert this ${localeLanguageNames[locale]} procurement request into concise English PPE search terms. Preserve tasks, hazards, quantities and standards. Return only the search terms. Request: ` + JSON.stringify(query),
         undefined, { temperature: 0, maxTokens: 500, model },
       )
       if (!rewrite.success || !rewrite.text?.trim()) return failure('searchFailed', locale, 502)
@@ -85,7 +123,7 @@ Return a strict JSON array. Each item must follow this format:
   {
     "productId": "<candidate product ID>",
     "quantity": 10,
-    "reason": "One concise ${locale === 'fr' ? 'French' : 'English'} sentence explaining why this product fits the requirement."
+    "reason": "One concise ${localeLanguageNames[locale]} sentence explaining why this product fits the requirement."
   }
 ]
 
@@ -93,7 +131,7 @@ Rules:
 1. Only select from the candidate list — do not invent products.
 2. Only include genuinely relevant products. Return at most 8 items.
 3. quantity must be a positive integer. If the user did not specify a headcount, default to 10.
-4. The "reason" field must be written in ${locale === 'fr' ? 'French' : 'English'}.
+4. The "reason" field must be written in ${localeLanguageNames[locale]}.
 5. Do not output markdown, explanations, or extra fields.`
 
     const result = await generateText(prompt, undefined, {

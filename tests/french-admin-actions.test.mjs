@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 const url = process.env.MAILBOX_TEST_DATABASE_URL || process.env.COMMERCE_TEST_DATABASE_URL
 const nodeRequire = createRequire(import.meta.url)
 
-test('French admin actions guard access, publish and withdraw a reviewed translation tree and invalidate both languages', { skip: !url }, async () => {
+test('French and Spanish admin actions isolate edits and publication of the same product and its images', { skip: !url }, async () => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname))
   const db = new PrismaClient({ datasourceUrl: url })
   const state = { admin: false, invalidations: [], db }
@@ -30,7 +30,10 @@ test('French admin actions guard access, publish and withdraw a reviewed transla
   })
   const actionModule = { exports: {} }
   new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(actionModule, actionModule.exports, name => name === 'fixture' ? state : nodeRequire(name))
-  const { getFrenchTranslation, saveFrenchTranslation, generateFrenchTranslation, setFrenchTranslationStatus } = actionModule.exports
+  const {
+    getFrenchTranslation, saveFrenchTranslation, generateFrenchTranslation, setFrenchTranslationStatus,
+    getLocaleTranslation, saveLocaleTranslation, generateLocaleTranslation, setLocaleTranslationStatus,
+  } = actionModule.exports
   const slug = 'qa-editor-' + randomUUID()
   const otherSlug = slug + '-untranslated'
   try {
@@ -41,7 +44,9 @@ test('French admin actions guard access, publish and withdraw a reviewed transla
       () => saveFrenchTranslation('product', product.id, null), () => setFrenchTranslationStatus('product', [product.id], 'PUBLISHED'),
     ]
     for (const action of actions) await assert.rejects(action(), /DENIED/)
+    await assert.rejects(setLocaleTranslationStatus('product', [product.id], 'PUBLISHED', 'es'), /DENIED/)
     state.admin = true
+    assert.equal((await setLocaleTranslationStatus('product', [product.id], 'PUBLISHED', 'en')).ok, false)
     const imageId = product.images[0].id
     const input = { fields: { name: 'Gants de travail', ['image:' + imageId + ':alt']: 'Rouge' }, expectedUpdatedAt: null, status: 'DRAFT' }
     const saved = await saveFrenchTranslation('product', product.id, input)
@@ -57,10 +62,31 @@ test('French admin actions guard access, publish and withdraw a reviewed transla
     const path = '/products/' + slug
     assert.ok(['/en' + path, '/fr' + path, '/sitemap.xml', 'published-fr-paths'].every(item => state.invalidations.includes(item)))
     assert.deepEqual(await setFrenchTranslationStatus('product', ids, 'PUBLISHED'), { ok: true, updated: 0 })
+    const spanish = await getLocaleTranslation('product', product.id, 'es')
+    assert.equal(spanish.editor.status, null)
+    assert.equal(spanish.editor.fields.find(field => field.key === 'name').value, '')
+    assert.deepEqual(await setLocaleTranslationStatus('product', ids, 'PUBLISHED', 'es'), { ok: true, updated: 0 })
+    const esInput = { ...input, fields: { name: 'Guantes de trabajo', ['image:' + imageId + ':alt']: 'Rojo' } }
+    const esSaved = await saveLocaleTranslation('product', product.id, esInput, 'es')
+    assert.equal(esSaved.editor.status, 'DRAFT')
+    assert.equal((await getFrenchTranslation('product', product.id)).editor.status, 'PUBLISHED')
+    const esGenerated = await generateLocaleTranslation('product', product.id, 'es')
+    assert.equal(esGenerated.editor.fields.find(field => field.key === 'name').value, 'Guantes de trabajo')
+    state.invalidations.length = 0
+    assert.deepEqual(await setLocaleTranslationStatus('product', ids, 'PUBLISHED', 'es'), { ok: true, updated: 1 })
+    assert.ok(['/en' + path, '/es' + path, '/sitemap.xml', 'published-es-paths'].every(item => state.invalidations.includes(item)))
     state.invalidations.length = 0
     assert.deepEqual(await setFrenchTranslationStatus('product', ids, 'DRAFT'), { ok: true, updated: 1 })
     assert.ok(state.invalidations.includes('/fr' + path), 'withdrawal invalidates the previously visible URL')
     assert.equal((await db.productTranslation.findUnique({ where })).name, 'Gants de travail')
+    assert.equal((await getLocaleTranslation('product', product.id, 'es')).editor.status, 'PUBLISHED')
+    const images = await db.productImageTranslation.findMany({
+      where: { productImageId: imageId }, orderBy: { locale: 'asc' }, select: { locale: true, alt: true, status: true },
+    })
+    assert.deepEqual(images, [
+      { locale: 'es', alt: 'Rojo', status: 'PUBLISHED' },
+      { locale: 'fr', alt: 'Rouge', status: 'DRAFT' },
+    ])
     assert.equal(await db.productTranslation.count({ where: { productId: other.id } }), 0)
   } finally {
     await db.product.deleteMany({ where: { slug: { in: [slug, otherSlug] } } })

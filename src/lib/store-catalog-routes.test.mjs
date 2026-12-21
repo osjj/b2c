@@ -15,11 +15,13 @@ const mocks = {
   'next-intl/server': { setRequestLocale() {}, getTranslations: async () => key => key },
   'next/navigation': { notFound() { throw new Error('404') } },
   '@/i18n/navigation': { permanentRedirect({ locale, href }) { throw new Error(locale + ' ' + href) } },
+  '@/i18n/alternate-paths': require('../i18n/alternate-paths.ts'),
+  '@/i18n/routing': require('../i18n/routing.ts'),
   '@/i18n/params': { getLocaleParams: params => params },
   '@/components/store/catalog-listing.module.css': { default: {} },
   '@/lib/catalog-sort': require('./catalog-sort.ts'),
   '@/lib/category-pagination': require('./category-pagination.ts'),
-  '@/lib/published-product-count': { getProductsPageLocales: async () => ['en', 'fr'] },
+  '@/lib/published-product-count': { getProductsPageLocales: async () => ['en', 'fr', 'es'] },
   '@/lib/product-category-navigation': { buildProductCategoryNavigation: () => [] },
   '@/modules/home-new/lib/navigation-data': { getNavigationCategories: async () => categories },
   '@/lib/store-catalog-data': {
@@ -49,8 +51,8 @@ const products = loadPage('products')
 const category = loadPage('categories/[slug]')
 const nested = loadPage('categories/[slug]/[child]')
 
-test('catalog returns 404 after the last page in both languages and permits an empty first search page', async () => {
-  for (const locale of ['en', 'fr']) {
+test('catalog returns 404 after the last page in every language and permits an empty first search page', async () => {
+  for (const locale of ['en', 'fr', 'es']) {
     await assert.doesNotReject(products({ page: '2' }, { locale }))
     await assert.rejects(products({ page: '999999' }, { locale }), { message: '404' })
     await assert.doesNotReject(products({ search: 'no-match' }, { locale }))
@@ -63,6 +65,8 @@ test('legacy product filters resolve IDs and slugs while preserving only valid c
     { message: 'en /categories/body-protection?page=2&sort=price-desc' })
   await assert.rejects(products({ category: 'c1', page: '1', sort: 'name' }, { locale: 'fr' }),
     { message: 'fr /categories/body-protection/rainwear?sort=name' })
+  await assert.rejects(products({ category: 'c1', page: '2', sort: 'name' }, { locale: 'es' }),
+    { message: 'es /categories/body-protection/rainwear?page=2&sort=name' })
   await assert.rejects(products({ category: 'p1', page: '0', sort: ['name', 'catalog'] }),
     { message: 'en /categories/body-protection' })
   await assert.doesNotReject(products({ category: 'unknown' }))

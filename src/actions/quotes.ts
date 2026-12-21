@@ -2,7 +2,7 @@
 
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
-import type { AppLocale } from '@/i18n/routing'
+import { isAppLocale, type AppLocale } from '@/i18n/routing'
 import { createHash } from 'node:crypto'
 import { commerceSelectionSchema } from '@/lib/currency/commerce'
 import { readCommerceSnapshot } from '@/lib/currency/snapshot'
@@ -10,7 +10,7 @@ import { convertMoneyUnits } from '@/lib/currency/money'
 import { resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
 
 const quoteSchema = z.object({
-  locale: z.enum(['en', 'fr']).optional(),
+  locale: z.enum(['en', 'fr', 'es']).optional(),
   currency: z.enum(['USD', 'EUR']).optional(),
   submissionId: z.uuid().optional(),
   name: z.string().min(1, 'nameRequired'),
@@ -54,7 +54,7 @@ const quoteReceiptSchema = z.object({
 
 // Rehydrate a saved list from published catalog data when its display language changes.
 export async function getVisibleCommerceItems(items: { productId: string; variantId?: string; quantity: number }[], locale: AppLocale) {
-  if (locale !== 'en' && locale !== 'fr') return []
+  if (!isAppLocale(locale)) return []
   const result = z.array(z.object({
     productId: z.string().min(1), variantId: z.string().optional(), quantity: z.number().int().positive(),
   })).safeParse(items)

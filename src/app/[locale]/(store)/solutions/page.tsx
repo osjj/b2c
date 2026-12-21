@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
+import { nonDefaultLocales } from '@/i18n/routing'
 import { createPageMetadata } from '@/i18n/metadata'
 import { Suspense } from 'react'
 import Image from 'next/image'
@@ -80,19 +81,23 @@ export default async function SolutionsPage({
   const sceneFilter = USAGE_SCENES.find(scene => scene === params.scene)
   const pageConfig = getStoreSolutionsPageConfig(page)
 
-  const [cards, categories, frenchCards] = await Promise.all([
+  const [cards, categories, translatedPaths] = await Promise.all([
     getStoreSolutionCards(locale),
     getNavigationCategories(locale),
-    locale === 'en' && page > 1 ? getStoreSolutionCards('fr') : null,
+    Promise.all(nonDefaultLocales.map(async target => {
+      // A translated archive can be shorter. Preserve the filter on page one
+      // when the requested page has no equivalent in the target language.
+      if (page === 1 || target === locale) return [target, '/solutions'] as const
+      const otherCards = await getStoreSolutionCards(target)
+      const path = getSolutionArchive(otherCards, page, sceneFilter).solutions.length
+        ? '/solutions'
+        : `/solutions${sceneFilter ? '?scene=' + sceneFilter : ''}#all-solutions`
+      return [target, path] as const
+    })),
   ])
   const { solutions, total } = getSolutionArchive(cards, page, sceneFilter)
   const totalPages = getStoreSolutionsTotalPages(total)
   if (page > 1 && page > totalPages) notFound()
-  // A translated archive can be shorter. Retain the filter on the first
-  // French page when the current English page has no equivalent.
-  const frenchPath = frenchCards && !getSolutionArchive(frenchCards, page, sceneFilter).solutions.length
-    ? `/solutions${sceneFilter ? '?scene=' + sceneFilter : ''}#all-solutions`
-    : '/solutions'
 
   const priorityHubs = [
     {
@@ -121,7 +126,7 @@ export default async function SolutionsPage({
   const visibleHubs = priorityHubs.flatMap((hub) => {
     const card = cards.find(({ slug }) => hub.href === `/solutions/${slug}`)
     if (!card) return []
-    return [locale === 'fr' ? { ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title } : hub]
+    return [locale !== 'en' ? { ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title } : hub]
   })
   const solutionCategories = buildStoreSolutionCategories(categories)
   const allScenes = USAGE_SCENES.map((scene) => [scene, formatUsageSceneLabel(scene, locale)] as const)
@@ -138,7 +143,7 @@ export default async function SolutionsPage({
 
   return (
     <div className={styles.page}>
-      <PageAlternatePaths alternatePaths={{ en: '/solutions', fr: frenchPath }} />
+      <PageAlternatePaths alternatePaths={{ en: '/solutions', ...Object.fromEntries(translatedPaths) }} />
       <div className={styles.frame}>
         <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <Link href="/">{t('home')}</Link>

@@ -4,14 +4,13 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { getSiteUrl } from "@/lib/site-url";
 import { COMPANY_NAME } from "@/lib/company";
-import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
-import { routing } from "@/i18n/routing";
+import { isNonDefaultLocale, routing } from "@/i18n/routing";
 import { getCurrencySettings } from "@/lib/currency/settings";
 import { currencyPreferenceKey, getDefaultCurrency } from "@/lib/currency/config";
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
-import { getPublishedFrPaths } from "@/lib/published-fr-paths";
+import { getPublishedLocalePaths } from "@/lib/published-fr-paths";
 import { PublishedPathsProvider } from "@/i18n/published-link";
 import { NavigationFeedback } from "@/components/store/navigation-feedback";
 import "../globals.css";
@@ -46,8 +45,8 @@ export async function generateMetadata({ params }: LocalePageProps): Promise<Met
     publisher: COMPANY_NAME,
     openGraph: {
       type: "website",
-      locale: locale === "fr" ? "fr_FR" : "en_US",
-      url: locale === "fr" ? `${baseUrl}/fr` : baseUrl,
+      locale: locale === "fr" ? "fr_FR" : locale === "es" ? "es_ES" : "en_US",
+      url: isNonDefaultLocale(locale) ? `${baseUrl}/${locale}` : baseUrl,
       siteName: "Laifappe",
       title: t('layoutMetaSocialTitle'),
       description:
@@ -97,12 +96,11 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
   children: React.ReactNode;
 }>) {
-  const { locale } = await params
-  if (!hasLocale(routing.locales, locale)) notFound()
+  const { locale } = await getLocaleParams(params)
   setRequestLocale(locale)
   const currency = getDefaultCurrency(locale)
   const [settings, paths, messages] = await Promise.all([
-    getCurrencySettings(), locale === 'fr' ? getPublishedFrPaths() : null, getMessages({ locale }),
+    getCurrencySettings(), isNonDefaultLocale(locale) ? getPublishedLocalePaths(locale) : null, getMessages({ locale }),
   ])
 
   return (

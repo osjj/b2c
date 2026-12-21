@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { categorySeoPages as en } from './en'
 import { categorySeoPages as fr } from './fr'
+import { categorySeoPages as es } from './es'
 
 const priorityChildren = [
   'welding-gloves', 'cut-resistant-gloves', 'nitrile-coated-gloves',
@@ -13,15 +14,18 @@ for (const slug of priorityChildren) {
   test(`${slug} has equivalent, localized purchasing comparisons and a distinct quote source`, () => {
     const english = en[slug].comparisonTable
     const french = fr[slug].comparisonTable
-    assert.ok(english && french)
-    assert.notEqual(french.title, english.title)
-    assert.notEqual(french.intro, english.intro)
-    assert.notEqual(french.ctaLabel, english.ctaLabel)
-    assert.equal(french.guideHref, english.guideHref)
-    assert.equal(french.headers.length, english.headers.length)
-    assert.equal(french.rows.length, english.rows.length)
+    const spanish = es[slug].comparisonTable
+    assert.ok(english && french && spanish)
+    for (const localized of [french, spanish]) {
+      assert.notEqual(localized.title, english.title)
+      assert.notEqual(localized.intro, english.intro)
+      assert.notEqual(localized.ctaLabel, english.ctaLabel)
+      assert.equal(localized.guideHref, english.guideHref)
+      assert.equal(localized.headers.length, english.headers.length)
+      assert.equal(localized.rows.length, english.rows.length)
+    }
 
-    for (const table of [english, french]) {
+    for (const table of [english, french, spanish]) {
       assert.ok(table.headers.length >= 3)
       assert.ok(table.rows.length >= 4)
       assert.ok(table.ctaLabel?.trim())

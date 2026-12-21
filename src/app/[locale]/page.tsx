@@ -7,6 +7,9 @@ import { getSiteUrl } from "@/lib/site-url"
 import { buildPageTitle } from "@/lib/seo-title"
 import { NewHomePage } from "@/modules/home-new"
 
+// A missing top-level asset can match [locale]. Its 404 must stay static
+// without disabling the fallback that regenerates invalidated homepages.
+export const dynamic = 'force-static'
 export const revalidate = 300
 
 export const generateMetadata = createPageMetadata('/', async locale => {

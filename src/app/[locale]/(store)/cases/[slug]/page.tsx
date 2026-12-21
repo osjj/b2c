@@ -1,6 +1,8 @@
 import { localizedOpenGraph } from '@/lib/seo-alternates'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { isNonDefaultLocale } from '@/i18n/routing'
+import { buildAlternatePaths } from '@/i18n/alternate-paths'
+import { getPublishedLocalePaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import { getLocaleParams } from '@/i18n/params'
 import { getPageAlternates, getPageUrl } from '@/i18n/metadata'
@@ -55,7 +57,7 @@ export default async function CasePage({ params }: Props) {
   const t = await getTranslations('Content')
   const caseStudy = await getPublishedCase(slug, locale)
   if (!caseStudy) notFound()
-  const publishedFrPaths = locale === 'fr' ? await getPublishedFrPaths() : undefined
+  const publishedFrPaths = isNonDefaultLocale(locale) ? await getPublishedLocalePaths(locale) : undefined
   const visibleCase = publishedFrPaths ? {
     ...caseStudy,
     relatedLinks: caseStudy.relatedLinks.filter((link) => canShowStorefrontLink(link.href, publishedFrPaths)),
@@ -92,7 +94,7 @@ export default async function CasePage({ params }: Props) {
   }
   return (
     <>
-      <PageAlternatePaths alternatePaths={{ en: casePath, fr: caseStudy.availableLocales.includes('fr') ? casePath : null }} />
+      <PageAlternatePaths alternatePaths={buildAlternatePaths(casePath, caseStudy.availableLocales)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeCaseJsonLd(structuredData) }} />
       <CaseDetail caseStudy={visibleCase} />
     </>

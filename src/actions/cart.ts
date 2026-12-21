@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
-import type { AppLocale } from '@/i18n/routing'
+import { isAppLocale, type AppLocale } from '@/i18n/routing'
 import { findCheckoutCart } from '@/lib/checkout-cart'
 import { resolveCommerceItems } from '@/lib/commerce-catalog'
 
@@ -97,7 +97,7 @@ export async function getCartItems(locale: AppLocale = 'en') {
 }
 
 export async function addToCart(productId: string, quantity: number = 1, variantId?: string, locale: AppLocale = 'en') {
-  if (locale !== 'en' && locale !== 'fr') throw new Error('invalidSelection')
+  if (!isAppLocale(locale)) throw new Error('invalidSelection')
   await resolveCommerceItems([{ productId, variantId, quantity }], locale)
   const cart = await getOrCreateCart()
 

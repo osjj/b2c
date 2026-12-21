@@ -56,9 +56,9 @@ export interface PpeLogoStudioProps {
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])
 const INK_COLORS: Array<{ value: ArtworkTextColor; label: Record<Locale, string> }> = [
-  { value: '#111827', label: { en: 'Dark ink', fr: 'Encre foncée' } },
-  { value: '#FFFFFF', label: { en: 'White ink', fr: 'Encre blanche' } },
-  { value: '#1D4ED8', label: { en: 'Safety blue', fr: 'Bleu sécurité' } },
+  { value: '#111827', label: { en: 'Dark ink', fr: 'Encre foncée', es: 'Tinta oscura' } },
+  { value: '#FFFFFF', label: { en: 'White ink', fr: 'Encre blanche', es: 'Tinta blanca' } },
+  { value: '#1D4ED8', label: { en: 'Safety blue', fr: 'Bleu sécurité', es: 'Azul seguridad' } },
 ]
 
 const COPY = {
@@ -138,6 +138,44 @@ const COPY = {
     clearLogo: 'Retirer le logo importé',
     resizeHandle: 'Redimensionner le logo',
   },
+  es: {
+    studioTitle: 'Estudio de Logotipos EPP',
+    customize: 'Personaliza tu logotipo',
+    changeItem: 'Cambiar artículo',
+    adjust: 'Usa las flechas para mover el logotipo y + o − para cambiar su tamaño.',
+    exportFailed: 'No se pudo generar el PNG. Revisa tu arte e inténtalo de nuevo.',
+    typicalMoq: 'MOQ habitual',
+    dragHint: 'Arrastra el logotipo para moverlo. Arrastra cualquier esquina para redimensionar.',
+    frontView: 'Frente',
+    backView: 'Espalda',
+    viewGroupAria: 'Vista del producto',
+    zoomPreview: 'Ampliar vista previa',
+    closeZoom: 'Cerrar vista ampliada',
+    resetPosition: 'Restablecer',
+    ppeItem: 'Artículo EPP',
+    color: 'Color',
+    placement: 'Ubicación del logotipo',
+    method: 'Técnica de marcaje',
+    yourArtwork: 'Tu logotipo o texto',
+    textPlaceholder: 'Texto de empresa (máx. 16)',
+    uploadLogo: 'Subir logotipo',
+    quickRoles: 'Ejemplos rápidos:',
+    inkColor: 'Color del texto',
+    removeWhiteBg: 'Quitar fondo blanco',
+    removeWhiteBgActive: 'Fondo blanco eliminado',
+    cleaningBg: 'Procesando…',
+    localOnlyNote: 'PNG, JPG, WebP o SVG — procesado localmente en tu navegador, nunca se sube al servidor.',
+    fileTooLarge: 'Elige una imagen menor a 5 MB.',
+    unsupportedType: 'Formatos admitidos: PNG, JPG, WebP o SVG.',
+    estimatedQty: 'Cantidad estimada (opcional)',
+    qtyPlaceholder: 'ej. 500 unidades',
+    requestQuote: 'Solicitar cotización OEM',
+    downloadSpecCard: 'Descargar ficha de aprobación (PNG)',
+    downloading: 'Preparando ficha…',
+    disclaimer: 'Vista previa conceptual únicamente. Confirma disponibilidad, colores exactos y ubicación certificada con nuestro equipo OEM.',
+    clearLogo: 'Quitar logotipo cargado',
+    resizeHandle: 'Redimensionar logotipo',
+  },
 } as const
 
 function clamp(value: number, min: number, max: number): number {
@@ -176,7 +214,9 @@ export function PpeLogoStudio({
   const [isLogoSelected, setIsLogoSelected] = useState(true)
   const [zoomOpen, setZoomOpen] = useState(false)
 
-  const [artworkText, setArtworkText] = useState(page && locale === 'fr' ? 'VOTRE LOGO' : 'YOUR LOGO')
+  const [artworkText, setArtworkText] = useState(
+    page && locale === 'fr' ? 'VOTRE LOGO' : page && locale === 'es' ? 'TU LOGO' : 'YOUR LOGO',
+  )
   const [inkColor, setInkColor] = useState<ArtworkTextColor>(defaultColor.recommendedTextColor)
   const [inkTouched, setInkTouched] = useState(false)
 

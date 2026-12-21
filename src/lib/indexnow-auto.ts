@@ -151,8 +151,12 @@ export function collectFrenchPublicationPaths(before: FrenchPublicationPaths, cu
   ])]
 }
 
+export function localeIndexNowUrls(paths: string[], locale: 'fr' | 'es') {
+  return paths.map(path => canonicalUrl(`/${locale}${path}`))
+}
+
 export function frenchIndexNowUrls(paths: string[]) {
-  return paths.map(path => canonicalUrl('/fr' + path))
+  return localeIndexNowUrls(paths, 'fr')
 }
 
 export function isIndexNowAutoEnabled(

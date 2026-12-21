@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useTransition } from "react"
 import { useCurrency } from "@/components/currency/CurrencyProvider"
 import { getLanguageSwitchHref, type AlternatePaths } from "@/i18n/alternate-paths"
+import { isAppLocale } from "@/i18n/routing"
 import { getPathname, usePathname } from "@/i18n/navigation"
 import { usePagePathsRef } from "./PageAlternatePaths"
 import styles from "./home-new.module.css"
@@ -21,7 +22,7 @@ export function LocaleCurrencySwitch({ alternatePaths, mobile = false }: Props) 
   const [switching, startTransition] = useTransition()
 
   function changeLanguage(target: string) {
-    if (target !== "en" && target !== "fr") return
+    if (!isAppLocale(target)) return
     const page = registrationRef?.current
     const paths = alternatePaths ?? (page?.pathname === pathname ? page.paths : undefined)
     const { search, hash } = window.location
@@ -41,6 +42,7 @@ export function LocaleCurrencySwitch({ alternatePaths, mobile = false }: Props) 
         <select value={locale} disabled={switching} onChange={event => changeLanguage(event.target.value)}>
           <option value="en" lang="en">EN</option>
           <option value="fr" lang="fr">FR</option>
+          <option value="es" lang="es">ES</option>
         </select>
       </label>
       <label>

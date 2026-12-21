@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import english from '@/messages/en'
 import french from '@/messages/fr'
+import spanish from '@/messages/es'
 
 function validateMessages(en: Record<string, unknown>, fr: Record<string, unknown>, scope = '') {
   assert.deepEqual(Object.keys(fr).sort(), Object.keys(en).sort(), scope)
@@ -22,6 +23,7 @@ function validateMessages(en: Record<string, unknown>, fr: Record<string, unknow
   }
 }
 
-test('all storefront dictionaries preserve English keys, interpolation arguments and rich-text tags in French', () => {
+test('all storefront dictionaries preserve English keys, interpolation arguments and rich-text tags in French and Spanish', () => {
   validateMessages(english, french)
+  validateMessages(english, spanish)
 })

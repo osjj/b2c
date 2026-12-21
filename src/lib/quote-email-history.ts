@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { parseQuoteEmailRecord, QUOTE_EMAIL_REQUEST_PREFIX } from '@/lib/quote-email-outbox'
 
 export type QuoteEmailHistoryItem = {
-  locale?: 'en' | 'fr'
+  locale?: 'en' | 'fr' | 'es'
   currency?: 'USD' | 'EUR'
   exchangeRate?: string
   id: string

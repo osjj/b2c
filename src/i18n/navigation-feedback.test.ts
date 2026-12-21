@@ -7,7 +7,7 @@ const blog = new URL('/blog', home)
 
 test('catalog grids, tools, pagination and fragments wait for intent without affecting other links', () => {
   for (const href of ['/products', '/products/glove', '/categories/body-protection/rainwear',
-    '/fr/blog?page=2', '/solutions?scene=construction', '/cases/contract', '/tools/size-guide',
+    '/fr/blog?page=2', '/es/products?a=b', '/es/tools/ppe-logo-preview', '/solutions?scene=construction', '/cases/contract', '/tools/size-guide',
     '/fr/tools/ppe-calculator#results', '#articles', '/#home-quote-form']) {
     assert.equal(deferStorefrontPrefetch(href), true, href)
   }
@@ -19,6 +19,7 @@ test('catalog grids, tools, pagination and fragments wait for intent without aff
 test('the Blog preview is scoped to the localized listing and pagination', () => {
   assert.equal(navigationTarget('/blog#industry-solutions', home), 'blog')
   assert.equal(navigationTarget('/fr/blog', home), 'blog')
+  assert.equal(navigationTarget('/es/blog?page=2', home), 'blog')
   assert.equal(navigationTarget('?page=2', blog), 'blog')
   assert.equal(navigationTarget('/fr/blog/article', blog), 'page')
   assert.equal(navigationTarget('/categories/foot-protection', blog), 'page')

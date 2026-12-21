@@ -18,7 +18,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
       description:
         t('reviewConstructionHazardsPPECategoriesTaskChecklistsAnd'),
       features: [t('solutionOverview'), t('taskChecklists'), t('productCategories'), t('rFQResources')],
-      action: 'Open construction hub',
+      action: t('openConstructionHub'),
     },
     {
       slug: 'ppe-safety-equipment-for-mining-quarrying',
@@ -26,7 +26,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
       description:
         t('compareTaskWorkAreaDustNoiseAndFootwear'),
       features: [t('taskChecklist'), t('workAreaGuide'), t('exposureGuides'), t('buyerResources')],
-      action: 'Open mining hub',
+      action: t('openMiningHub'),
     },
   ] as const
   const hubs = PRIORITY_HUBS.flatMap((hub) => {
@@ -49,7 +49,7 @@ export function BlogIndustrySolutions({ solutions }: { solutions: SolutionSummar
           <p className={styles.sectionDescription}>{t('selectAWorkSettingToReviewHazardsPPE')}</p>
         </div>
         <span className={styles.sectionMeta}>
-          {solutions.length} {t('industryGuide')}{solutions.length === 1 ? '' : 's'}
+          {t('industryGuideCount', { count: solutions.length })}
         </span>
       </div>
 

@@ -29,7 +29,9 @@ import { ToolRecommendationsSection } from '@/components/store/tool-recommendati
 import type { SolutionSectionItem } from '@/types/solution'
 import type { SectionFaqData } from '@/types/solution'
 import { getCatalogProductCards, type CatalogProduct } from '@/lib/store-catalog-data'
-import { getPublishedFrPaths } from '@/lib/published-fr-paths'
+import { isNonDefaultLocale } from '@/i18n/routing'
+import { buildAlternatePaths } from '@/i18n/alternate-paths'
+import { getPublishedLocalePaths } from '@/lib/published-fr-paths'
 import { canShowStorefrontLink } from '@/i18n/published-links'
 import {
   RECOMMENDED_PPE_BLOCK_KEY,
@@ -178,7 +180,7 @@ export default async function SolutionDetailPage({ params }: Props) {
 
   const [recommendedProducts, publishedFrPaths] = await Promise.all([
     recommendations(),
-    locale === 'fr' ? getPublishedFrPaths() : undefined,
+    isNonDefaultLocale(locale) ? getPublishedLocalePaths(locale) : undefined,
   ])
   const productsBySectionKey =
     recommendedSection && recommendedProducts.length > 0
@@ -251,7 +253,7 @@ export default async function SolutionDetailPage({ params }: Props) {
 
   return (
     <div className={styles.page}>
-      <PageAlternatePaths alternatePaths={{ en: solutionPath, fr: solution.availableLocales.includes('fr') ? solutionPath : null }} />
+      <PageAlternatePaths alternatePaths={buildAlternatePaths(solutionPath, solution.availableLocales)} />
       <ArticleJsonLd
         locale={locale}
         type="TechArticle"
@@ -550,7 +552,7 @@ function SolutionProcurementDownloads({ source, solutionSlug, publishedFrPaths }
               <strong>{asset.label}</strong>
               <p>{asset.description}</p>
               <span className={styles.downloadAction}>
-                {asset.action}{asset.isDownload && locale === 'fr' && ' (EN)'}
+                {asset.action}{asset.isDownload && locale !== 'en' && ' (EN)'}
                 <ArrowRight size={14} aria-hidden="true" />
               </span>
             </ResourceLink>

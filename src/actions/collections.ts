@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
-import type { AppLocale } from '@/i18n/routing'
-import { catalogLocales, collectionTranslation, frVisibilityFilter, imageTranslation, localizeProductImage, overlayTranslation, productTranslation, storefrontProduct } from '@/lib/catalog-locale'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
+import { catalogLocalesFromTranslations, collectionTranslation, imageTranslation, localizeProductImage, overlayTranslation, productTranslation, storefrontProduct, visibilityFilter } from '@/lib/catalog-locale'
 import { invalidateHomeCache } from '@/lib/home-cache'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
@@ -31,20 +31,21 @@ export async function getCollections({
 }: {
   includeInactive?: boolean
 } = {}, locale: AppLocale = 'en') {
-  const where = { ...(!includeInactive && { isActive: true }), ...frVisibilityFilter(locale) }
+  const isLocalized = isNonDefaultLocale(locale)
+  const where = { ...(!includeInactive && { isActive: true }), ...visibilityFilter(locale) }
 
   const collections = await prisma.collection.findMany({
     where,
     include: {
       translations: collectionTranslation,
       _count: {
-        select: { products: locale === 'fr' ? { where: { product: frVisibilityFilter(locale) } } : true },
+        select: { products: isLocalized ? { where: { product: visibilityFilter(locale) } } : true },
       },
     },
     orderBy: { sortOrder: 'asc' },
   })
 
-  return collections.map(row => ({ ...overlayTranslation(row, locale), availableLocales: catalogLocales(row.isActive && row.translations.length > 0) }))
+  return collections.map(row => ({ ...overlayTranslation(row, locale), availableLocales: catalogLocalesFromTranslations(row.translations, row.isActive) }))
 }
 
 // Get single collection by ID
@@ -69,12 +70,13 @@ export async function getCollection(id: string) {
 
 // Get collection by slug (for store)
 export async function getCollectionBySlug(slug: string, locale: AppLocale = 'en') {
+  const isLocalized = isNonDefaultLocale(locale)
   const collection = await prisma.collection.findUnique({
-    where: { slug, isActive: true, ...frVisibilityFilter(locale) },
+    where: { slug, isActive: true, ...visibilityFilter(locale) },
     include: {
       translations: collectionTranslation,
       products: {
-        where: locale === 'fr' ? { product: frVisibilityFilter(locale) } : {},
+        where: isLocalized ? { product: visibilityFilter(locale) } : {},
         include: {
           product: {
             omit: { cost: true },
@@ -94,12 +96,12 @@ export async function getCollectionBySlug(slug: string, locale: AppLocale = 'en'
   // Serialize Decimal values
   return {
     ...overlayTranslation(collection, locale),
-    availableLocales: catalogLocales(collection.translations.length > 0),
+    availableLocales: catalogLocalesFromTranslations(collection.translations),
     products: collection.products.map((pc) => ({
       ...pc,
       product: {
         ...storefrontProduct(pc.product, locale),
-        availableLocales: catalogLocales(pc.product.isActive && pc.product.translations.length > 0),
+        availableLocales: catalogLocalesFromTranslations(pc.product.translations, pc.product.isActive),
         images: pc.product.images.map(image => localizeProductImage(image, locale)),
         price: Number(pc.product.price),
         comparePrice: pc.product.comparePrice ? Number(pc.product.comparePrice) : null,
@@ -282,19 +284,19 @@ export async function getProductCollections(productId: string) {
 // Get products from a collection by slug (for homepage featured products)
 export async function getCollectionProducts(slug: string, limit = 8, locale: AppLocale = 'en') {
   const collection = await prisma.collection.findUnique({
-    where: { slug, isActive: true, ...frVisibilityFilter(locale) },
+    where: { slug, isActive: true, ...visibilityFilter(locale) },
     select: {
       id: true, name: true, slug: true, description: true,
       translations: collectionTranslation,
       products: {
         where: {
-          product: { isActive: true, ...frVisibilityFilter(locale) },
+          product: { isActive: true, ...visibilityFilter(locale) },
         },
         select: {
           product: {
             select: {
               id: true, name: true, slug: true, description: true, sku: true, price: true, comparePrice: true,
-              translations: { where: productTranslation.where, select: { name: true, description: true } },
+              translations: { where: productTranslation.where, select: { locale: true, name: true, description: true } },
               images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
               priceTiers: { orderBy: { minQuantity: 'asc' }, take: 1, select: { price: true } },
             },
@@ -315,14 +317,14 @@ export async function getCollectionProducts(slug: string, limit = 8, locale: App
       name: localized.name,
       slug: collection.slug,
       description: localized.description,
-      availableLocales: catalogLocales(collection.translations.length > 0),
+      availableLocales: catalogLocalesFromTranslations(collection.translations),
     },
     products: collection.products.map((pc) => ({
       id: pc.product.id,
       name: overlayTranslation(pc.product, locale).name,
       slug: pc.product.slug,
       description: overlayTranslation(pc.product, locale).description,
-      availableLocales: catalogLocales(pc.product.translations.length > 0),
+      availableLocales: catalogLocalesFromTranslations(pc.product.translations),
       sku: pc.product.sku,
       price: Number(pc.product.price),
       comparePrice: pc.product.comparePrice ? Number(pc.product.comparePrice) : null,

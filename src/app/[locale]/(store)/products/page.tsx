@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { getPageAlternates } from '@/i18n/metadata'
 import { getProductsPageLocales } from '@/lib/published-product-count'
+import { buildAlternatePaths } from '@/i18n/alternate-paths'
 import { buildProductsPagePath } from '@/lib/products-pagination'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { Link, permanentRedirect } from '@/i18n/navigation'
@@ -55,7 +56,7 @@ export async function generateMetadata({ params: routeParams, searchParams }: Pr
   }
 
   if (page > 1) {
-    title += ` - Page ${page}`
+    title += ` - ${locale === 'es' ? 'Página' : 'Page'} ${page}`
   }
 
   const alternates = getPageAlternates(
@@ -121,7 +122,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
     const product = featured.find((entry) => entry.slug === slug)
     if (!product) return []
     return [{
-      label: locale === 'fr' ? product.name : label,
+      label: locale === 'en' ? label : product.name,
       product,
     }]
   })
@@ -135,7 +136,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
 
   return (
     <CatalogListingLayout categories={navigationCategories}>
-      <PageAlternatePaths alternatePaths={{ en: '/products', fr: availableLocales.includes('fr') ? '/products' : null }} />
+      <PageAlternatePaths alternatePaths={buildAlternatePaths('/products', availableLocales)} />
       {showOverview ? (
         <header className={styles.hero}>
           <div className={styles.heroCopy}>

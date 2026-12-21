@@ -43,7 +43,7 @@ export default async function QuotePage({ params: routeParams, searchParams }: Q
     : quotePageSource(params.source))
   let initialMessage = context ? t('caseInquiry', {title: context.title}) : getProcurementInquiryMessage(source, locale)
   if (!context && !params.tool && source === FRP_HELMET_INQUIRY_SOURCE) {
-    initialMessage = locale === 'fr' ? t('frpInquiry') : FRP_HELMET_INQUIRY_MESSAGE
+    initialMessage = locale !== 'en' ? t('frpInquiry') : FRP_HELMET_INQUIRY_MESSAGE
   }
   if (!context && !params.tool && source === DEMOLITION_KIT_SOURCE) {
     initialMessage = await getDemolitionKitMessage(locale)

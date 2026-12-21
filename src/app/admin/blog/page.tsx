@@ -1,5 +1,5 @@
 import { FrenchListActions, FrenchStatusFilter, FrenchRowStatus } from '@/components/admin/french-list-controls'
-import { parseFrenchListFilter } from '@/lib/admin/french-list-filter'
+import { parseFrenchListFilter, parseTranslationLocale, translationLocaleLabels } from '@/lib/admin/french-list-filter'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Plus, Search } from 'lucide-react'
@@ -22,11 +22,12 @@ import { BlogPostActions } from './blog-actions'
 export default async function AdminBlogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; status?: string }>
+  searchParams: Promise<{ page?: string; search?: string; frStatus?: string; lang?: string; status?: string }>
 }) {
   const params = await searchParams
   const requestedPage = Number(params.page)
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const locale = parseTranslationLocale(params.lang)
   const frStatus = parseFrenchListFilter(params.frStatus)
   const search = params.search || ''
   const statusParam = (params.status || 'all') as 'all' | 'published' | 'draft'
@@ -36,6 +37,7 @@ export default async function AdminBlogPage({
     search,
     status: statusParam,
     frStatus,
+    locale,
   })
 
   return (
@@ -66,11 +68,11 @@ export default async function AdminBlogPage({
           <option value="published">Published</option>
           <option value="draft">Draft</option>
         </select>
-        <FrenchStatusFilter value={frStatus} />
+        <FrenchStatusFilter value={frStatus} locale={locale} />
         <Button type="submit" variant="outline">Apply filters</Button>
       </form>
 
-      <FrenchListActions kind="blog" eligible={posts.filter(row => row.frStatus).map(row => row.id)}>
+      <FrenchListActions kind="blog" locale={locale} eligible={posts.filter(row => row.frStatus).map(row => row.id)}>
         <div className="border rounded-lg">
           <Table>
             <TableHeader>
@@ -78,7 +80,7 @@ export default async function AdminBlogPage({
                 <TableHead className="w-[80px]">Cover</TableHead>
                 <TableHead>Title</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>法语状态</TableHead>
+                <TableHead>{translationLocaleLabels[locale]}状态</TableHead>
                 <TableHead>Published</TableHead>
                 <TableHead>Updated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>

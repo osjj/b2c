@@ -1,6 +1,7 @@
 'use server'
 
-import { frenchListWhere, frenchStatusSelection, type FrenchListFilter } from '@/lib/admin/french-list-filter'
+import type { NonDefaultLocale } from '@/i18n/routing'
+import { frenchListWhere, localeStatusSelection, type FrenchListFilter } from '@/lib/admin/french-list-filter'
 import { watchFrenchPublication } from '@/lib/french-publication'
 import { z } from 'zod'
 import { revalidateStorefrontPath } from '@/i18n/revalidate'
@@ -225,6 +226,7 @@ export async function getAdminBlogPosts(params: {
   search?: string
   status?: 'all' | 'published' | 'draft'
   frStatus?: FrenchListFilter
+  locale?: NonDefaultLocale
 }) {
   await requireAdmin()
 
@@ -232,8 +234,9 @@ export async function getAdminBlogPosts(params: {
   const pageSize = Math.max(1, Math.min(100, params.pageSize ?? 20))
   const search = params.search?.trim() ?? ''
   const status = params.status ?? 'all'
+  const locale = params.locale ?? 'fr'
 
-  const where: Prisma.BlogPostWhereInput = frenchListWhere(params.frStatus ?? 'all')
+  const where: Prisma.BlogPostWhereInput = frenchListWhere(params.frStatus ?? 'all', locale)
   if (search) {
     where.OR = [
       { title: { contains: search, mode: 'insensitive' } },
@@ -257,7 +260,7 @@ export async function getAdminBlogPosts(params: {
         excerpt: true,
         coverImage: true,
         isPublished: true,
-        translations: frenchStatusSelection,
+        translations: localeStatusSelection(locale),
         publishedAt: true,
         createdAt: true,
         updatedAt: true,

@@ -1,7 +1,7 @@
 import type { Metadata, ResolvingMetadata } from 'next'
 import { buildLocalizedAlternates, localizedOpenGraph, localizedPageUrl } from '@/lib/seo-alternates'
 import { getLocaleParams, type LocalePageProps } from './params'
-import type { Locale } from './routing'
+import { routing, type Locale } from './routing'
 
 export { localizedOpenGraph }
 
@@ -14,7 +14,7 @@ export function getStorefrontBaseUrl(locale: Locale) {
   return getPageUrl('/', locale).replace(/\/$/, '')
 }
 
-export function getPageAlternates(path: string, locale: Locale, availableLocales: readonly Locale[] = ['en', 'fr']) {
+export function getPageAlternates(path: string, locale: Locale, availableLocales: readonly Locale[] = routing.locales) {
   return buildLocalizedAlternates({ pathname: path, locale, availableLocales })
 }
 

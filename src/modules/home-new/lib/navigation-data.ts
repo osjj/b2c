@@ -2,7 +2,7 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import type { AppLocale } from '@/i18n/routing'
-import { getFrenchCategoryVisibility, publishedFrench } from '@/lib/catalog-locale'
+import { getLocaleCategoryVisibility, publishedLocale } from '@/lib/catalog-locale'
 import { prisma } from '@/lib/prisma'
 
 const fields = { id: true, name: true, slug: true, parentId: true, isActive: true, sortOrder: true } as const
@@ -12,10 +12,10 @@ async function readCategories(locale: AppLocale) {
   if (locale === 'en') return prisma.category.findMany({ ...query, select: fields })
 
   const [coverage, rows] = await Promise.all([
-    getFrenchCategoryVisibility(),
+    getLocaleCategoryVisibility(locale),
     prisma.category.findMany({
       ...query,
-      select: { ...fields, translations: { where: publishedFrench, select: { name: true } } },
+      select: { ...fields, translations: { where: publishedLocale(locale), select: { name: true } } },
     }),
   ])
   return rows.flatMap(({ translations, ...row }) => {

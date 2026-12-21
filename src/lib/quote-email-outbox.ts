@@ -7,7 +7,7 @@ const LEASE_MS = 5 * 60_000
 
 const entrySchema = z.object({
   // Optional on reads so existing JSON records still compare exactly in the lease CAS.
-  locale: z.enum(['en', 'fr']).optional(),
+  locale: z.enum(['en', 'fr', 'es']).optional(),
   currency: z.enum(['USD', 'EUR']).optional(),
   exchangeRate: z.string().optional(),
   sender: z.string().min(1).max(320),

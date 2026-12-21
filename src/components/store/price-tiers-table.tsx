@@ -48,7 +48,7 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayP
                 {tier.minQuantity}
                 {tier.maxQuantity ? `-${tier.maxQuantity}` : '+'} {t('units')}</div>
               <div className={cn(isActive && 'text-primary')}>
-                {displayPrice(tier.price)}/{t('unit')}
+                {displayPrice(tier.price)}<wbr />/{t('unit')}
               </div>
               <div className="text-right flex items-center justify-end gap-2">
                 {savings > 0 ? (
@@ -57,7 +57,7 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayP
                   <span className="text-muted-foreground">-</span>
                 )}
                 {isLowest && (
-                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">{t('recommended')}</span>
+                  <span className="max-w-full [overflow-wrap:anywhere] text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">{t('recommended')}</span>
                 )}
               </div>
             </div>

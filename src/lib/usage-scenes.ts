@@ -85,8 +85,23 @@ const frenchUsageScenes: Record<UsageScene, string> = {
   "wet-ground": "Sols humides"
 }
 
+const spanishUsageScenes: Record<UsageScene, string> = {
+  "construction": "Construcción",
+  "height-work": "Trabajo en altura",
+  "steel-work": "Estructuras metálicas",
+  "falling-objects": "Caída de objetos",
+  "fall-protection": "Protección anticaídas",
+  "heavy-duty": "Trabajo pesado",
+  "impact-resistant": "Resistencia a impactos",
+  "slip-resistant": "Resistencia al deslizamiento",
+  "cut-resistant": "Protección contra cortes",
+  "eye-protection": "Protección ocular",
+  "dusty-work": "Ambientes con polvo",
+  "wet-ground": "Superficies húmedas"
+}
+
 export const formatUsageSceneLabel = (scene: UsageScene, locale: AppLocale = 'en'): string =>
-  locale === 'fr' ? frenchUsageScenes[scene] : scene
+  locale === 'fr' ? frenchUsageScenes[scene] : locale === 'es' ? spanishUsageScenes[scene] : scene
     .split('-')
     .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
     .join(' ')

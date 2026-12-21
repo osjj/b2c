@@ -6,8 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { invalidateHomeCache } from '@/lib/home-cache'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import type { AppLocale } from '@/i18n/routing'
-import { projectPublishedContent, publishedFrench } from '@/lib/localized-content'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
+import { projectPublishedContent, publishedLocale, publishedTranslations } from '@/lib/localized-content'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth-utils'
 import {
@@ -68,7 +68,7 @@ export type SolutionState = {
 }
 
 // Detail pages use ISR. Invalidate a cached 404 on publication and the
-// previous URL on a rename or withdrawal, even without a French translation.
+// previous URL on a rename or withdrawal, even without translations.
 function invalidateSolutionPages(...slugs: string[]) {
   revalidatePath('/admin/solutions')
   invalidateHomeCache('solutions')
@@ -150,13 +150,14 @@ export async function getSolutions({
   activeOnly?: boolean
   excludeSlugs?: string[]
 } = {}, locale: AppLocale = 'en') {
+  const isLocalized = isNonDefaultLocale(locale)
   const where: Prisma.SolutionWhereInput = {}
-  if (locale === 'fr') where.translations = { some: publishedFrench }
+  if (isLocalized) where.translations = { some: publishedLocale(locale) }
 
   if (search) {
     where.OR = [
-      locale === 'fr'
-        ? { translations: { some: { ...publishedFrench, title: { contains: search, mode: 'insensitive' } } } }
+      isLocalized
+        ? { translations: { some: { ...publishedLocale(locale), title: { contains: search, mode: 'insensitive' } } } }
         : { title: { contains: search, mode: 'insensitive' } },
       { slug: { contains: search, mode: 'insensitive' } },
     ]
@@ -166,7 +167,7 @@ export async function getSolutions({
     where.usageScenes = { has: usageScene }
   }
 
-  if (locale === 'fr') {
+  if (isLocalized) {
     where.isActive = true
   } else if (typeof isActive === 'boolean') {
     where.isActive = isActive
@@ -181,7 +182,7 @@ export async function getSolutions({
   const [solutions, total] = await Promise.all([
     prisma.solution.findMany({
       where,
-      include: { translations: { where: publishedFrench, select: solutionTranslationFields } },
+      include: { translations: { where: publishedTranslations, select: isLocalized ? solutionTranslationFields : { locale: true } } },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
       skip: typeof skip === 'number' ? skip : (page - 1) * limit,
       take: limit,
@@ -214,18 +215,19 @@ export async function getSolution(id: string) {
 }
 
 // Get solution by slug (for store)
-const solutionTranslationFields = { title: true, excerpt: true, seoTitle: true, seoDescription: true, seoKeywords: true } as const
+const solutionTranslationFields = { locale: true, title: true, excerpt: true, seoTitle: true, seoDescription: true, seoKeywords: true } as const
 
 export async function getPublishedSolutionCards(locale: AppLocale = 'en') {
+  const isLocalized = isNonDefaultLocale(locale)
   const records = await prisma.solution.findMany({
     where: {
       isActive: true, slug: { not: 'ppe-safety-equipment-for-construction-sites' },
-      ...(locale === 'fr' && { translations: { some: publishedFrench } }),
+      ...(isLocalized && { translations: { some: publishedLocale(locale) } }),
     },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     select: {
       id: true, slug: true, title: true, excerpt: true, coverImage: true, usageScenes: true,
-      translations: locale === 'fr' && { where: publishedFrench, select: { title: true, excerpt: true } },
+      translations: isLocalized && { where: publishedLocale(locale), select: { title: true, excerpt: true } },
     },
   })
   return records.flatMap(({ translations, ...card }) => {
@@ -235,14 +237,15 @@ export async function getPublishedSolutionCards(locale: AppLocale = 'en') {
 }
 
 export async function getSolutionBySlug(slug: string, locale: AppLocale = 'en') {
+  const isLocalized = isNonDefaultLocale(locale)
   const solution = await prisma.solution.findFirst({
-    where: { slug, isActive: true, ...(locale === 'fr' && { translations: { some: publishedFrench } }) },
+    where: { slug, isActive: true, ...(isLocalized && { translations: { some: publishedLocale(locale) } }) },
     include: {
-      translations: { where: publishedFrench, select: locale === 'fr' ? solutionTranslationFields : { id: true } },
+      translations: { where: publishedTranslations, select: isLocalized ? solutionTranslationFields : { locale: true } },
       sections: {
-        where: locale === 'fr' ? { translations: { some: publishedFrench } } : undefined,
+        where: isLocalized ? { translations: { some: publishedLocale(locale) } } : undefined,
         orderBy: { sort: 'asc' },
-        include: { translations: locale === 'fr' && { where: publishedFrench, select: { title: true, data: true } } },
+        include: { translations: isLocalized && { where: publishedLocale(locale), select: { locale: true, title: true, data: true } } },
       },
       productLinks: { orderBy: { sort: 'asc' }, select: { productId: true, blockKey: true, sort: true } },
     },

@@ -22,8 +22,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: '/fr/solutions/ppe-safety-equipment-for-construction-sites',
-        destination: '/fr/solutions/construction-site-ppe-solution',
+        source: '/:locale(fr|es)/solutions/ppe-safety-equipment-for-construction-sites',
+        destination: '/:locale/solutions/construction-site-ppe-solution',
         permanent: true,
       },
     ];

@@ -15,6 +15,9 @@ const gone = new Set([
   '/products/wireless-keyboard-touch-id-numeric-keypad',
 ])
 
+const nonDefaultPrefixPattern = /^\/(fr|es)(?=\/|$)/
+const localizedAccountPattern = /^\/(?:(?:fr|es)\/)?(?:account(?:\/|$)|login$|register$)/
+
 // Select Auth.js's proxy overload, which receives a fetch event rather than route params.
 type AccountProxy = (request: NextAuthRequest, event: NextFetchEvent) => NextResponse
 function localizeAccount(request: NextRequest, event: NextFetchEvent) {
@@ -22,7 +25,8 @@ function localizeAccount(request: NextRequest, event: NextFetchEvent) {
   // must use the original request so they stay internal behind a reverse proxy.
   const routeAccount: AccountProxy = ({ auth: session }) => {
     const url = new URL(request.url)
-    const prefix = url.pathname.startsWith('/fr/') ? '/fr' : ''
+    const matchedPrefix = url.pathname.match(nonDefaultPrefixPattern)
+    const prefix = matchedPrefix ? `/${matchedPrefix[1]}` : ''
     const path = url.pathname.slice(prefix.length)
     if (!session && (path === '/account' || path.startsWith('/account/'))) {
       const login = new URL(prefix + '/login', url)
@@ -69,7 +73,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
       status: 410, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' },
     })
   }
-  if (/^\/(?:fr\/)?(?:account(?:\/|$)|login$|register$)/.test(pathname)) {
+  if (localizedAccountPattern.test(pathname)) {
     return localizeAccount(request, event)
   }
   return localize(request)

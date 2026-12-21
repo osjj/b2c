@@ -34,7 +34,7 @@ const storedDraftSchema = z.object({
   version: z.literal(1),
   id: z.string().refine(isPpeLogoInquiryDraftId),
   createdAt: z.number().int().min(0),
-  locale: z.enum(['en', 'fr']),
+  locale: z.enum(['en', 'fr', 'es']),
   config: z.object({
     itemId: z.enum(ITEM_IDS),
     colorId: z.string().min(1).max(32),
@@ -76,6 +76,24 @@ export function buildPpeLogoInquiryMessage(config: PpeLogoDesignConfig, locale: 
     ]
     if (cleanQty) lines.push(`- Quantité estimée : ${cleanQty}`)
     lines.push('Note : Aperçu conceptuel uniquement — merci de confirmer la disponibilité, les teintes et la faisabilité technique.')
+    return lines.join('\n')
+  }
+
+  if (locale === 'es') {
+    const artworkLine = config.artworkType === 'image'
+      ? (cleanFile ? `Archivo de logotipo listo (${cleanFile})` : 'Logotipo de empresa listo (se enviará en formato vectorial / PNG)')
+      : (cleanText ? `Texto «${cleanText}»` : 'Logotipo de empresa (por confirmar)')
+
+    const lines = [
+      'Por favor confirme precio OEM, pedido mínimo (MOQ) y plazo de muestra para esta vista previa de marcaje:',
+      `- Artículo EPP: ${item.name.es}`,
+      `- Color: ${color.label.es}`,
+      `- Ubicación del logotipo: ${placement.label.es}`,
+      `- Técnica deseada: ${method.label.es}`,
+      `- Arte / Diseño: ${artworkLine}`,
+    ]
+    if (cleanQty) lines.push(`- Cantidad estimada: ${cleanQty}`)
+    lines.push('Nota: Vista previa conceptual únicamente — confirme disponibilidad de modelo, correspondencia de color y factibilidad técnica.')
     return lines.join('\n')
   }
 

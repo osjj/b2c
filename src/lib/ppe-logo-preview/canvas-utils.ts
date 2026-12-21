@@ -138,6 +138,22 @@ const SPEC_COPY = {
     footerLeft: 'sales@laifappe.com  ·  www.laifappe.com',
     footerRight: 'Aperçu conceptuel pour validation interne',
   },
+  es: {
+    kicker: 'LAIFAPPE · FICHA DE APROBACIÓN DE MARCAJE OEM / ODM',
+    frontView: 'Vista frontal',
+    backView: 'Vista posterior',
+    color: 'Color de carcasa / tejido',
+    placement: 'Ubicación del logotipo',
+    method: 'Técnica de marcaje',
+    artwork: 'Arte utilizado',
+    moq: 'MOQ OEM habitual',
+    qty: 'Cantidad estimada',
+    qtyFallback: 'Por confirmar en cotización',
+    bgCleaned: 'Fondo blanco eliminado',
+    complianceTitle: 'NOTA DE CUMPLIMIENTO Y PRODUCCIÓN',
+    footerLeft: 'sales@laifappe.com  ·  www.laifappe.com',
+    footerRight: 'Vista previa conceptual para aprobación interna',
+  },
 } as const
 
 /**

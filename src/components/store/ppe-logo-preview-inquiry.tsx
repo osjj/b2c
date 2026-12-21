@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl'
 import { useMemo, useSyncExternalStore } from 'react'
 import { Link } from '@/i18n/navigation'
-import type { Locale } from '@/i18n/routing'
+import { normalizeAppLocale, type Locale } from '@/i18n/routing'
 import {
   PPE_LOGO_INQUIRY_SOURCE,
   PPE_LOGO_INQUIRY_STORAGE_PREFIX,
@@ -51,10 +51,24 @@ const COPY = {
       'Rouvrez l’outil d’aperçu pour recréer votre configuration ou décrivez directement votre besoin de marquage OEM ci-dessous.',
     reopenLink: 'Rouvrir le studio logo EPI',
   },
+  es: {
+    loading: 'Cargando tu vista previa de logotipo en EPP…',
+    readyAria: 'Tu vista previa de marcaje de EPP',
+    readyTitle: 'Tu vista previa de logotipo en EPP está lista para cotizar',
+    readyBody:
+      'El artículo, color, ubicación y técnica seleccionados ya están precargados abajo. Agrega cantidades, tallas o país de entrega antes de enviar.',
+    returnLink: 'Volver al Estudio de Logotipos EPP',
+    missingTitle: 'No se pudo restaurar tu borrador guardado',
+    missingBody:
+      'Es posible que el borrador haya caducado, se haya abierto en otra pestaña o haya sido borrado por la configuración del navegador (permanece disponible 2 horas en la misma pestaña).',
+    missingAction:
+      'Vuelve a abrir la herramienta de vista previa para recrear tu diseño o describe tus requisitos de marcaje OEM directamente abajo.',
+    reopenLink: 'Reabrir el Estudio de Logotipos EPP',
+  },
 } as const
 
 export function PpeLogoPreviewInquiry({ draftId }: { draftId: string }) {
-  const locale = (useLocale() === 'fr' ? 'fr' : 'en') as Locale
+  const locale: Locale = normalizeAppLocale(useLocale())
   const copy = COPY[locale]
 
   const readSnapshot = useMemo(() => () => {

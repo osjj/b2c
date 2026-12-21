@@ -1,10 +1,22 @@
 import { JsonLd } from './json-ld'
-import type { AppLocale } from '@/i18n/routing'
+import { isNonDefaultLocale, type AppLocale } from '@/i18n/routing'
 import { COMPANY_NAME } from '@/lib/company'
 
 interface OrganizationJsonLdProps {
   locale?: AppLocale
   baseUrl: string
+}
+
+const organizationDescriptions: Record<AppLocale, string> = {
+  en: 'PPE manufacturer and supplier for safety gloves, safety footwear, workwear, head protection, eye protection, respiratory protection, and fall protection equipment.',
+  fr: 'Fabricant et fournisseur d’EPI : gants de protection, chaussures de sécurité, vêtements de travail, protections de la tête, des yeux et des voies respiratoires, et équipements antichute.',
+  es: 'Fabricante y proveedor de EPP y EPI: guantes de seguridad, calzado de seguridad, ropa de trabajo, protección para la cabeza, ocular y respiratoria, y equipos anticaídas.',
+}
+
+const salesContactType: Record<AppLocale, string> = {
+  en: 'sales',
+  fr: 'service commercial',
+  es: 'ventas',
 }
 
 export function OrganizationJsonLd({ baseUrl, locale = 'en' }: OrganizationJsonLdProps) {
@@ -15,11 +27,9 @@ export function OrganizationJsonLd({ baseUrl, locale = 'en' }: OrganizationJsonL
     name: COMPANY_NAME,
     legalName: COMPANY_NAME,
     alternateName: ['Laifappe', 'YUELAIFA PPE'],
-    url: locale === 'fr' ? origin + '/fr' : origin,
+    url: isNonDefaultLocale(locale) ? `${origin}/${locale}` : origin,
     logo: `${origin}/logo.png`,
-    description: locale === 'fr'
-      ? 'Fabricant et fournisseur d’EPI : gants de protection, chaussures de sécurité, vêtements de travail, protections de la tête, des yeux et des voies respiratoires, et équipements antichute.'
-      : 'PPE manufacturer and supplier for safety gloves, safety footwear, workwear, head protection, eye protection, respiratory protection, and fall protection equipment.',
+    description: organizationDescriptions[locale],
     address: {
       '@type': 'PostalAddress',
       addressCountry: 'CN',
@@ -27,8 +37,8 @@ export function OrganizationJsonLd({ baseUrl, locale = 'en' }: OrganizationJsonL
     contactPoint: {
       '@type': 'ContactPoint',
       email: 'sales@laifappe.com',
-      contactType: locale === 'fr' ? 'service commercial' : 'sales',
-      availableLanguage: ['English', 'French'],
+      contactType: salesContactType[locale],
+      availableLanguage: ['English', 'French', 'Spanish'],
     },
     sameAs: [],
   }

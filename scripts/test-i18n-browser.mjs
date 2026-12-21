@@ -4,11 +4,18 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium } from 'playwright'
 
-const [base, publishedSlug, withheldSlug, output] = process.argv.slice(2)
-assert(base && publishedSlug && withheldSlug, 'Usage: node scripts/test-i18n-browser.mjs <local-origin> <published-tiered-product-slug> <english-only-product-slug> [screenshot-directory]')
+const rawArgs = process.argv.slice(2)
+const localeArg = rawArgs.find(arg => arg.startsWith('--locale='))
+const locale = localeArg ? localeArg.slice(9) : 'fr'
+assert(locale === 'fr' || locale === 'es', 'Supported --locale values: fr, es')
+const [base, publishedSlug, withheldSlug, output] = rawArgs.filter(arg => !arg.startsWith('--locale='))
+assert(base && publishedSlug && withheldSlug, 'Usage: node scripts/test-i18n-browser.mjs [--locale=fr|es] <local-origin> <published-tiered-product-slug> <english-only-product-slug> [screenshot-directory]')
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(base).hostname))
+const localeConfig = locale === 'es'
+  ? { browserLocale: 'es-MX', defaultCurrency: 'USD', alternateCurrency: 'EUR', currencyLabel: 'Moneda', unitPriceLabel: 'Precio unitario', defaultSymbol: /\$/, alternateSymbol: /€/ }
+  : { browserLocale: 'fr-CA', defaultCurrency: 'EUR', alternateCurrency: 'USD', currencyLabel: 'Devise', unitPriceLabel: 'Prix unitaire', defaultSymbol: /€/, alternateSymbol: /\$/ }
 const product = '/products/' + encodeURIComponent(publishedSlug)
-const browser = await chromium.launch()
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 if (output) await mkdir(output, { recursive: true })
 
 async function verifyViewport(page, controls) {
@@ -31,7 +38,7 @@ async function screenshot(page, name) {
 try {
   for (const width of [1440, 390]) {
     const mobile = width === 390
-    const context = await browser.newContext({ locale: 'fr-CA', viewport: { width, height: mobile ? 844 : 900 } })
+    const context = await browser.newContext({ locale: localeConfig.browserLocale, viewport: { width, height: mobile ? 844 : 900 } })
     await context.route('**/*', route => {
       const url = new URL(route.request().url())
       if (url.origin === base || url.protocol === 'data:') return route.continue()
@@ -46,25 +53,25 @@ try {
     }
     const setCurrency = async value => {
       await preferences()
-      await page.getByRole('combobox', { name: 'Devise', exact: true }).selectOption(value)
+      await page.getByRole('combobox', { name: localeConfig.currencyLabel, exact: true }).selectOption(value)
       await page.waitForFunction(v => document.documentElement.dataset.pageCurrency === v, value)
       if (mobile) await menu.click()
     }
-    const res = await page.goto(base + '/fr' + product, { waitUntil: 'load' })
+    const res = await page.goto(base + '/' + locale + product, { waitUntil: 'load' })
     assert.equal(res.status(), 200)
-    await page.waitForFunction(() => document.documentElement.dataset.pageCurrency === 'EUR')
+    await page.waitForFunction(v => document.documentElement.dataset.pageCurrency === v, localeConfig.defaultCurrency)
     await verifyViewport(page, page.locator('header a[aria-label]:visible, header button[aria-label]:visible, header nav > a:visible'))
-    await screenshot(page, 'fr-product-' + width)
+    await screenshot(page, locale + '-product-' + width)
     if (mobile) {
       await menu.click()
       await verifyViewport(page, page.locator('#new-home-mobile-menu select:visible, #new-home-mobile-menu nav a:visible'))
-      await screenshot(page, 'fr-menu-' + width)
+      await screenshot(page, locale + '-menu-' + width)
       await menu.click()
     }
     const headline = page.locator('h1 + div').first()
-    const euros = await headline.innerText()
-    assert.match(euros, /€/)
-    const tiers = page.locator('details').filter({ has: page.getByText('Prix unitaire', { exact: true }) })
+    const defaultPriceText = await headline.innerText()
+    assert.match(defaultPriceText, localeConfig.defaultSymbol)
+    const tiers = page.locator('details').filter({ has: page.getByText(localeConfig.unitPriceLabel, { exact: true }) })
     await tiers.locator('summary').click()
     await tiers.scrollIntoViewIfNeeded()
     const columns = await tiers.locator('.grid-cols-3').evaluateAll(rows => rows.map(row => {
@@ -72,22 +79,22 @@ try {
       return c.length === 3 && c.every(cell => cell.scrollWidth <= cell.clientWidth + 1)
     }))
     assert(columns.length >= 2 && columns.every(Boolean), 'Overflow or missing price tier columns: ' + columns)
-    await screenshot(page, 'fr-tiers-' + width)
+    await screenshot(page, locale + '-tiers-' + width)
     await page.evaluate(() => window.scrollTo(0, 0))
-    await setCurrency('USD')
-    assert.match(await headline.innerText(), /\$/)
+    await setCurrency(localeConfig.alternateCurrency)
+    assert.match(await headline.innerText(), localeConfig.alternateSymbol)
     await page.reload({ waitUntil: 'load' })
-    await page.waitForFunction(() => document.documentElement.dataset.pageCurrency === 'USD')
-    await setCurrency('EUR')
-    assert.equal(await headline.innerText(), euros)
+    await page.waitForFunction(v => document.documentElement.dataset.pageCurrency === v, localeConfig.alternateCurrency)
+    await setCurrency(localeConfig.defaultCurrency)
+    assert.equal(await headline.innerText(), defaultPriceText)
     await page.goto(base + '/products/' + encodeURIComponent(withheldSlug), { waitUntil: 'load' })
     await preferences()
-    await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('fr')
-    await page.waitForURL(base + '/fr/products')
-    assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
+    await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption(locale)
+    await page.waitForURL(base + '/' + locale + '/products')
+    assert.equal(await page.locator('html').getAttribute('lang'), locale)
     assert.deepEqual(errors, [])
     await context.close()
-    console.log(width + 'px: header, tier columns, currency persistence and untranslated detail fallback passed.')
+    console.log(`[${locale}] ` + width + 'px: header, tier columns, currency persistence and untranslated detail fallback passed.')
   }
 } finally {
   await browser.close()

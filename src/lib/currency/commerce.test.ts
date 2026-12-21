@@ -5,7 +5,9 @@ import { chargeTotals, commerceSelectionSchema, formatStoredMoney } from './comm
 test('commerce selections default from the requested locale and support explicit overrides', () => {
   assert.deepEqual(commerceSelectionSchema.parse({}), { locale: 'en', currency: 'USD' })
   assert.deepEqual(commerceSelectionSchema.parse({ locale: 'fr' }), { locale: 'fr', currency: 'EUR' })
+  assert.deepEqual(commerceSelectionSchema.parse({ locale: 'es' }), { locale: 'es', currency: 'USD' })
   assert.equal(commerceSelectionSchema.parse({ locale: 'fr', currency: 'USD' }).currency, 'USD')
+  assert.equal(commerceSelectionSchema.parse({ locale: 'es', currency: 'EUR' }).currency, 'EUR')
   assert.equal(commerceSelectionSchema.safeParse({ currency: 'CAD' }).success, false)
 })
 

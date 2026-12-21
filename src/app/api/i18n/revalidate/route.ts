@@ -1,10 +1,11 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
-import { refreshFrenchPublicationPaths } from '@/lib/french-publication'
+import { refreshLocalePublicationPaths } from '@/lib/french-publication'
 import { invalidateHomeCache } from '@/lib/home-cache'
 
 const sections = { product: 'products', category: 'categories', blog: 'blog', solution: 'solutions', case: 'cases' }
 const payload = z.strictObject({
+  locale: z.enum(['fr', 'es']).optional(),
   kind: z.enum(['product', 'category', 'blog', 'solution', 'case', 'collection']),
   paths: z.array(z.string().max(1000)).min(1).max(2000),
 }).refine(({ kind, paths }) => paths.every(path => {
@@ -23,15 +24,15 @@ function digest(value: string) {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.FR_REVALIDATION_SECRET
+  const secret = process.env.I18N_REVALIDATION_SECRET || process.env.FR_REVALIDATION_SECRET
   const auth = request.headers.get('authorization') ?? ''
   if (!secret || !timingSafeEqual(digest(auth), digest('Bearer ' + secret))) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const parsed = payload.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return Response.json({ error: 'Invalid publication paths' }, { status: 400 })
-  const { kind, paths } = parsed.data
+  const { kind, paths, locale = 'fr' } = parsed.data
   if (kind === 'collection') invalidateHomeCache('products')
-  else await refreshFrenchPublicationPaths(kind, [...new Set(paths)])
-  return Response.json({ refreshed: true })
+  else await refreshLocalePublicationPaths(kind, [...new Set(paths)], {}, locale)
+  return Response.json({ refreshed: true, locale })
 }

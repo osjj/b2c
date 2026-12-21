@@ -134,7 +134,7 @@ export function BlogCommercialLinksSection({ links, publishedFrPaths }: BlogComm
                       href="/downloads/construction-ppe-checklist.pdf"
                       className={styles.link}
                     >
-                      <span>{t('downloadChecklist')}{locale === 'fr' && ' (EN)'}</span>
+                      <span>{t('downloadChecklist')}{locale !== 'en' && ' (EN)'}</span>
                       <ArrowRight size={15} aria-hidden="true" />
                     </a>
                   </li>
@@ -182,7 +182,7 @@ function SourcingLink({ link }: { link: BlogCommercialLink }) {
   return (
     <li>
       <ResourceLink href={href} {...(!downloadRoute && { prefetch: false })} data-source={link.source} className={styles.link}>
-        <span>{link.label}{attachment && locale === 'fr' && ' (EN)'}</span>
+        <span>{link.label}{attachment && locale !== 'en' && ' (EN)'}</span>
         <ArrowRight size={15} aria-hidden="true" />
       </ResourceLink>
     </li>

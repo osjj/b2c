@@ -4,7 +4,7 @@ import { convertMoneyUnits, formatMoney } from './money'
 import type { AppLocale } from '@/i18n/routing'
 
 export const commerceSelectionSchema = z.object({
-  locale: z.enum(['en', 'fr']).default('en'),
+  locale: z.enum(['en', 'fr', 'es']).default('en'),
   currency: z.enum(['USD', 'EUR']).optional(),
 }).transform(({ locale, currency }) => ({ locale, currency: currency ?? getDefaultCurrency(locale) }))
 

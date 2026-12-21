@@ -2,6 +2,7 @@ import type { AppLocale } from '@/i18n/routing'
 import type { CategoryLike, CategorySeoContent } from '@/content/category-seo/types'
 import { categorySeoPages as en } from '@/content/category-seo/en'
 import { categorySeoPages as fr } from '@/content/category-seo/fr'
+import { categorySeoPages as es } from '@/content/category-seo/es'
 type ProductSignalMatcher = {
   label: string
   productType: RegExp
@@ -148,10 +149,45 @@ function buildFrenchCategoryContent(category: CategoryLike, parent?: CategoryLik
   }
 }
 
+const spanishSignals: ProductSignalMatcher[] = [
+  { label: 'Guantes anticorte', productType: /\bguantes?\b/, feature: /anti[- ]?cortes?/ },
+  { label: 'Guantes de nitrilo', productType: /\bguantes?\b/, feature: /nitrilo/ },
+  { label: 'Guantes de látex', productType: /\bguantes?\b/, feature: /l[aá]tex/ },
+  { label: 'Guantes para soldadura', productType: /\bguantes?\b/, feature: /sold(?:adura|ador)/ },
+  { label: 'Guantes de cuero', productType: /\bguantes?\b/, feature: /(?:cuero|carnaza|vaqueta)/ },
+  { label: 'Cascos de seguridad', productType: /cascos? (?:de seguridad|de obra|industrial)/ },
+  { label: 'Caretas faciales', productType: /(?:caretas?|pantallas? faciales?|visores?)/ },
+  { label: 'Tapones auditivos', productType: /tapones? auditivos?/ },
+  { label: 'Calzado con puntera de acero', productType: /(?:zapatos?|botas?|calzado)/, feature: /puntera de acero/ },
+  { label: 'Calzado impermeable', productType: /(?:zapatos?|botas?|calzado)/, feature: /impermeables?/ },
+  { label: 'Ropa de alta visibilidad', productType: /(?:ropa|chalecos?|chaquetas?|pantalones?|overoles?)/, feature: /(?:alta visibilidad|reflectante)/ },
+  { label: 'Lentes antiempañantes', productType: /(?:lentes?|gafas?)/, feature: /anti[- ]?empa[nñ]antes?/ },
+]
+
+function buildSpanishCategoryContent(category: CategoryLike, parent?: CategoryLike | null): CategorySeoContent {
+  const family = parent?.name || 'equipos de protección personal (EPP / EPI)'
+  return {
+    metaTitle: category.name,
+    metaDescription: category.description || `Compara los modelos de la categoría «${category.name}» según su uso previsto, materiales y requisitos de tu equipo.`,
+    eyebrow: family,
+    leadTitle: `Comparar modelos en la categoría «${category.name}»`,
+    intro: [`Define la tarea, el riesgo y las condiciones de trabajo. Compara las referencias de la gama «${family}» y revisa las especificaciones de cada modelo.`],
+    guideTitle: 'Cómo preparar la selección',
+    guideSteps: ['Identifica los riesgos, los usuarios y las condiciones reales del puesto.', 'Verifica materiales, tallas, ajuste y compatibilidad con el resto del EPP.', 'Solicita la documentación técnica del modelo elegido antes de confirmar el pedido.'],
+    applicationsTitle: 'Información recomendada', applications: ['Tarea y entorno de trabajo', 'Frecuencia y duración de uso', 'Otros equipos de protección usados en conjunto'],
+    differentiatorsTitle: 'Puntos a comparar', differentiators: ['Especificaciones del modelo', 'Comodidad y ajuste', 'Empaque y disponibilidad'],
+    faqTitle: 'Preguntas frecuentes',
+    faqs: [
+      { question: '¿Qué información debo incluir en una solicitud de cotización?', answer: 'Indica la referencia, uso previsto, cantidades, tallas, país de entrega y documentación normativa requerida.' },
+      { question: '¿Cómo verificar la compatibilidad entre EPP?', answer: 'Consulta las especificaciones del fabricante para la combinación prevista y valida el ajuste con el personal antes del pedido en volumen.' },
+    ],
+  }
+}
+
 export function extractCatalogSignals(productNames: string[], locale: AppLocale = 'en'): string[] {
   const normalized = productNames.map((name) => name.toLowerCase().replace(/[‐‑‒–—]/g, '-'))
 
-  return (locale === 'fr' ? frenchSignals : signalMatchers)
+  return (locale === 'fr' ? frenchSignals : locale === 'es' ? spanishSignals : signalMatchers)
     .filter((matcher) =>
       normalized.some((name) => matcher.productType.test(name) && (!matcher.feature || matcher.feature.test(name))),
     )
@@ -161,7 +197,9 @@ export function extractCatalogSignals(productNames: string[], locale: AppLocale 
 
 
 export function getCategorySeoContent(category: CategoryLike, parent?: CategoryLike | null, locale: AppLocale = 'en'): CategorySeoContent {
-  return (locale === 'fr' ? fr : en)[category.slug] ?? (locale === 'fr' ? buildFrenchCategoryContent(category, parent) : buildGenericContent(category, parent))
+  if (locale === 'fr') return fr[category.slug] ?? buildFrenchCategoryContent(category, parent)
+  if (locale === 'es') return es[category.slug] ?? buildSpanishCategoryContent(category, parent)
+  return en[category.slug] ?? buildGenericContent(category, parent)
 }
 
 export type { CategoryFaq, CategorySeoContent } from '@/content/category-seo/types'

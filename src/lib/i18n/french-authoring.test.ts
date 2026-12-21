@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { PrismaClient } from '@prisma/client'
-import { translateFrenchFields, sameFrenchStructure } from './french-text'
+import { translateFrenchFields, translateLocalizedFields, sameFrenchStructure } from './french-text'
 import { generateFrenchDraft, setFrenchTreeStatus } from './french-authoring'
-import { frenchReleaseBatch, isFrenchExcluded } from './french-release'
+import { frenchReleaseBatch, isFrenchExcluded, isLocaleExcluded, localeReleaseBatch } from './french-release'
 
-test('batch rules include the home collection and permanently exclude US OSHA articles', () => {
+test('batch rules include the home collection and apply locale-specific exclusions', () => {
   assert.equal(frenchReleaseBatch('product', 'en388-latex-coated-polyester-work-gloves-oil-chemical'), 1)
   assert.equal(frenchReleaseBatch('collection', 'best-sellers'), 1)
   assert.equal(frenchReleaseBatch('product', 'new-product'), 2)
@@ -15,6 +15,21 @@ test('batch rules include the home collection and permanently exclude US OSHA ar
   assert.equal(frenchReleaseBatch('blog', 'new-guide'), 3)
   assert.equal(frenchReleaseBatch('blog', 'osha-ppe-requirements-construction'), null)
   assert.equal(isFrenchExcluded('blog', 'osha-us-only-standards'), true)
+
+  assert.equal(localeReleaseBatch('blog', 'osha-ppe-requirements-construction', false, 'es'), 1)
+  assert.equal(isLocaleExcluded('blog', 'osha-ppe-requirements-construction', 'es'), false)
+  assert.equal(localeReleaseBatch('product', 'en388-latex-coated-polyester-work-gloves-oil-chemical', false, 'es'), 1)
+  assert.equal(localeReleaseBatch('category', 'new-root', true, 'es'), 1)
+})
+
+test('Spanish translation uses the Spanish PPE glossary while preserving protected structure', async () => {
+  const [result] = await translateLocalizedFields(
+    [{ name: 'Cut-resistant gloves', description: 'EN 388 Level 4 gloves for mining' }],
+    'es',
+    async parts => parts.map(text => 'ES ' + text),
+  )
+  assert.equal(result.name, 'Guantes anticorte')
+  assert.equal(result.description, 'ES EN 388 Level 4 gloves for mining')
 })
 
 test('translation preserves source structure, identifiers, markup and quantities', async () => {

@@ -9,31 +9,32 @@ export function getArticleProductSlugs(links: BlogCommercialLink[]) {
   return [...new Set(slugs)]
 }
 
-// Some published French specifications predate language-independent field keys.
-// Whitelist both labels. Never include arbitrary catalog fields in the downloadable sheet.
+// Some published specifications predate language-independent field keys.
+// Allow only recognized labels in the downloadable sheet.
 const aliases: Record<string, string[]> = {
-  'Model Number': ['Model', 'Numéro de modèle', 'Modèle'],
-  'Material': ['Matériau', 'Matériaux', 'Matière'],
-  'Upper Material': ['Matériau de la tige'],
-  'Outsole Material': ['Matériau de la semelle extérieure'],
-  'Toe Type': ['Toe Style', 'Type d’embout'],
-  'Lens Material': ['Matériau des verres', 'Matériau de la lentille'],
-  'Frame Material': ['Matériau de la monture'],
-  'Coating': ['Enduction', 'Palm Coating', 'Enduction de la paume'],
-  'Liner Material': ['Matériaux du support', 'Matériau de la doublure'],
-  'Available Sizes': ['Tailles disponibles', 'Sizes', 'Tailles'],
-  'Size': ['Taille'],
-  'Size / Length': ['Taille / Longueur'],
-  'Nominal Total Length': ['Longueur totale nominale'],
-  'EN 388 Performance Level': ['Niveau de performance EN 388'],
-  'Standards': ['Normes'],
-  'SKU Option': ['Variante de référence'],
-  'Type': ['Product Type', 'Type de produit'],
-  'Color': ['Couleur', 'Color Options', 'Couleurs disponibles'],
-  'Weight': ['Poids'],
-  'Packing': ['Packaging', 'Package', 'Conditionnement', 'Emballage'],
+  'Model Number': ['Model', 'Numéro de modèle', 'Modèle', 'Número de modelo', 'Modelo'],
+  'Material': ['Matériau', 'Matériaux', 'Matière', 'Materiales'],
+  'Upper Material': ['Matériau de la tige', 'Material superior', 'Material del empeine'],
+  'Outsole Material': ['Matériau de la semelle extérieure', 'Material de la suela'],
+  'Toe Type': ['Toe Style', 'Type d’embout', 'Tipo de puntera'],
+  'Lens Material': ['Matériau des verres', 'Matériau de la lentille', 'Material del lente', 'Material de la lente'],
+  'Frame Material': ['Matériau de la monture', 'Material del marco', 'Material de la montura'],
+  'Coating': ['Enduction', 'Palm Coating', 'Enduction de la paume', 'Recubrimiento', 'Recubrimiento de palma'],
+  'Liner Material': ['Matériaux du support', 'Matériau de la doublure', 'Material del soporte', 'Material del forro'],
+  'Available Sizes': ['Tailles disponibles', 'Sizes', 'Tailles', 'Tallas disponibles', 'Tallas'],
+  'Size': ['Taille', 'Talla'],
+  'Size / Length': ['Taille / Longueur', 'Talla / Longitud'],
+  'Nominal Total Length': ['Longueur totale nominale', 'Longitud total nominal'],
+  'EN 388 Performance Level': ['Niveau de performance EN 388', 'Nivel de rendimiento EN 388'],
+  'Standards': ['Normes', 'Normas'],
+  'SKU Option': ['Variante de référence', 'Opción de SKU'],
+  'Type': ['Product Type', 'Type de produit', 'Tipo', 'Tipo de producto'],
+  'Color': ['Couleur', 'Color Options', 'Couleurs disponibles', 'Colores disponibles'],
+  'Weight': ['Poids', 'Peso'],
+  'Packing': ['Packaging', 'Package', 'Conditionnement', 'Emballage', 'Empaque', 'Embalaje'],
   'MOQ': ['Minimum Order', 'Minimum Order Quantity', 'QMC', 'Commande minimale',
-    'Quantité minimale de commande', 'QMC (Quantité minimale de commande)'],
+    'Quantité minimale de commande', 'QMC (Quantité minimale de commande)',
+    'Pedido mínimo', 'Cantidad mínima de pedido', 'CMP'],
 }
 
 const defaultFields = [
@@ -58,7 +59,7 @@ export function getArticleProductSpecs(specifications: unknown, fields = default
 
 export function getArticleQuoteQuantity(specifications: unknown, tiers: { minQuantity: number }[]) {
   const [moq] = getArticleProductSpecs(specifications, ['MOQ'])
-  const count = moq?.value.trim().match(/^(\d{1,3}(?:[ ,\u00a0\u202f]\d{3})+|\d+)(?:\s+(?:pcs|pièces|pieces|packages|paquets|pairs|paires))?$/i)
+  const count = moq?.value.trim().match(/^(\d{1,3}(?:[ ,\u00a0\u202f]\d{3})+|\d+)(?:\s+(?:pcs|pièces|pieces|piezas|unidades|packages|paquets|paquetes|pairs|paires|pares))?$/i)
   // A carton range or a mixed-unit quantity needs confirmation on the product page.
   if (moq && !count) return null
   const minimum = Number(count?.[1].replace(/[,\s]/g, '') ?? 1)
