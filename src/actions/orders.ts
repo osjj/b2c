@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { z } from 'zod'
 import { findCheckoutCart } from '@/lib/checkout-cart'
-import { resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
+import { commerceProductPreview, resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
 import { chargeTotals, commerceSelectionSchema } from '@/lib/currency/commerce'
 import { readCommerceSnapshot } from '@/lib/currency/snapshot'
 
@@ -200,9 +200,7 @@ export async function getOrder(orderId: string) {
     include: {
       items: {
         include: {
-          product: {
-            include: { images: { take: 1 } },
-          },
+          product: commerceProductPreview,
         },
       },
     },
@@ -229,7 +227,7 @@ export async function getOrderByNumber(orderNumber: string) {
     include: {
       items: {
         include: {
-          product: { include: { images: { take: 1 } } },
+          product: commerceProductPreview,
         },
       },
     },
@@ -249,7 +247,7 @@ export async function getUserOrders(page = 1, limit = 10) {
       include: {
         items: {
           include: {
-            product: { include: { images: { take: 1 } } },
+            product: commerceProductPreview,
           },
           take: 3,
         },

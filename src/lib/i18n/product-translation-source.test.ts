@@ -8,14 +8,14 @@ const tests = [
   { name: 'EN388 Cut (Coup Test) Rating', value: '5' },
 ]
 
-test('ES removes sourcing evidence before translation, preserving other public fields and FR', () => {
+test('new ES and FR translations exclude sourcing evidence without losing public fields', () => {
   const fields = ['Price Evidence', 'Product URL', 'Offer ID', '1688 Offer ID']
     .map(name => ({ name, value: 'internal' }))
   const product = { name: 'Helmet', slug: 'helmet', specifications: [
     ...fields, { key: 'offer_id', name: 'Reference', value: 'internal' }, ...tests,
   ] }
   assert.deepEqual(productTranslationSource(product, 'es').specifications, tests)
-  assert.deepEqual(productTranslationSource(product, 'fr').specifications, product.specifications)
+  assert.deepEqual(productTranslationSource(product, 'fr').specifications, tests)
   assert.equal(productTranslationSource({ ...product, specifications: null }, 'es').specifications, null)
 })
 

@@ -7,6 +7,11 @@ import { calculateTierPrice } from './pricing'
 type RequestedItem = { productId: string; variantId?: string | null; quantity: number }
 export class UnavailableItemError extends Error {}
 
+// Cart, order and quote responses must never include raw sourcing specifications.
+export const commerceProductPreview = {
+  select: { id: true, name: true, slug: true, sku: true, price: true, images: { take: 1 } },
+} as const satisfies Prisma.ProductDefaultArgs
+
 /** Resolve identity, publication, names and USD prices together from the same catalog snapshot. */
 export async function resolveCommerceItems(
   items: RequestedItem[], locale: AppLocale, client: Pick<Prisma.TransactionClient, 'product'> = prisma, omitUnavailable = false,

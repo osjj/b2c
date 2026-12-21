@@ -3,8 +3,30 @@ import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { PrismaClient } from '@prisma/client'
 import { readFrenchEditor, writeFrenchEditor } from '../src/lib/i18n/french-editor'
+import { getStorefrontVisibleProductSpecifications } from '../src/lib/product-specification-visibility'
 
 const url = process.env.MAILBOX_TEST_DATABASE_URL || process.env.COMMERCE_TEST_DATABASE_URL
+
+test('editing a historical French title preserves private rows while storefront omits them', async () => {
+  const updatedAt = new Date('2026-01-01T00:00:00Z')
+  const specifications = [{ name: 'Matière', value: 'Coton' }, { name: 'Identifiant de l’offre', value: '12345' }]
+  let saved: unknown
+  const tx = {
+    product: { findUnique: async () => ({
+      name: 'Gloves', slug: 'gloves', images: [], variants: [],
+      specifications: [{ name: 'Material', value: 'Cotton' }, { name: 'Offer ID', value: '12345' }],
+      translations: [{ name: 'Gants', status: 'PUBLISHED', updatedAt, specifications }],
+    }) },
+    productTranslation: { upsert: async ({ update }: { update: { specifications: unknown } }) => {
+      saved = update.specifications
+    } },
+  } as unknown as Parameters<typeof writeFrenchEditor>[0]
+  await writeFrenchEditor(tx, 'product', 'gloves', {
+    fields: { name: 'Gants en coton' }, status: 'PUBLISHED', expectedUpdatedAt: updatedAt.toISOString(),
+  })
+  assert.deepEqual(saved, specifications)
+  assert.deepEqual(getStorefrontVisibleProductSpecifications(saved), [specifications[0]])
+})
 
 test('French editor saves public fields and owned children, rejecting stale, unrelated and structurally changed input', { skip: !url }, async () => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(url!).hostname))

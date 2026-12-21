@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import { commerceSelectionSchema } from '@/lib/currency/commerce'
 import { readCommerceSnapshot } from '@/lib/currency/snapshot'
 import { convertMoneyUnits } from '@/lib/currency/money'
-import { resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
+import { commerceProductPreview, resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
 
 const quoteSchema = z.object({
   locale: z.enum(['en', 'fr', 'es']).optional(),
@@ -135,9 +135,7 @@ export async function getQuote(quoteId: string) {
     include: {
       items: {
         include: {
-          product: {
-            include: { images: { take: 1 } },
-          },
+          product: commerceProductPreview,
         },
       },
     },
@@ -151,7 +149,7 @@ export async function getQuoteByNumber(quoteNumber: string) {
     include: {
       items: {
         include: {
-          product: { include: { images: { take: 1 } } },
+          product: commerceProductPreview,
         },
       },
     },

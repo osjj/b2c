@@ -1,7 +1,6 @@
 import type { NonDefaultLocale } from '@/i18n/routing'
-import { getStorefrontVisibleProductSpecifications } from '../product-specification-visibility'
+import { getTranslationSourceSpecifications } from '../product-specification-visibility'
 
-const procurementFields = new Set(['priceevidence', 'producturl', 'offerid', '1688offerid'])
 const disputedGlove = 'a5-cut-resistant-tpr-impact-mechanic-gloves-sandy-nitrile'
 const disputedRatings = new Set(['cutresistancelevel', 'ansi/iseacutlevel'])
 
@@ -9,15 +8,16 @@ const disputedRatings = new Set(['cutresistancelevel', 'ansi/iseacutlevel'])
 export function productTranslationSource(
   product: { slug: string; name: string; specifications: unknown },
   locale: NonDefaultLocale,
+  existingSpecifications?: unknown,
 ) {
   const { slug, name, specifications } = product
-  const visible = specifications == null ? null : getStorefrontVisibleProductSpecifications(specifications)
-  if (locale !== 'es') return { name, specifications: visible }
+  const visible = specifications == null ? null : getTranslationSourceSpecifications(specifications, existingSpecifications)
+  if (locale !== 'es' || slug !== disputedGlove) return { name, specifications: visible }
 
   // L-9160's title and ANSI field disagree. Retain the separate EN388 tests.
   const excluded = (field: string) => {
     const key = field.toLowerCase().replace(/[\s_-]+/g, '')
-    return procurementFields.has(key) || (slug === disputedGlove && disputedRatings.has(key))
+    return disputedRatings.has(key)
   }
   return {
     name: productTranslationLabel(name, slug, locale),

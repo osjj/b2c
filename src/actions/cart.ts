@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { isAppLocale, type AppLocale } from '@/i18n/routing'
 import { findCheckoutCart } from '@/lib/checkout-cart'
-import { resolveCommerceItems } from '@/lib/commerce-catalog'
+import { commerceProductPreview, resolveCommerceItems } from '@/lib/commerce-catalog'
 
 async function getOrCreateCart() {
   const session = await auth()
@@ -19,7 +19,7 @@ async function getOrCreateCart() {
       include: {
         items: {
           include: {
-            product: { include: { images: { take: 1 } } },
+            product: commerceProductPreview,
             variant: true,
           },
         },
@@ -32,7 +32,7 @@ async function getOrCreateCart() {
         include: {
           items: {
             include: {
-              product: { include: { images: { take: 1 } } },
+              product: commerceProductPreview,
               variant: true,
             },
           },
@@ -60,7 +60,7 @@ async function getOrCreateCart() {
       include: {
         items: {
           include: {
-            product: { include: { images: { take: 1 } } },
+            product: commerceProductPreview,
             variant: true,
           },
         },
@@ -73,7 +73,7 @@ async function getOrCreateCart() {
         include: {
           items: {
             include: {
-              product: { include: { images: { take: 1 } } },
+              product: commerceProductPreview,
               variant: true,
             },
           },

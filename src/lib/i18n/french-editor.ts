@@ -73,7 +73,8 @@ export async function readLocaleEditor(tx: Tx, kind: PublicationKind, id: string
         images: { orderBy: { sortOrder: 'asc' }, select: { ...localizedSelect(images, locale), alt: true } },
         variants: { orderBy: { id: 'asc' }, select: localizedSelect(variants, locale) },
       } })
-      row = product && { ...product, ...productTranslationSource(product, locale) }
+      const stored: TranslationRow | undefined = product?.translations[0]
+      row = product && { ...product, ...productTranslationSource(product, locale, stored?.specifications) }
       product?.images.forEach((image, i) => nested.push(...editorFields(images, {
         ...image, alt: productTranslationLabel(image.alt, product.slug, locale),
       }, 'image:' + image.id + ':', '图片 ' + (i + 1) + ' · ')))

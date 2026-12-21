@@ -3,6 +3,26 @@ import test from 'node:test'
 
 import { findProductSpecificationValue, getStorefrontVisibleProductSpecifications } from './product-specification-visibility'
 
+test('procurement metadata stays private in EN, FR and ES with or without stable keys', () => {
+  const labels = [
+    'Price Evidence', 'PRODUCT_URL', 'Offer-ID', '1688 Offer ID',
+    'Justificatif du prix', 'URL du produit', 'Identifiant de l’offre', "Identifiant de l'offre 1688",
+    'Respaldo del precio', 'URL del producto', 'ID de la oferta', 'ID de la oferta 1688',
+  ]
+  const ordinary = [
+    { name: 'Model Number', value: 'L-9160' },
+    { name: 'ANSI/ISEA Cut Level', value: '4' },
+    { name: 'Product Code', value: '12345' },
+  ]
+  const hidden = labels.flatMap(label => [
+    { name: label, value: 'private' },
+    { name: 'Unrelated label', key: label, value: 'private' },
+  ])
+  const input = [...hidden, ...ordinary]
+  assert.deepEqual(getStorefrontVisibleProductSpecifications(input), ordinary)
+  assert.equal(input.length, hidden.length + ordinary.length)
+})
+
 test('hides Purchase Price while preserving ordinary storefront specifications', () => {
   const specifications = [
     { name: 'Material', value: 'PVC' },
