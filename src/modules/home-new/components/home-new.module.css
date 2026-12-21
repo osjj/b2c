@@ -237,7 +237,7 @@
   padding-inline: 8px;
 }
 
-@media (max-width: 1023px) {
+@media (width < 1024px) {
   .topbarPreferences { display: none; }
 }
 
@@ -538,7 +538,7 @@
 
 /* Navigation stays below the header at intermediate widths. */
 
-@media (min-width: 769px) and (max-width: 1250px) {
+@media (768px < width <= 1250px) {
   .nav .navLinks { display: none; }
   .nav .mobileMenuButton { display: inline-flex; min-height: 44px; min-width: 44px; }
   .nav .mobileMenu {
@@ -5716,7 +5716,7 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   }
 }
 
-@media (1024px <= width < 1232px) {
+@media (768px < width < 880px), (1024px <= width < 1232px) {
   .nav[data-industrial-page='true']:lang(es) .navRight .btnEmailNav { width: 44px; }
   .nav[data-industrial-page='true']:lang(es) .navRight .btnEmailNav .navBtnText { display: none; }
 }
@@ -5726,7 +5726,7 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true']:lang(es) .navRight .btnWa .navBtnText { display: none; }
 }
 
-@media (max-width: 1023px) {
+@media (width < 1024px) {
   .page:has(> .navSticky > .nav[data-industrial-page='true']) {
     --catalog-header-height: 60px;
   }

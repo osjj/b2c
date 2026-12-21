@@ -37,6 +37,12 @@ async function screenshot(page, name) {
 
 // A link can remain clickable at its center while its text overlaps the next link.
 async function verifySpanishNavigation(page) {
+  const headerControls = page.locator('header[data-industrial-page] > div:first-child :is(a, button):visible')
+  for (const width of [768, 769, 820, 880, 1023]) {
+    await page.setViewportSize({ width, height: 900 })
+    assert(await page.locator('button[aria-controls="new-home-mobile-menu"]').isVisible(), `${width}px: missing menu`)
+    await verifyViewport(page, headerControls)
+  }
   for (const width of [1024, 1080, 1119, 1120, 1231, 1232, 1280, 1359, 1360, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     const bounds = await page.locator('header[data-industrial-page] > div:first-child > nav').evaluate(async nav => {
@@ -57,7 +63,7 @@ async function verifySpanishNavigation(page) {
       if (i) assert(item.left - bounds[i - 1].right >= 6,
         `${width}px: insufficient space between ${bounds[i - 1].label} and ${item.label}`)
     }
-    await verifyViewport(page, page.locator('header[data-industrial-page] > div:first-child :is(a, button):visible'))
+    await verifyViewport(page, headerControls)
   }
 }
 
