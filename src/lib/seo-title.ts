@@ -20,13 +20,14 @@ export function truncateTitle(value: string, maxLength: number, locale: Locale =
   const trailingStopwords = locale === 'fr'
     ? /(?:^|\s+)(?:(?:de|du|des|le|la|les|un|une|pour|et|ou|avec|en|sur|par|au|aux)(?:\s+|$))+$/iu
     : locale === 'es'
-    ? /(?:^|\s+)(?:(?:de|del|el|la|los|las|un|una|unos|unas|para|por|con|en|y|o|e|u|a|al)(?:\s+|$))+$/iu
+    ? /(?:^|\s+)(?:(?:de|del|el|la|los|las|un|una|unos|unas|para|por|con|contra|sin|sobre|entre|desde|hasta|hacia|bajo|ante|según|en|y|o|e|u|a|al)(?:\s+|$))+$/iu
     : /\b(?:a|an|and|by|for|from|in|of|on|or|the|to|with)$/i
   return candidate
     .slice(0, safeCutoff)
     .replace(/[&|/:;,\-\u2013\u2014]+$/g, '')
     .trimEnd()
     .replace(trailingStopwords, '')
+    .replace(/[&|/:;,\-\u2013\u2014]+$/g, '')
     .trim()
 }
 

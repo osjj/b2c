@@ -46,3 +46,16 @@ test('French titles remove dangling French stopwords only when truncating', () =
   assert.equal(buildPageTitle('Bottes de sécurité avec', { locale: 'fr', includeBrand: false }), 'Bottes de sécurité avec')
   assert.equal(buildPageTitle('Guide technique', { locale: 'fr' }), 'Guide technique | Laifappe')
 })
+
+test('Spanish titles remove dangling Spanish prepositions and punctuation when truncating', () => {
+  assert.equal(
+    buildPageTitle('Guantes anticorte para mecánica, con protección contra impactos de TPR y palma recubierta', { locale: 'es' }),
+    'Guantes anticorte para mecánica, con protección',
+  )
+  assert.equal(
+    buildPageTitle('Guantes de seguridad, para construcción pesada', { locale: 'es', includeBrand: false, maxLength: 27 }),
+    'Guantes de seguridad',
+  )
+  assert.equal(buildPageTitle('Casco de seguridad contra', { locale: 'es', includeBrand: false }), 'Casco de seguridad contra')
+  assert.equal(buildPageTitle('Guía técnica', { locale: 'es' }), 'Guía técnica | Laifappe')
+})
