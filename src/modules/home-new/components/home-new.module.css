@@ -5667,8 +5667,8 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
 
 @media (min-width: 1360px) {
   .nav[data-industrial-page='true']:has(.btnQuoteNav) .navLinks { gap: 16px; }
-  .nav[data-industrial-page='true']:lang(fr) .wrap { gap: 12px; padding-inline: 20px; }
-  .nav[data-industrial-page='true']:lang(fr) .logo { padding-right: 12px; }
+  .nav[data-industrial-page='true']:is(:lang(fr), :lang(es)) .wrap { gap: 12px; padding-inline: 20px; }
+  .nav[data-industrial-page='true']:is(:lang(fr), :lang(es)) .logo { padding-right: 12px; }
   .nav[data-industrial-page='true']:lang(fr) .navLinks { gap: 12px; }
 }
 
@@ -5703,6 +5703,27 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
 @media (1024px <= width < 1152px) {
   .nav:lang(fr) .navRight :is(.btnEmailNav,.btnWa) { width: 44px; }
   .nav:lang(fr) .navRight :is(.btnEmailNav,.btnWa) .navBtnText { display: none; }
+}
+
+/* Size Spanish links to their labels, including the Products disclosure.
+   The English Tools track is too narrow for Herramientas. */
+@media (min-width: 1024px) {
+  .nav[data-industrial-page='true']:lang(es) .navLinks {
+    grid-template-columns: repeat(6, max-content);
+    flex-grow: 1;
+    justify-content: space-evenly;
+    gap: 10px;
+  }
+}
+
+@media (1024px <= width < 1232px) {
+  .nav[data-industrial-page='true']:lang(es) .navRight .btnEmailNav { width: 44px; }
+  .nav[data-industrial-page='true']:lang(es) .navRight .btnEmailNav .navBtnText { display: none; }
+}
+
+@media (1024px <= width < 1120px) {
+  .nav[data-industrial-page='true']:lang(es) .navRight .btnWa { width: 44px; }
+  .nav[data-industrial-page='true']:lang(es) .navRight .btnWa .navBtnText { display: none; }
 }
 
 @media (max-width: 1023px) {

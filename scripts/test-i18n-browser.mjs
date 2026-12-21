@@ -35,6 +35,32 @@ async function screenshot(page, name) {
   if (output) await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' })
 }
 
+// A link can remain clickable at its center while its text overlaps the next link.
+async function verifySpanishNavigation(page) {
+  for (const width of [1024, 1080, 1119, 1120, 1231, 1232, 1280, 1359, 1360, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const bounds = await page.locator('header[data-industrial-page] > div:first-child > nav').evaluate(async nav => {
+      const links = [...nav.children].map(item => item.matches('a') ? item : item.querySelector('a'))
+      nav.getBoundingClientRect()
+      await document.fonts.ready
+      return links.map(link => {
+        const text = document.createRange()
+        text.selectNodeContents(link)
+        const { left, right } = text.getBoundingClientRect()
+        const button = link.parentElement.querySelector(':scope > button')?.getBoundingClientRect()
+        return { label: link.innerText, left, right: Math.max(right, button?.right ?? 0) }
+      })
+    })
+    assert.equal(bounds.length, 6)
+    for (const [i, item] of bounds.entries()) {
+      assert(item.right > item.left, `${width}px: missing ${item.label}`)
+      if (i) assert(item.left - bounds[i - 1].right >= 6,
+        `${width}px: insufficient space between ${bounds[i - 1].label} and ${item.label}`)
+    }
+    await verifyViewport(page, page.locator('header[data-industrial-page] > div:first-child :is(a, button):visible'))
+  }
+}
+
 try {
   for (const width of [1440, 390]) {
     const mobile = width === 390
@@ -60,6 +86,7 @@ try {
     const res = await page.goto(base + '/' + locale + product, { waitUntil: 'load' })
     assert.equal(res.status(), 200)
     await page.waitForFunction(v => document.documentElement.dataset.pageCurrency === v, localeConfig.defaultCurrency)
+    if (!mobile && locale === 'es') await verifySpanishNavigation(page)
     await verifyViewport(page, page.locator('header a[aria-label]:visible, header button[aria-label]:visible, header nav > a:visible'))
     await screenshot(page, locale + '-product-' + width)
     if (mobile) {
