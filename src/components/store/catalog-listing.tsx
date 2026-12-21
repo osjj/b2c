@@ -159,6 +159,7 @@ export function CatalogProductResults({
         <div className={styles.pagination}>
           <Suspense fallback={null}>
             <StorePagination
+              resultsId="catalog-products"
               currentPage={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}

@@ -249,7 +249,10 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
               aria-label={menuOpen ? t('closeNavigationMenu') : t('openNavigationMenu')}
               className={styles.mobileMenuButton}
               onClick={() => {
-                if (!menuOpen) prepareBlog()
+                if (!menuOpen) {
+                  if (menuRef.current) menuRef.current.scrollTop = 0
+                  prepareBlog()
+                }
                 setMenuOpen((open) => !open)
               }}
               type="button"

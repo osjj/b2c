@@ -18,6 +18,16 @@ export function getLanguageSwitchHref(
   search = "",
   hash = ""
 ) {
+  // Product names are searched in the target language. Even when both
+  // catalogs have a page 2, a translated search may have no second page.
+  if (pathname === "/products" && search) {
+    const params = new URLSearchParams(search)
+    if (params.get("search") && params.has("page")) {
+      params.delete("page")
+      search = "?" + params.toString()
+    }
+  }
+
   // A streamed detail page can still be loading its verified counterparts.
   if (!alternatePaths) {
     return /^\/(blog|cases|categories|products|solutions)\/.+/.test(pathname)

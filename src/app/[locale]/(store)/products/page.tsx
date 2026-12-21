@@ -6,6 +6,7 @@ import { getProductsPageLocales } from '@/lib/published-product-count'
 import { buildProductsPagePath } from '@/lib/products-pagination'
 import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { Link, permanentRedirect } from '@/i18n/navigation'
+import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
@@ -18,6 +19,7 @@ import { buildPageTitle } from '@/lib/seo-title'
 import { buildProductCategoryNavigation } from '@/lib/product-category-navigation'
 import { normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
+import { categoryRedirectPath } from '../categories/category-redirect'
 
 const spotlight = [
   { slug: 's3-black-cowhide-steel-toe-safety-shoes', label: 'Black Cowhide Steel Toe Safety Shoes' },
@@ -59,7 +61,7 @@ export async function generateMetadata({ params: routeParams, searchParams }: Pr
   const alternates = getPageAlternates(
     buildProductsPagePath(page),
     locale,
-    await getProductsPageLocales(page),
+    await getProductsPageLocales(search ? 1 : page),
   )
 
   return {
@@ -94,17 +96,13 @@ export default async function ProductsPage({ params: routeParams, searchParams }
   const sort = getCatalogSort(params.sort)
   const showOverview = !search && page === 1
 
-  // SEO: any `?category=` link (legacy cuid or slug) is a 301 to the canonical
-  // `/categories/{slug}` URL. For child categories we go straight to the nested
-  // URL so there's only one hop instead of two.
+  // Resolve legacy IDs and slugs directly to the current category path.
+  // The category filter still takes precedence over a product search.
   if (category) {
     const match = (await getNavigationCategories(locale)).find(row => row.id === category || row.slug === category)
     if (match) {
-      const target =
-        match.parent && match.parent.isActive
-          ? `/categories/${match.parent.slug}/${match.slug}`
-          : `/categories/${match.slug}`
-      permanentRedirect({ href: target, locale })
+      const parentSlug = match.parent?.isActive ? match.parent.slug : null
+      permanentRedirect({ href: categoryRedirectPath(match.slug, parentSlug, page, params.sort), locale })
     }
   }
 
@@ -114,8 +112,10 @@ export default async function ProductsPage({ params: routeParams, searchParams }
     showOverview
       ? getCatalogProductCards({ slugs: spotlight.map(item => item.slug), requireImage: true, limit: spotlight.length }, locale)
       : [],
-    getProductsPageLocales(page),
+    getProductsPageLocales(search ? 1 : page),
   ])
+  if (page > 1 && page > listing.pagination.totalPages) notFound()
+
   const navigationCategories = buildProductCategoryNavigation(categories)
   const spotlightProducts = spotlight.flatMap(({ slug, label }) => {
     const product = featured.find((entry) => entry.slug === slug)

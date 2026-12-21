@@ -5,7 +5,6 @@ import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { PriceDisplay } from "@/components/currency/PriceDisplay"
 import type { AppLocale } from "@/i18n/routing"
-import { getPublishedFrPaths } from "@/lib/published-fr-paths"
 import { getNavigationCategories } from "../lib/navigation-data"
 import { ViewportImage } from "@/components/ui/viewport-image"
 import { buildCategoryPagePath } from "@/lib/category-pagination"
@@ -50,8 +49,7 @@ async function FeaturedProducts({ locale }: { locale: AppLocale }) {
 }
 
 async function HomeSolutions({ locale }: { locale: AppLocale }) {
-  const [data, paths] = await Promise.all([getHomeSolutions(locale), locale === 'fr' ? getPublishedFrPaths() : null])
-  return <IndustriesSection data={data} publishedPaths={paths} />
+  return <IndustriesSection data={await getHomeSolutions(locale)} />
 }
 
 function HomeSectionPlaceholder({ section }: { section: "products" | "solutions" }) {
@@ -696,11 +694,11 @@ function OrderWorldMap() {
   )
 }
 
-function IndustriesSection({ data, publishedPaths }: { data: HomeSolutionsData | null; publishedPaths: ReadonlySet<string> | null }) {
+function IndustriesSection({ data }: { data: HomeSolutionsData }) {
   const locale = useLocale()
   const t = useTranslations('Home')
 
-  const [featuredSolution, ...regularSolutions] = data?.solutions ?? []
+  const [featuredSolution, ...regularSolutions] = data.solutions
 
   return (
     <section className={`${editorial.section} ${editorial.directory}`}>
@@ -714,7 +712,7 @@ function IndustriesSection({ data, publishedPaths }: { data: HomeSolutionsData |
           <Link className={editorial.headerLink} href="/blog#industry-solutions">{t('viewAllSolutions')}{' '}<MoveRight aria-hidden="true" size={20} />
           </Link>
         </header>
-        <PriorityHubSpotlights publishedPaths={publishedPaths} />
+        <PriorityHubSpotlights publishedPaths={data.publishedPaths} />
         {featuredSolution ? (
           <>
             <Link className={editorial.featuredSolution} href={`/solutions/${featuredSolution.slug}`}>
@@ -799,7 +797,7 @@ function IndustriesSection({ data, publishedPaths }: { data: HomeSolutionsData |
   )
 }
 
-function PriorityHubSpotlights({ publishedPaths }: { publishedPaths: ReadonlySet<string> | null }) {
+function PriorityHubSpotlights({ publishedPaths }: { publishedPaths: ReadonlySet<string> }) {
   const t = useTranslations('Home')
 
   const hubs = [
@@ -821,7 +819,7 @@ function PriorityHubSpotlights({ publishedPaths }: { publishedPaths: ReadonlySet
       imageAlt: t('miningAndQuarryPpeForDrillingCrushingHaulRoadsAnd'),
       highlights: [t('taskHazardMap'), t('exposureControls'), t('productPaths'), t('bulkRfqPlanning')],
     },
-  ].filter(hub => !publishedPaths || publishedPaths.has(hub.href))
+  ].filter(hub => publishedPaths.has(hub.href))
   if (!hubs.length) return null
 
   return (

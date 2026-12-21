@@ -24,7 +24,11 @@ export function LocaleCurrencySwitch({ alternatePaths, mobile = false }: Props) 
     if (target !== "en" && target !== "fr") return
     const page = registrationRef?.current
     const paths = alternatePaths ?? (page?.pathname === pathname ? page.paths : undefined)
-    const href = getLanguageSwitchHref(pathname, target, paths, window.location.search, window.location.hash)
+    const { search, hash } = window.location
+    const section = hash && pathname.startsWith('/blog/')
+      ? document.getElementById(hash.slice(1))?.querySelector('span[id^="blog-section:"]')
+      : null
+    const href = getLanguageSwitchHref(pathname, target, paths, search, section ? '#' + section.id : hash)
     // Navigate straight to the canonical URL so an /en redirect cannot drop the fragment.
     const destination = getPathname({ href, locale: target })
     startTransition(() => router.replace(destination))

@@ -112,13 +112,15 @@ export function ProductsNavMenu({
     document.addEventListener(outsideEvent, outside)
     if (!mobile) document.addEventListener("focusin", outside)
     document.addEventListener("keydown", keydown)
-    window.addEventListener("resize", close)
+    // Mobile browser chrome resizes the viewport while scrolling. Keep the
+    // links still until the parent menu closes or switches to desktop.
+    if (!mobile) window.addEventListener("resize", close)
     window.addEventListener("popstate", close)
     return () => {
       document.removeEventListener(outsideEvent, outside)
       if (!mobile) document.removeEventListener("focusin", outside)
       document.removeEventListener("keydown", keydown)
-      window.removeEventListener("resize", close)
+      if (!mobile) window.removeEventListener("resize", close)
       window.removeEventListener("popstate", close)
     }
   }, [open, mobile, close, closeAndRestoreFocus])

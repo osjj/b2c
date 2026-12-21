@@ -101,10 +101,10 @@ function listingFilter(locale: AppLocale, scope?: Scope, search?: string): Prism
 
 function cardOrder(sort: CatalogSortValue | 'featured'): Prisma.ProductOrderByWithRelationInput[] {
   switch (sort) {
-    case 'featured': return [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }]
-    case 'catalog': return [{ sortOrder: 'asc' }, { createdAt: 'desc' }]
-    case 'newest': return [{ createdAt: 'desc' }]
-    case 'name': return [{ name: 'asc' }]
+    case 'featured': return [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }]
+    case 'catalog': return [{ sortOrder: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }]
+    case 'newest': return [{ createdAt: 'desc' }, { id: 'asc' }]
+    case 'name': return [{ name: 'asc' }, { id: 'asc' }]
     default: return [{ price: getCatalogSort(sort).priceDirection }, { id: 'asc' }]
   }
 }
@@ -164,7 +164,7 @@ export const getCatalogProductCards = unstable_cache(async (filters: CardFilters
   if (filters.usageScenes) where.usageScenes = { hasSome: filters.usageScenes }
   if (filters.requireImage) where.images = { some: {} }
   return readCards(where, locale, filters.orderBy ?? 'catalog', filters.limit, 0, filters.includeCategory)
-}, ['store-catalog-selected-v1'], catalogCache)
+}, ['store-catalog-selected-v2'], catalogCache)
 
 export const getCatalogCount = cache(unstable_cache(
   async (locale: AppLocale, scope?: Scope) => prisma.product.count({ where: listingFilter(locale, scope) }),
@@ -174,7 +174,7 @@ export const getCatalogCount = cache(unstable_cache(
 const getCatalogCards = unstable_cache(
   async (locale: AppLocale, page: number, sort: CatalogSortValue, scope?: Scope) =>
     readCards(listingFilter(locale, scope), locale, sort, PRODUCTS_PAGE_SIZE, (page - 1) * PRODUCTS_PAGE_SIZE),
-  ['store-catalog-page-v1'], catalogCache,
+  ['store-catalog-page-v2'], catalogCache,
 )
 
 export async function getCatalogListing({

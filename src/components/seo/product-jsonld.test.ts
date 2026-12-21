@@ -37,6 +37,15 @@ test('buildProductJsonLd includes stock-derived Offer availability', () => {
   assert.equal(outOfStockJsonLd.offers.availability, 'https://schema.org/OutOfStock')
 })
 
+test('unpublished French options cannot fall back to parent stock in the public offer', () => {
+  const product = { ...baseProduct, stock: 5, requiresVariantSelection: true }
+  const hidden = buildProductJsonLd(product, 'https://www.laifappe.com', undefined, [], 'fr')
+  const visible = buildProductJsonLd({ ...product, variants: [{ stock: 2 }] }, 'https://www.laifappe.com', undefined, [], 'fr')
+  assert.ok(isRecord(hidden.offers) && isRecord(visible.offers))
+  assert.equal(hidden.offers.availability, 'https://schema.org/OutOfStock')
+  assert.equal(visible.offers.availability, 'https://schema.org/InStock')
+})
+
 test('buildProductJsonLd does not invent policy, review, or rating data', () => {
   const jsonLd = buildProductJsonLd(baseProduct, 'https://www.laifappe.com')
 

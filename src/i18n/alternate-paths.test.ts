@@ -13,6 +13,14 @@ test("a supplied translated slug wins and receives its locale prefix only once",
   assert.equal(getLanguageSwitchHref("/", "en", { en: "/en" }), "/")
 })
 
+test("a language switch starts a localized product search on its first page", () => {
+  const paths = { en: "/products", fr: "/products" }
+  assert.equal(getLanguageSwitchHref("/products", "fr", paths, "?search=glove&page=2&sort=name", "#catalog-products"),
+    "/products?search=glove&sort=name#catalog-products")
+  assert.equal(getLanguageSwitchHref("/products", "en", paths, "?page=2&search=gants"), "/products?search=gants")
+  assert.equal(getLanguageSwitchHref("/products", "fr", paths, "?sort=price-desc&page=2"), "/products?sort=price-desc&page=2")
+})
+
 test("an unavailable translation opens a valid listing without detail-specific state", () => {
   assert.equal(getLanguageSwitchHref("/blog/guide", "fr", { en: "/blog/guide" }, "?page=4", "#sizes"), "/blog")
   assert.equal(getLanguageSwitchHref("/products/boot", "fr", { fr: null }), "/products")

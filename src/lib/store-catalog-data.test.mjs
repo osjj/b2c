@@ -122,6 +122,18 @@ test('catalog caches by language, page, order and scope while sharing totals and
   assert.deepEqual(reads.counts[2], { isActive: true, categoryId: { in: ['root', 'child'] } })
 })
 
+test('pagination and recommendations break equal sort keys by product ID', async () => {
+  const { api, reads } = fixture()
+  for (const sort of ['catalog', 'newest', 'name', 'price-asc', 'price-desc']) {
+    await api.getCatalogListing({ locale: 'en', page: 2, sort })
+    assert.deepEqual(reads.cards.at(-1).orderBy.at(-1), { id: 'asc' }, sort)
+  }
+  await api.getCatalogProductCards({ orderBy: 'featured', limit: 4 }, 'en')
+  assert.deepEqual(reads.cards.at(-1).orderBy, [
+    { isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }, { id: 'asc' },
+  ])
+})
+
 test('free text searches bypass persistent caches and keep Other Supplies constraints separate', async () => {
   const { api, reads, cache } = fixture()
   const scope = { categoryIds: ['other'], includeUncategorized: true }

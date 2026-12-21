@@ -92,9 +92,9 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
           <div className={styles.indexActions}>
             <nav aria-label={t('browseGuidesByContentType')} className={styles.jumpLinks}>
               {solutions.length > 0 ? (
-                <Link href="#industry-solutions" className={styles.solidButton}>{t('industrySolutions')}</Link>
+                <a href="#industry-solutions" className={styles.solidButton}>{t('industrySolutions')}</a>
               ) : null}
-              <Link href="#articles" className={solutions.length > 0 ? styles.outlineButton : styles.solidButton}>{t('articlesChecklists')}</Link>
+              <a href="#articles" className={solutions.length > 0 ? styles.outlineButton : styles.solidButton}>{t('articlesChecklists')}</a>
             </nav>
             <p className={styles.sectionMeta}>
               {total} article{total === 1 ? '' : 's'}
@@ -169,7 +169,7 @@ export default async function BlogIndexPage({ params: routeParams, searchParams 
               {totalPages > 1 ? (
                 <div className={styles.pagination}>
                   <Suspense fallback={null}>
-                    <StorePagination currentPage={page} totalPages={totalPages} total={total} />
+                    <StorePagination resultsId="articles" currentPage={page} totalPages={totalPages} total={total} />
                   </Suspense>
                 </div>
               ) : null}

@@ -3,7 +3,7 @@ import { useToolCopy } from '@/i18n/use-tool-copy'
 
 import { Link, useRouter } from '@/i18n/navigation'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { ArrowRight, MoveHorizontal, Users } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -45,7 +45,7 @@ export function SizeConverter() {
   const [profileId, setProfileId] = useState<TeamSizingProfileId>('standard-industrial')
   const [sparePercent, setSparePercent] = useState<number>(5)
   const [rfqError, setRfqError] = useState<string | null>(null)
-  const [submittingRfq, setSubmittingRfq] = useState(false)
+  const [submittingRfq, startRfqNavigation] = useTransition()
 
   const parsedTeamSize = useMemo(() => {
     const trimmed = teamCountInput.trim()
@@ -67,7 +67,6 @@ export function SizeConverter() {
       return
     }
 
-    setSubmittingRfq(true)
     try {
       const profileLabel =
         TEAM_SIZING_PROFILES.find((item) => item.id === profileId)?.label ?? 'Safety Boots'
@@ -84,7 +83,6 @@ export function SizeConverter() {
       const plan = calculateAllocation(inputRows, String(sparePercent))
       if (!plan.valid) {
         setRfqError(plan.errors[0]?.message ?? 'Unable to prepare the bulk RFQ breakdown.')
-        setSubmittingRfq(false)
         return
       }
 
@@ -98,14 +96,13 @@ export function SizeConverter() {
         crew_profile: profileLabel,
         source: 'tool-size-guide',
       })
-      router.push(handoffUrl)
+      startRfqNavigation(() => router.push(handoffUrl))
     } catch (error) {
       setRfqError(
         error instanceof Error
           ? error.message
           : 'Could not prepare the RFQ draft. Use the quote page directly.',
       )
-      setSubmittingRfq(false)
     }
   }
 

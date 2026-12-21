@@ -15,6 +15,7 @@ type ProductMetadataInput = {
 type ProductStockInput = {
   stock: number
   variants: ReadonlyArray<{ stock: number }>
+  requiresVariantSelection?: boolean
 }
 
 export type ProductAvailability = typeof IN_STOCK_URL | typeof OUT_OF_STOCK_URL
@@ -68,8 +69,10 @@ export function buildProductMetaDescription({
 export function getProductAvailability({
   stock,
   variants,
+  requiresVariantSelection,
 }: ProductStockInput): ProductAvailability {
-  const isInStock = variants.length > 0
+  // A locale can require an option while none of its options are published.
+  const isInStock = requiresVariantSelection || variants.length > 0
     ? variants.some((variant) => variant.stock > 0)
     : stock > 0
 

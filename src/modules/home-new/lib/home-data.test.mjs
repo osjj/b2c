@@ -100,7 +100,10 @@ function fixture() {
                 solutionCalls++;
                 if (fail)
                     throw new Error('Simulated DB unavailable');
-                return Array.from({ length: 8 }, (_, i) => ({ id: 's' + (i + 1) + '-' + locale, title: 'Mining' }));
+                return Array.from({ length: 8 }, (_, i) => ({
+                    id: 's' + (i + 1) + '-' + locale, title: 'Mining',
+                    slug: i === 7 && locale === 'en' ? 'construction-site-ppe-solution' : 'guide-' + i,
+                }));
             }),
     });
     async function render(fn) {
@@ -142,6 +145,8 @@ test('home data caches each locale separately across renders', async () => {
         assert.equal(collection.products[0].id, 'p1-' + locale);
         assert.equal(solutions.solutions.length, 5);
         assert.equal(solutions.solutions[0].id, 's1-' + locale);
+        assert.equal(solutions.publishedPaths.has('/solutions/construction-site-ppe-solution'), locale === 'en');
+        assert.equal(solutions.publishedPaths.has('/solutions/ppe-safety-equipment-for-mining-quarrying'), false);
     }
     assert.deepEqual(f.counts(), { productCalls: 2, solutionCalls: 2 });
 });

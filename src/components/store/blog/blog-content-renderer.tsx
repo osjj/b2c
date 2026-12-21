@@ -94,12 +94,13 @@ function renderHeader(block: Block, index: number, usedIds: Set<string>, rewrite
   const key = block.id || `h-${index}`
 
   if (headingLevel === 2) {
+    // The translated heading has a different slug, but shares its Editor.js
+    // block ID. Keep both targets so existing links and the ToC still work.
+    const sectionId = block.id && /^[\w-]+$/.test(block.id) ? `blog-section:${block.id}` : undefined
     return (
-      <h2
-        key={key}
-        id={id}
-        dangerouslySetInnerHTML={{ __html: rewrite(text) }}
-      />
+      <h2 key={key} id={id}>
+        <span id={sectionId} dangerouslySetInnerHTML={{ __html: rewrite(text) }} />
+      </h2>
     )
   }
 

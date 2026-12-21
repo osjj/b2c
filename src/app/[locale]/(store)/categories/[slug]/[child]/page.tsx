@@ -18,6 +18,7 @@ import { getCategorySeoContent } from '@/lib/category-seo-content'
 import { resolveChildCategoryMetadata } from '@/lib/child-category-metadata'
 import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
+import { categoryRedirectPath } from '../../category-redirect'
 
 type Props = {
   params: Promise<{ locale: string; slug: string; child: string }>
@@ -132,7 +133,7 @@ export default async function NestedCategoryPage({ params, searchParams }: Props
   }
 
   if (!matchesParentSlug) {
-    permanentRedirect({ href: buildCategoryPagePath(category.slug, parent.slug, page), locale })
+    permanentRedirect({ href: categoryRedirectPath(category.slug, parent.slug, page, sortParam), locale })
   }
 
   const [{ products, pagination }, categories, publishedFrPaths] = await Promise.all([

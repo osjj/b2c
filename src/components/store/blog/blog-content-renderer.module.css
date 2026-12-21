@@ -41,6 +41,11 @@
   font-weight: 800;
 }
 
+.content > h2 > span {
+  display: block;
+  scroll-margin-top: inherit;
+}
+
 .content > h2::before {
   position: absolute;
   inset-block-start: 0.13em;

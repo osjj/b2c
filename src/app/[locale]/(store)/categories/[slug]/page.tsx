@@ -16,6 +16,7 @@ import { buildProductCategoryNavigation } from '@/lib/product-category-navigatio
 import { getCategorySeoContent } from '@/lib/category-seo-content'
 import { buildCategoryPagePath, buildCategoryPageTitle, getCategoryPageTranslations, normalizeCategoryPage } from '@/lib/category-pagination'
 import { getCatalogSort } from '@/lib/catalog-sort'
+import { categoryRedirectPath } from '../category-redirect'
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>
@@ -90,7 +91,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   if (slug === 'uncategorized') {
     if (locale === 'fr' && !await getCategoryBySlug('other-supplies', locale)) notFound()
-    permanentRedirect({ href: buildCategoryPagePath('other-supplies', null, page), locale })
+    permanentRedirect({ href: categoryRedirectPath('other-supplies', null, page, sortParam), locale })
   }
 
   const category = await getCategoryBySlug(slug, locale)
@@ -102,7 +103,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   // A child category always canonicalizes to /categories/{parent}/{slug} to keep
   // the hierarchy signal in the URL. Preserve any external link equity via 301.
   if (category.parent) {
-    permanentRedirect({ href: buildCategoryPagePath(category.slug, category.parent.slug, page), locale })
+    permanentRedirect({ href: categoryRedirectPath(category.slug, category.parent.slug, page, sortParam), locale })
   }
 
   // Roll up the whole subtree so the parent page keeps its listing after products

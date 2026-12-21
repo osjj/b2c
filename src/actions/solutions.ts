@@ -67,6 +67,16 @@ export type SolutionState = {
   success?: boolean
 }
 
+// Detail pages use ISR. Invalidate a cached 404 on publication and the
+// previous URL on a rename or withdrawal, even without a French translation.
+function invalidateSolutionPages(...slugs: string[]) {
+  revalidatePath('/admin/solutions')
+  invalidateHomeCache('solutions')
+  revalidateStorefrontPath('/solutions')
+  revalidateStorefrontPath('/blog')
+  for (const slug of new Set(slugs)) revalidateStorefrontPath(`/solutions/${slug}`)
+}
+
 const createId = () => {
   if (globalThis.crypto?.randomUUID) {
     return globalThis.crypto.randomUUID()
@@ -336,10 +346,7 @@ export async function createSolution(
     })
   )
 
-  revalidatePath('/admin/solutions')
-  invalidateHomeCache('solutions')
-  revalidateStorefrontPath('/solutions')
-  revalidateStorefrontPath('/blog')
+  invalidateSolutionPages(data.slug)
   redirect('/admin/solutions')
 }
 
@@ -447,11 +454,7 @@ export async function updateSolution(
     )
   )
 
-  revalidatePath('/admin/solutions')
-  invalidateHomeCache('solutions')
-  revalidateStorefrontPath('/solutions')
-  revalidateStorefrontPath('/blog')
-  revalidateStorefrontPath(`/solutions/${data.slug}`)
+  invalidateSolutionPages(solution.slug, data.slug)
   redirect('/admin/solutions')
 }
 
@@ -478,10 +481,7 @@ export async function deleteSolution(id: string) {
     )
   )
 
-  revalidatePath('/admin/solutions')
-  invalidateHomeCache('solutions')
-  revalidateStorefrontPath('/solutions')
-  revalidateStorefrontPath('/blog')
+  invalidateSolutionPages(solution.slug)
 }
 
 // Toggle solution active status
@@ -510,10 +510,7 @@ export async function toggleSolutionActive(id: string) {
     )
   )
 
-  revalidatePath('/admin/solutions')
-  invalidateHomeCache('solutions')
-  revalidateStorefrontPath('/solutions')
-  revalidateStorefrontPath('/blog')
+  invalidateSolutionPages(solution.slug)
 }
 
 // Update solutions sort order
@@ -529,8 +526,5 @@ export async function updateSolutionsOrder(solutionIds: string[]) {
     )
   )
 
-  revalidatePath('/admin/solutions')
-  invalidateHomeCache('solutions')
-  revalidateStorefrontPath('/solutions')
-  revalidateStorefrontPath('/blog')
+  invalidateSolutionPages()
 }

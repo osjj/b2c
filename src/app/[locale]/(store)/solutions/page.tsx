@@ -3,6 +3,7 @@ import { getLocaleParams, type LocalePageProps } from '@/i18n/params'
 import { createPageMetadata } from '@/i18n/metadata'
 import { Suspense } from 'react'
 import Image from 'next/image'
+import { notFound } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import {
   ArrowRight,
@@ -26,6 +27,7 @@ import {
   Wind,
 } from 'lucide-react'
 import { getNavigationCategories } from '@/modules/home-new/lib/navigation-data'
+import { PageAlternatePaths } from '@/modules/home-new/components/PageAlternatePaths'
 import { getStoreSolutionCards } from '@/lib/store-solution-cards'
 import { RequestQuoteButton } from '@/components/store/request-quote-button'
 import { StorePagination } from '@/components/store/store-pagination'
@@ -75,14 +77,22 @@ export default async function SolutionsPage({
   const t = await getTranslations('Content')
   const params = await searchParams
   const page = normalizeSolutionsPage(params.page)
-  const sceneFilter = typeof params.scene === 'string' ? params.scene : undefined
+  const sceneFilter = USAGE_SCENES.find(scene => scene === params.scene)
   const pageConfig = getStoreSolutionsPageConfig(page)
 
-  const [cards, categories] = await Promise.all([
+  const [cards, categories, frenchCards] = await Promise.all([
     getStoreSolutionCards(locale),
     getNavigationCategories(locale),
+    locale === 'en' && page > 1 ? getStoreSolutionCards('fr') : null,
   ])
   const { solutions, total } = getSolutionArchive(cards, page, sceneFilter)
+  const totalPages = getStoreSolutionsTotalPages(total)
+  if (page > 1 && page > totalPages) notFound()
+  // A translated archive can be shorter. Retain the filter on the first
+  // French page when the current English page has no equivalent.
+  const frenchPath = frenchCards && !getSolutionArchive(frenchCards, page, sceneFilter).solutions.length
+    ? `/solutions${sceneFilter ? '?scene=' + sceneFilter : ''}#all-solutions`
+    : '/solutions'
 
   const priorityHubs = [
     {
@@ -108,18 +118,18 @@ export default async function SolutionsPage({
       Icon: Pickaxe,
     },
   ] as const
-  const visibleHubs = locale === 'fr' ? priorityHubs.flatMap((hub) => {
+  const visibleHubs = priorityHubs.flatMap((hub) => {
     const card = cards.find(({ slug }) => hub.href === `/solutions/${slug}`)
-    return card ? [{ ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title }] : []
-  }) : priorityHubs
+    if (!card) return []
+    return [locale === 'fr' ? { ...hub, title: card.title, description: card.excerpt ?? '', imageAlt: card.title } : hub]
+  })
   const solutionCategories = buildStoreSolutionCategories(categories)
   const allScenes = USAGE_SCENES.map((scene) => [scene, formatUsageSceneLabel(scene, locale)] as const)
   const primaryScenes = allScenes.slice(0, 5)
   const additionalScenes = allScenes.slice(5)
   const activeSceneLabel = sceneFilter
-    ? formatUsageSceneLabel(sceneFilter as (typeof USAGE_SCENES)[number], locale)
+    ? formatUsageSceneLabel(sceneFilter, locale)
     : t('allSolutions')
-  const totalPages = getStoreSolutionsTotalPages(total)
   const totalSolutionCount = sceneFilter ? total : total + visibleHubs.length
   const solutionIndexStart = pageConfig.skip + 1
   const browseCountLabel = sceneFilter
@@ -128,6 +138,7 @@ export default async function SolutionsPage({
 
   return (
     <div className={styles.page}>
+      <PageAlternatePaths alternatePaths={{ en: '/solutions', fr: frenchPath }} />
       <div className={styles.frame}>
         <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
           <Link href="/">{t('home')}</Link>
@@ -298,6 +309,7 @@ export default async function SolutionsPage({
                 {totalPages > 1 ? (
                   <Suspense fallback={null}>
                     <StorePagination
+                      resultsId="all-solutions"
                       currentPage={pageConfig.page}
                       totalPages={totalPages}
                       total={total}
@@ -387,7 +399,8 @@ function HeroStat({
 }
 
 function SceneFilter({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return <Link href={href} prefetch={false} aria-current={active ? 'page' : undefined} className={styles.sceneFilter}>{label}</Link>
+  if (active) return <a href="#all-solutions" aria-current="page" className={styles.sceneFilter}>{label}</a>
+  return <Link href={href + '#all-solutions'} prefetch={false} className={styles.sceneFilter}>{label}</Link>
 }
 
 function TrustItem({

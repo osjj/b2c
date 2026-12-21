@@ -14,5 +14,8 @@ export const getHomeFeaturedProducts = unstable_cache(
 
 export async function getHomeSolutions(locale: AppLocale = 'en') {
   const cards = await getStoreSolutionCards(locale)
-  return { solutions: cards.slice(0, 5) }
+  return {
+    solutions: cards.slice(0, 5),
+    publishedPaths: new Set(cards.map(card => `/solutions/${card.slug}`)),
+  }
 }

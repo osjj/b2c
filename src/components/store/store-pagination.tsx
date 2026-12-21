@@ -10,6 +10,7 @@ interface StorePaginationProps {
   currentPage: number
   totalPages: number
   total: number
+  resultsId: string
 }
 
 type PaginationItem = number | '...'
@@ -41,7 +42,7 @@ function getPaginationItems(currentPage: number, totalPages: number, compact = f
   return pages
 }
 
-export function StorePagination({ currentPage, totalPages, total }: StorePaginationProps) {
+export function StorePagination({ currentPage, totalPages, total, resultsId }: StorePaginationProps) {
   const t = useTranslations('Catalog')
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -57,7 +58,7 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
     }
 
     const query = params.toString()
-    return query ? `${pathname}?${query}` : pathname
+    return `${pathname}${query ? '?' + query : ''}#${resultsId}`
   }
 
   const desktopPages = getPaginationItems(currentPage, totalPages)
@@ -73,13 +74,15 @@ export function StorePagination({ currentPage, totalPages, total }: StorePaginat
           className="h-11 w-11"
           asChild
         >
-          <Link
-            href={createPageUrl(page)}
-            aria-current={page === currentPage ? 'page' : undefined}
-            aria-label={page === currentPage ? t('pageArg1CurrentPage', { arg1: page }) : t('goToPageArg1', { arg1: page })}
-          >
-            {page}
-          </Link>
+          {page === currentPage ? (
+            <a href={`#${resultsId}`} aria-current="page" aria-label={t('pageArg1CurrentPage', { arg1: page })}>
+              {page}
+            </a>
+          ) : (
+            <Link href={createPageUrl(page)} aria-label={t('goToPageArg1', { arg1: page })}>
+              {page}
+            </Link>
+          )}
         </Button>
       ) : (
         <span
