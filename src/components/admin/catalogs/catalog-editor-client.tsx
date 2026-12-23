@@ -40,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Toaster } from '@/components/ui/sonner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { compressCatalogImageForUpload } from '@/lib/catalog-pdf/image-compression-client'
@@ -112,6 +113,8 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   const itemUploadPending = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null)
+  const [copyVersion, setCopyVersion] = useState(0)
+  const expandedItemButton = useRef<HTMLButtonElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState('')
@@ -171,14 +174,14 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
         body: JSON.stringify(buildPayload()),
       })
       const json = await res.json()
-      if (!res.ok || !json.success) {
+      if (!res.ok || !json.success || json.data?.id !== catalog.id) {
         throw new Error(json.error || '保存失败')
       }
       setCatalog(json.data)
-      if (!silent) toast.success('目录已保存')
+      if (!silent) toast.success('产品目录保存成功', { id: 'catalog-save' })
       return json.data
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '保存目录失败')
+      toast.error(error instanceof Error ? error.message : '保存目录失败', { id: 'catalog-save' })
       return null
     } finally {
       setSaving(false)
@@ -368,6 +371,44 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     }
   }
 
+  function duplicateItem(sectionIdx: number, itemIdx: number) {
+    const items = catalog.sections[sectionIdx].items
+    if (savingOrUploading || itemUploadPending.current || !items[itemIdx]) return
+    if (items.length >= 200) {
+      toast.error('每个章节最多 200 个产品，当前章节已满')
+      return
+    }
+
+    const copy = structuredClone(items[itemIdx])
+    delete copy.id
+    const copyIndex = itemIdx + 1
+    copy.sortOrder = copyIndex
+    const nextItems = [...items]
+    nextItems.splice(copyIndex, 0, copy)
+    updateSection(sectionIdx, { items: nextItems })
+
+    // An open editor at the insertion index may still have local tag or specification drafts.
+    setCopyVersion((version) => version + 1)
+    setExpandedItemKey(`${sectionIdx}-${copyIndex}`)
+    requestAnimationFrame(() => {
+      expandedItemButton.current?.focus({ preventScroll: true })
+      expandedItemButton.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    })
+    toast.success('已在下方复制商品，编辑完成后请点击「保存」')
+  }
+
+  function applyItemOrder(sectionIdx: number, items: CatalogItemInput[]) {
+    // An original and its copy can share all source fields. Follow the actual open row.
+    const expanded = catalog.sections[sectionIdx].items.find(
+      (_, index) => expandedItemKey === `${sectionIdx}-${index}`,
+    )
+    if (expanded) {
+      const newIndex = items.indexOf(expanded)
+      setExpandedItemKey(newIndex < 0 ? null : `${sectionIdx}-${newIndex}`)
+    }
+    updateSection(sectionIdx, { items })
+  }
+
   function moveItem(sectionIdx: number, itemIdx: number, delta: -1 | 1) {
     const section = catalog.sections[sectionIdx]
     const target = itemIdx + delta
@@ -375,15 +416,13 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     const nextItems = [...section.items]
     const [moved] = nextItems.splice(itemIdx, 1)
     nextItems.splice(target, 0, moved)
-    updateSection(sectionIdx, { items: nextItems })
+    applyItemOrder(sectionIdx, nextItems)
   }
 
   function removeItem(sectionIdx: number, itemIdx: number) {
     const section = catalog.sections[sectionIdx]
     if (!section) return
-    updateSection(sectionIdx, {
-      items: section.items.filter((_, idx) => idx !== itemIdx),
-    })
+    applyItemOrder(sectionIdx, section.items.filter((_, idx) => idx !== itemIdx))
   }
 
   const activeSection =
@@ -1286,10 +1325,10 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                       const thumb = item.images[0]?.url
                       return (
                         <div key={itemKey} className="rounded-md border bg-card">
-                          <div className="flex items-center gap-3 p-3">
+                          <div className="flex flex-wrap items-center gap-3 p-3">
                             <button
                               type="button"
-                              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                              className="flex min-w-0 grow basis-56 items-center gap-3 text-left"
                               onClick={() => setExpandedItemKey(expanded ? null : itemKey)}
                             >
                               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border bg-white">
@@ -1301,7 +1340,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                   <span className="truncate font-medium text-sm">
                                     {item.nameEn || item.nameZh || '未命名产品'}
                                   </span>
@@ -1327,11 +1366,12 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 </div>
                               </div>
                             </button>
-                            <div className="flex items-center gap-1">
+                            <div className="flex flex-wrap items-center gap-1">
                               <Button
+                                ref={expanded ? expandedItemButton : null}
                                 size="sm"
                                 variant={expanded ? 'secondary' : 'outline'}
-                                className="h-8 gap-1 px-2.5 text-xs"
+                                className="h-8 gap-1 px-2.5 text-xs pointer-coarse:h-11"
                                 onClick={() => setExpandedItemKey(expanded ? null : itemKey)}
                               >
                                 {expanded ? (
@@ -1347,37 +1387,52 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 )}
                               </Button>
                               <Button
-                                size="icon"
-                                variant="ghost"
-                                title="上移"
-                                disabled={uploadingItem}
-                                onClick={() => moveItem(activePanel.index, itemIdx, -1)}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                title="复制当前商品"
+                                className="h-8 gap-1 px-2.5 text-xs pointer-coarse:h-11"
+                                disabled={savingOrUploading}
+                                onClick={() => duplicateItem(activePanel.index, itemIdx)}
                               >
-                                <ArrowUp className="h-4 w-4" />
+                                <Copy className="h-3.5 w-3.5" />
+                                复制
                               </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                title="下移"
-                                disabled={uploadingItem}
-                                onClick={() => moveItem(activePanel.index, itemIdx, 1)}
-                              >
-                                <ArrowDown className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                title="移除产品"
-                                disabled={uploadingItem}
-                                onClick={() => removeItem(activePanel.index, itemIdx)}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  title="上移"
+                                  disabled={uploadingItem}
+                                  onClick={() => moveItem(activePanel.index, itemIdx, -1)}
+                                >
+                                  <ArrowUp className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  title="下移"
+                                  disabled={uploadingItem}
+                                  onClick={() => moveItem(activePanel.index, itemIdx, 1)}
+                                >
+                                  <ArrowDown className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  title="移除产品"
+                                  disabled={uploadingItem}
+                                  onClick={() => removeItem(activePanel.index, itemIdx)}
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </div>
                             </div>
                           </div>
 
                           {expanded && (
                             <CatalogItemEditor
+                              key={copyVersion}
                               item={item}
                               uploading={uploadingKey === itemKey}
                               uploadDisabled={savingOrUploading}
@@ -1468,6 +1523,14 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
           </div>
         </DialogContent>
       </Dialog>
+      <Toaster
+        position="top-center"
+        offset={88}
+        richColors
+        closeButton
+        containerAriaLabel="画册操作提示"
+        toastOptions={{ closeButtonAriaLabel: '关闭提示' }}
+      />
     </div>
   )
 }
