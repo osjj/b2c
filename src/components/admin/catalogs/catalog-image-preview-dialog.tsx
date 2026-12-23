@@ -25,6 +25,7 @@ interface CatalogImagePreviewDialogProps {
   productName: string
   images: CatalogImageRef[]
   index: number | null
+  editingDisabled: boolean
   onIndexChange: (index: number | null) => void
   onSetPrimary: (index: number) => void
   onEdit: (index: number) => void
@@ -34,6 +35,7 @@ export function CatalogImagePreviewDialog({
   productName,
   images,
   index,
+  editingDisabled,
   onIndexChange,
   onSetPrimary,
   onEdit,
@@ -198,6 +200,7 @@ export function CatalogImagePreviewDialog({
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={editingDisabled}
                   className="border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800 pointer-coarse:h-11"
                   onClick={() => {
                     showPreview(null)
@@ -212,6 +215,7 @@ export function CatalogImagePreviewDialog({
                     type="button"
                     size="sm"
                     variant="outline"
+                    disabled={editingDisabled}
                     className="pointer-coarse:h-11"
                     onClick={() => {
                       onSetPrimary(index)

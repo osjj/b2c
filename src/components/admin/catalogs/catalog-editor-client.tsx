@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowDown,
@@ -109,12 +109,17 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   const [exporting, setExporting] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [uploadingKey, setUploadingKey] = useState<string | null>(null)
+  const itemUploadPending = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewPages, setPreviewPages] = useState(0)
+
+  const savingOrUploading = saving || uploadingKey !== null
+  // Keep section and product indexes stable until every image in the batch is appended.
+  const uploadingItem = uploadingKey !== null && uploadingKey !== 'cover'
 
   function buildPayload(overrideCatalog: CatalogDTO = catalog) {
     return {
@@ -322,6 +327,47 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     }))
   }
 
+  async function uploadItemImages(
+    sectionIdx: number,
+    itemIdx: number,
+    files: File[],
+    replaceIndex: number | null = null,
+  ) {
+    if (savingOrUploading || itemUploadPending.current || !files.length) return
+    const { images } = catalog.sections[sectionIdx].items[itemIdx]
+    const remaining = 4 - images.length
+    if (replaceIndex === null && files.length > remaining) {
+      toast.error(`每个产品最多 4 张图片，当前还可添加 ${remaining} 张`)
+      return
+    }
+    if (replaceIndex !== null && (!images[replaceIndex] || files.length !== 1)) {
+      toast.error('请重新选择要替换的图片')
+      return
+    }
+
+    // Lock immediately, even for two paste events before React renders the busy state.
+    itemUploadPending.current = true
+    setUploadingKey(`${sectionIdx}-${itemIdx}`)
+    try {
+      const nextImages = [...images]
+      for (const file of files) {
+        const { url, objectKey, sha256 } = await uploadCompressedImage(file)
+        if (replaceIndex !== null) {
+          nextImages[replaceIndex] = { url, objectKey, sha256, alt: images[replaceIndex].alt }
+        } else {
+          nextImages.push({ url, objectKey, sha256 })
+        }
+        updateItem(sectionIdx, itemIdx, { images: [...nextImages] })
+      }
+      toast.success(replaceIndex === null ? '图片已压缩上传' : 'AI 图片已压缩上传并替换原图')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '上传失败')
+    } finally {
+      itemUploadPending.current = false
+      setUploadingKey(null)
+    }
+  }
+
   function moveItem(sectionIdx: number, itemIdx: number, delta: -1 | 1) {
     const section = catalog.sections[sectionIdx]
     const target = itemIdx + delta
@@ -379,7 +425,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="sm" disabled={saving} onClick={() => void saveCatalog()}>
+          <Button variant="outline" size="sm" disabled={savingOrUploading} onClick={() => void saveCatalog()}>
             {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
             保存
           </Button>
@@ -389,7 +435,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
             预览画册
           </Button>
 
-          <Button variant="secondary" size="sm" disabled={exporting} onClick={() => void handleExportPdf()}>
+          <Button variant="secondary" size="sm" disabled={exporting || savingOrUploading} onClick={() => void handleExportPdf()}>
             {exporting ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (
@@ -398,7 +444,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
             导出 PDF
           </Button>
 
-          <Button size="sm" disabled={publishing} onClick={() => void handlePublishToR2()}>
+          <Button size="sm" disabled={publishing || savingOrUploading} onClick={() => void handlePublishToR2()}>
             {publishing ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (
@@ -482,6 +528,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     <button
                       type="button"
                       className="p-0.5 opacity-70 hover:opacity-100"
+                      disabled={uploadingItem}
                       onClick={() => moveSection(idx, -1)}
                       title="上移"
                     >
@@ -490,6 +537,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     <button
                       type="button"
                       className="p-0.5 opacity-70 hover:opacity-100"
+                      disabled={uploadingItem}
                       onClick={() => moveSection(idx, 1)}
                       title="下移"
                     >
@@ -856,7 +904,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                         })
                       }
                     />
-                    <Button variant="outline" size="sm" asChild disabled={uploadingKey === 'cover'}>
+                    <Button variant="outline" size="sm" asChild disabled={savingOrUploading}>
                       <label className="cursor-pointer">
                         {uploadingKey === 'cover' ? (
                           <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -868,6 +916,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                           type="file"
                           accept="image/png,image/jpeg,image/webp"
                           className="hidden"
+                          disabled={savingOrUploading}
                           onChange={async (e) => {
                             const file = e.target.files?.[0]
                             e.target.value = ''
@@ -1148,6 +1197,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     size="sm"
                     variant="ghost"
                     className="text-destructive"
+                    disabled={uploadingItem}
                     onClick={() => deleteSection(activePanel.index)}
                   >
                     <Trash2 className="mr-1.5 h-4 w-4" />
@@ -1300,6 +1350,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 size="icon"
                                 variant="ghost"
                                 title="上移"
+                                disabled={uploadingItem}
                                 onClick={() => moveItem(activePanel.index, itemIdx, -1)}
                               >
                                 <ArrowUp className="h-4 w-4" />
@@ -1308,6 +1359,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 size="icon"
                                 variant="ghost"
                                 title="下移"
+                                disabled={uploadingItem}
                                 onClick={() => moveItem(activePanel.index, itemIdx, 1)}
                               >
                                 <ArrowDown className="h-4 w-4" />
@@ -1316,6 +1368,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 size="icon"
                                 variant="ghost"
                                 title="移除产品"
+                                disabled={uploadingItem}
                                 onClick={() => removeItem(activePanel.index, itemIdx)}
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -1327,47 +1380,11 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                             <CatalogItemEditor
                               item={item}
                               uploading={uploadingKey === itemKey}
+                              uploadDisabled={savingOrUploading}
                               onChange={(patch) => updateItem(activePanel.index, itemIdx, patch)}
-                              onUploadImage={async (file, replaceIndex = null) => {
-                                setUploadingKey(itemKey)
-                                try {
-                                  const uploaded = await uploadCompressedImage(file)
-                                  if (
-                                    typeof replaceIndex === 'number' &&
-                                    replaceIndex >= 0 &&
-                                    replaceIndex < item.images.length
-                                  ) {
-                                    const nextImages = item.images.map((existing, idx) =>
-                                      idx === replaceIndex
-                                        ? {
-                                            url: uploaded.url,
-                                            objectKey: uploaded.objectKey,
-                                            sha256: uploaded.sha256,
-                                            alt: existing.alt,
-                                          }
-                                        : existing,
-                                    )
-                                    updateItem(activePanel.index, itemIdx, { images: nextImages })
-                                    toast.success('AI 图片已压缩上传并替换原图')
-                                  } else {
-                                    updateItem(activePanel.index, itemIdx, {
-                                      images: [
-                                        ...item.images,
-                                        {
-                                          url: uploaded.url,
-                                          objectKey: uploaded.objectKey,
-                                          sha256: uploaded.sha256,
-                                        },
-                                      ],
-                                    })
-                                    toast.success('图片已压缩上传')
-                                  }
-                                } catch (err) {
-                                  toast.error(err instanceof Error ? err.message : '上传失败')
-                                } finally {
-                                  setUploadingKey(null)
-                                }
-                              }}
+                              onUploadImages={(files, replaceIndex) =>
+                                uploadItemImages(activePanel.index, itemIdx, files, replaceIndex)
+                              }
                             />
                           )}
                         </div>

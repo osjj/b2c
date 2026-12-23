@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ClipboardEvent } from 'react'
 import {
+  ClipboardPaste,
   ExternalLink,
   ImagePlus,
   Loader2,
@@ -28,15 +29,17 @@ import { CatalogImagePreviewDialog } from './catalog-image-preview-dialog'
 interface CatalogItemEditorProps {
   item: CatalogItemInput
   uploading: boolean
+  uploadDisabled: boolean
   onChange: (patch: Partial<CatalogItemInput>) => void
-  onUploadImage: (file: File, replaceIndex?: number | null) => Promise<void>
+  onUploadImages: (files: File[], replaceIndex?: number | null) => Promise<void>
 }
 
 export function CatalogItemEditor({
   item,
   uploading,
+  uploadDisabled,
   onChange,
-  onUploadImage,
+  onUploadImages,
 }: CatalogItemEditorProps) {
   const [newCert, setNewCert] = useState('')
   const [bulkSpecOpen, setBulkSpecOpen] = useState(false)
@@ -44,6 +47,21 @@ export function CatalogItemEditor({
   const [zoomIndex, setZoomIndex] = useState<number | null>(null)
   const [aiDialogOpen, setAiDialogOpen] = useState(false)
   const [aiTargetIndex, setAiTargetIndex] = useState<number | null>(null)
+
+  function pasteImages(event: ClipboardEvent<HTMLButtonElement>) {
+    const { items, files } = event.clipboardData
+    const itemImages = Array.from(items)
+      .filter((item) => item.kind === 'file')
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => !!file && file.type.startsWith('image/'))
+    const images = itemImages.length
+      ? itemImages
+      : Array.from(files).filter((file) => file.type.startsWith('image/'))
+    if (!images.length) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!uploadDisabled) void onUploadImages(images)
+  }
 
   function openAiEdit(index: number | null) {
     setAiTargetIndex(index)
@@ -390,7 +408,7 @@ export function CatalogItemEditor({
               type="button"
               size="sm"
               variant="outline"
-              disabled={uploading}
+              disabled={uploadDisabled}
               onClick={() => openAiEdit(null)}
               className="h-7 gap-1.5 border-purple-200 px-2.5 text-xs text-purple-700 hover:bg-purple-50 hover:text-purple-800"
             >
@@ -429,7 +447,7 @@ export function CatalogItemEditor({
                 type="button"
                 title="AI 编辑 / 重新生成"
                 aria-label="AI 编辑图片"
-                disabled={uploading}
+                disabled={uploadDisabled}
                 onClick={() => openAiEdit(imgIdx)}
                 className="absolute left-6 top-0.5 rounded bg-purple-600 p-1 text-white shadow-sm transition-colors hover:bg-purple-700 disabled:opacity-50"
               >
@@ -444,8 +462,9 @@ export function CatalogItemEditor({
                   type="button"
                   title="设为主图"
                   aria-label="设为主图"
+                  disabled={uploadDisabled}
                   onClick={() => setAsPrimaryImage(imgIdx)}
-                  className="absolute bottom-0.5 left-0.5 rounded bg-black/70 p-1 text-amber-300 hover:bg-black"
+                  className="absolute bottom-0.5 left-0.5 rounded bg-black/70 p-1 text-amber-300 hover:bg-black disabled:opacity-50"
                 >
                   <Star className="h-3 w-3" />
                 </button>
@@ -454,13 +473,14 @@ export function CatalogItemEditor({
                 type="button"
                 title="移除图片"
                 aria-label="移除图片"
+                disabled={uploadDisabled}
                 onClick={() => {
                   setZoomIndex(null)
                   onChange({
                     images: item.images.filter((_, i) => i !== imgIdx),
                   })
                 }}
-                className="absolute right-0.5 top-0.5 rounded bg-black/70 p-1 text-white hover:bg-destructive"
+                className="absolute right-0.5 top-0.5 rounded bg-black/70 p-1 text-white hover:bg-destructive disabled:opacity-50"
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -480,15 +500,29 @@ export function CatalogItemEditor({
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="hidden"
-                disabled={uploading}
+                disabled={uploadDisabled}
                 onChange={async (e) => {
                   const file = e.target.files?.[0]
                   e.target.value = ''
                   if (!file) return
-                  await onUploadImage(file, null)
+                  await onUploadImages([file])
                 }}
               />
             </label>
+          )}
+          {item.images.length < 4 && (
+            <button
+              type="button"
+              aria-disabled={uploadDisabled}
+              title="点击后按 Ctrl+V 或 ⌘V 粘贴图片"
+              onClick={(event) => event.currentTarget.focus()}
+              onPaste={pasteImages}
+              className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded border border-dashed text-[11px] text-muted-foreground hover:bg-muted focus:border-primary focus:text-primary focus:ring-2 focus:ring-primary/30 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            >
+              <ClipboardPaste className="h-4 w-4" />
+              <span>粘贴图片</span>
+              <span>点击后按 Ctrl+V</span>
+            </button>
           )}
         </div>
       </div>
@@ -497,6 +531,7 @@ export function CatalogItemEditor({
         productName={item.nameEn || item.nameZh || ''}
         images={item.images}
         index={zoomIndex}
+        editingDisabled={uploadDisabled}
         onIndexChange={setZoomIndex}
         onSetPrimary={setAsPrimaryImage}
         onEdit={openAiEdit}
@@ -511,7 +546,7 @@ export function CatalogItemEditor({
         productName={item.nameEn || item.nameZh || ''}
         itemImages={item.images}
         targetIndex={aiTargetIndex}
-        onApplyImage={(file, replaceIndex) => onUploadImage(file, replaceIndex)}
+        onApplyImage={(file, replaceIndex) => onUploadImages([file], replaceIndex)}
       />
     </div>
   )
