@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { LinePosition } from '@/components/admin/quotation/line-position'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -55,6 +56,7 @@ import type {
   CatalogSectionInput,
   CatalogThemePreset,
 } from '@/lib/catalog-pdf/types'
+import { moveLine } from '@/lib/quotation/line-order'
 import { CatalogItemEditor } from './catalog-item-editor'
 import { ProductSourcePickerDialog } from './product-source-picker-dialog'
 
@@ -112,8 +114,12 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   const [uploadingKey, setUploadingKey] = useState<string | null>(null)
   const itemUploadPending = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  // Saving recreates the database rows. Keep input and editor state with each product across moves.
+  const [itemKeys, setItemKeys] = useState(() =>
+    initialCatalog.sections.map((section, s) => section.items.map((_, i) => `${s}-${i}`)),
+  )
+  const nextItemKey = useRef(0)
   const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null)
-  const [copyVersion, setCopyVersion] = useState(0)
   const expandedItemButton = useRef<HTMLButtonElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -121,8 +127,6 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   const [previewPages, setPreviewPages] = useState(0)
 
   const savingOrUploading = saving || uploadingKey !== null
-  // Keep section and product indexes stable until every image in the batch is appended.
-  const uploadingItem = uploadingKey !== null && uploadingKey !== 'cover'
 
   function buildPayload(overrideCatalog: CatalogDTO = catalog) {
     return {
@@ -285,18 +289,15 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
       ...prev,
       sections: [...prev.sections, nextSection],
     }))
+    setItemKeys((keys) => [...keys, []])
     setActivePanel({ type: 'section', index: catalog.sections.length })
   }
 
   function moveSection(index: number, delta: -1 | 1) {
     const target = index + delta
     if (target < 0 || target >= catalog.sections.length) return
-    setCatalog((prev) => {
-      const next = [...prev.sections]
-      const [moved] = next.splice(index, 1)
-      next.splice(target, 0, moved)
-      return { ...prev, sections: next }
-    })
+    setCatalog((prev) => ({ ...prev, sections: moveLine(prev.sections, index, target) }))
+    setItemKeys((keys) => moveLine(keys, index, target))
     setActivePanel({ type: 'section', index: target })
   }
 
@@ -306,6 +307,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
       ...prev,
       sections: prev.sections.filter((_, i) => i !== index),
     }))
+    setItemKeys((keys) => keys.filter((_, i) => i !== index))
     setActivePanel({ type: 'general' })
   }
 
@@ -350,7 +352,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
 
     // Lock immediately, even for two paste events before React renders the busy state.
     itemUploadPending.current = true
-    setUploadingKey(`${sectionIdx}-${itemIdx}`)
+    setUploadingKey(itemKeys[sectionIdx][itemIdx])
     try {
       const nextImages = [...images]
       for (const file of files) {
@@ -371,6 +373,22 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     }
   }
 
+  function applyItemOrder(sectionIdx: number, items: CatalogItemInput[], keys: string[]) {
+    updateSection(sectionIdx, { items })
+    setItemKeys((prev) => prev.map((current, i) => (i === sectionIdx ? keys : current)))
+  }
+
+  function insertItems(sectionIdx: number, index: number, additions: CatalogItemInput[]) {
+    if (!additions.length) return
+    const items = [...catalog.sections[sectionIdx].items]
+    const keys = [...itemKeys[sectionIdx]]
+    const newKeys = additions.map(() => `new-${nextItemKey.current++}`)
+    items.splice(index, 0, ...additions)
+    keys.splice(index, 0, ...newKeys)
+    applyItemOrder(sectionIdx, items, keys)
+    setExpandedItemKey(newKeys[0])
+  }
+
   function duplicateItem(sectionIdx: number, itemIdx: number) {
     const items = catalog.sections[sectionIdx].items
     if (savingOrUploading || itemUploadPending.current || !items[itemIdx]) return
@@ -383,13 +401,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     delete copy.id
     const copyIndex = itemIdx + 1
     copy.sortOrder = copyIndex
-    const nextItems = [...items]
-    nextItems.splice(copyIndex, 0, copy)
-    updateSection(sectionIdx, { items: nextItems })
-
-    // An open editor at the insertion index may still have local tag or specification drafts.
-    setCopyVersion((version) => version + 1)
-    setExpandedItemKey(`${sectionIdx}-${copyIndex}`)
+    insertItems(sectionIdx, copyIndex, [copy])
     requestAnimationFrame(() => {
       expandedItemButton.current?.focus({ preventScroll: true })
       expandedItemButton.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
@@ -397,32 +409,24 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
     toast.success('已在下方复制商品，编辑完成后请点击「保存」')
   }
 
-  function applyItemOrder(sectionIdx: number, items: CatalogItemInput[]) {
-    // An original and its copy can share all source fields. Follow the actual open row.
-    const expanded = catalog.sections[sectionIdx].items.find(
-      (_, index) => expandedItemKey === `${sectionIdx}-${index}`,
-    )
-    if (expanded) {
-      const newIndex = items.indexOf(expanded)
-      setExpandedItemKey(newIndex < 0 ? null : `${sectionIdx}-${newIndex}`)
-    }
-    updateSection(sectionIdx, { items })
-  }
-
-  function moveItem(sectionIdx: number, itemIdx: number, delta: -1 | 1) {
-    const section = catalog.sections[sectionIdx]
-    const target = itemIdx + delta
-    if (!section || target < 0 || target >= section.items.length) return
-    const nextItems = [...section.items]
-    const [moved] = nextItems.splice(itemIdx, 1)
-    nextItems.splice(target, 0, moved)
-    applyItemOrder(sectionIdx, nextItems)
+  function moveItem(sectionIdx: number, itemIdx: number, target: number) {
+    if (savingOrUploading || itemUploadPending.current || pickerOpen) return
+    const items = catalog.sections[sectionIdx].items
+    const next = moveLine(items, itemIdx, target)
+    if (next === items) return
+    applyItemOrder(sectionIdx, next, moveLine(itemKeys[sectionIdx], itemIdx, target))
   }
 
   function removeItem(sectionIdx: number, itemIdx: number) {
     const section = catalog.sections[sectionIdx]
     if (!section) return
-    applyItemOrder(sectionIdx, section.items.filter((_, idx) => idx !== itemIdx))
+    const keys = itemKeys[sectionIdx]
+    if (expandedItemKey === keys[itemIdx]) setExpandedItemKey(null)
+    applyItemOrder(
+      sectionIdx,
+      section.items.filter((_, idx) => idx !== itemIdx),
+      keys.filter((_, idx) => idx !== itemIdx),
+    )
   }
 
   const activeSection =
@@ -528,7 +532,13 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 产品章节
               </span>
-              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={addSection}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2 text-xs"
+                disabled={savingOrUploading}
+                onClick={addSection}
+              >
                 <Plus className="mr-1 h-3.5 w-3.5" />
                 新增
               </Button>
@@ -567,7 +577,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     <button
                       type="button"
                       className="p-0.5 opacity-70 hover:opacity-100"
-                      disabled={uploadingItem}
+                      disabled={savingOrUploading}
                       onClick={() => moveSection(idx, -1)}
                       title="上移"
                     >
@@ -576,7 +586,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     <button
                       type="button"
                       className="p-0.5 opacity-70 hover:opacity-100"
-                      disabled={uploadingItem}
+                      disabled={savingOrUploading}
                       onClick={() => moveSection(idx, 1)}
                       title="下移"
                     >
@@ -1236,7 +1246,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     size="sm"
                     variant="ghost"
                     className="text-destructive"
-                    disabled={uploadingItem}
+                    disabled={savingOrUploading}
                     onClick={() => deleteSection(activePanel.index)}
                   >
                     <Trash2 className="mr-1.5 h-4 w-4" />
@@ -1299,16 +1309,18 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
               </Card>
 
               <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                   <div>
                     <CardTitle className="text-base">
                       章节产品列表 ({activeSection.items.length})
                     </CardTitle>
                     <CardDescription>
-                      支持从商城商品、报价产品库导入或手动录入，展开条目即可微调参数与图片。
+                      {activeSection.items.length > 1
+                        ? '输入目标序号后按回车或点击别处移动产品，按 Esc 取消。调整后请点击「保存」。'
+                        : '支持从商城商品、报价产品库导入或手动录入，展开条目即可微调参数与图片。'}
                     </CardDescription>
                   </div>
-                  <Button size="sm" onClick={() => setPickerOpen(true)}>
+                  <Button size="sm" disabled={savingOrUploading} onClick={() => setPickerOpen(true)}>
                     <Plus className="mr-1.5 h-4 w-4" />
                     添加产品
                   </Button>
@@ -1320,15 +1332,22 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                     </div>
                   ) : (
                     activeSection.items.map((item, itemIdx) => {
-                      const itemKey = `${activePanel.index}-${itemIdx}`
+                      const itemKey = itemKeys[activePanel.index][itemIdx]
                       const expanded = expandedItemKey === itemKey
                       const thumb = item.images[0]?.url
                       return (
                         <div key={itemKey} className="rounded-md border bg-card">
                           <div className="flex flex-wrap items-center gap-3 p-3">
+                            <LinePosition
+                              key={activeSection.items.length}
+                              position={itemIdx + 1}
+                              total={activeSection.items.length}
+                              disabled={savingOrUploading || pickerOpen || activeSection.items.length === 1}
+                              onCommit={(position) => moveItem(activePanel.index, itemIdx, position - 1)}
+                            />
                             <button
                               type="button"
-                              className="flex min-w-0 grow basis-56 items-center gap-3 text-left"
+                              className="flex min-w-0 grow basis-48 items-center gap-3 text-left"
                               onClick={() => setExpandedItemKey(expanded ? null : itemKey)}
                             >
                               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border bg-white">
@@ -1403,8 +1422,8 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                   size="icon"
                                   variant="ghost"
                                   title="上移"
-                                  disabled={uploadingItem}
-                                  onClick={() => moveItem(activePanel.index, itemIdx, -1)}
+                                  disabled={savingOrUploading || itemIdx === 0}
+                                  onClick={() => moveItem(activePanel.index, itemIdx, itemIdx - 1)}
                                 >
                                   <ArrowUp className="h-4 w-4" />
                                 </Button>
@@ -1412,8 +1431,8 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                   size="icon"
                                   variant="ghost"
                                   title="下移"
-                                  disabled={uploadingItem}
-                                  onClick={() => moveItem(activePanel.index, itemIdx, 1)}
+                                  disabled={savingOrUploading || itemIdx === activeSection.items.length - 1}
+                                  onClick={() => moveItem(activePanel.index, itemIdx, itemIdx + 1)}
                                 >
                                   <ArrowDown className="h-4 w-4" />
                                 </Button>
@@ -1421,7 +1440,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                   size="icon"
                                   variant="ghost"
                                   title="移除产品"
-                                  disabled={uploadingItem}
+                                  disabled={savingOrUploading}
                                   onClick={() => removeItem(activePanel.index, itemIdx)}
                                 >
                                   <Trash2 className="h-4 w-4 text-destructive" />
@@ -1432,7 +1451,6 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
 
                           {expanded && (
                             <CatalogItemEditor
-                              key={copyVersion}
                               item={item}
                               uploading={uploadingKey === itemKey}
                               uploadDisabled={savingOrUploading}
@@ -1453,13 +1471,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                 open={pickerOpen}
                 onOpenChange={setPickerOpen}
                 onAddItems={(newItems) => {
-                  const firstNewIndex = activeSection.items.length
-                  updateSection(activePanel.index, {
-                    items: [...activeSection.items, ...newItems],
-                  })
-                  if (newItems.length > 0) {
-                    setExpandedItemKey(`${activePanel.index}-${firstNewIndex}`)
-                  }
+                  insertItems(activePanel.index, activeSection.items.length, newItems)
                   toast.success(
                     `已添加 ${newItems.length} 个产品到「${activeSection.title}」，可直接修改其内容（不影响原商品库）`,
                   )
