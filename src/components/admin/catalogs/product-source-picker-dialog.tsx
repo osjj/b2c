@@ -196,6 +196,7 @@ export function ProductSourcePickerDialog({
       moqText: moqText.trim() || null,
       priceText: priceText.trim() || null,
       showPrice: Boolean(priceText.trim()),
+      isHidden: false,
       productUrl: productUrl.trim() || null,
       images: manualImages,
       sortOrder: 0,

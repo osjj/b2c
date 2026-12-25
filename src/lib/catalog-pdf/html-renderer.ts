@@ -652,6 +652,15 @@ function renderCardDetail1(
   `
 }
 
+export function getRenderableSections(sections: CatalogSectionInput[]): CatalogSectionInput[] {
+  return sections.flatMap((section) => {
+    const items = section.items.filter((item) => !item.isHidden)
+    // An intentionally empty chapter can still have a standalone divider.
+    if (items.length === section.items.length) return [section]
+    return items.length ? [{ ...section, items }] : []
+  })
+}
+
 export function renderCatalogHtml(
   catalog: CatalogDTO,
   options: RenderCatalogHtmlOptions = {},
@@ -667,13 +676,15 @@ export function renderCatalogHtml(
   const isLightCover = themePreset === 'minimal_swiss'
 
   // Pre-compute section starting page numbers so Cover, Intro, and TOC stay 100% accurate
-  const totalProducts = catalog.sections.reduce((sum, s) => sum + s.items.length, 0)
+  const sections = getRenderableSections(catalog.sections)
+  const showToc = catalog.layoutConfig.showToc && sections.length > 0
+  const totalProducts = sections.reduce((sum, s) => sum + s.items.length, 0)
   let runningPage = 1
   if (catalog.layoutConfig.showCover) runningPage += 1
   if (catalog.layoutConfig.showIntro) runningPage += 1
-  if (catalog.layoutConfig.showToc) runningPage += 1
+  if (showToc) runningPage += 1
 
-  const directoryEntries: DirectoryEntry[] = catalog.sections.map((section, idx) => {
+  const directoryEntries: DirectoryEntry[] = sections.map((section, idx) => {
     const startPage = runningPage
     const effectiveLayout: CatalogPageLayout = section.layoutOverride || catalog.defaultLayout
     const productPages = Math.ceil(section.items.length / itemsPerPage(effectiveLayout))
@@ -696,8 +707,8 @@ export function renderCatalogHtml(
     const coverImg = resolveImg(cover.coverImage, undefined, resolved)
     const logoImg = resolveImg(cover.logoUrl, undefined, resolved)
     const telemetryText =
-      catalog.sections.length > 0
-        ? `${String(catalog.sections.length).padStart(2, '0')} ${labels.categoriesUnit(catalog.sections.length)} · ${totalProducts} ${labels.productsUnit(totalProducts)}`
+      sections.length > 0
+        ? `${String(sections.length).padStart(2, '0')} ${labels.categoriesUnit(sections.length)} · ${totalProducts} ${labels.productsUnit(totalProducts)}`
         : ''
 
     pages.push(`
@@ -768,7 +779,7 @@ export function renderCatalogHtml(
     const gallery = intro.galleryImages
       .map((u) => resolveImg(u, undefined, resolved))
       .filter(Boolean)
-    const showInlineDirectory = !catalog.layoutConfig.showToc && directoryEntries.length > 0
+    const showInlineDirectory = !showToc && directoryEntries.length > 0
     const highlightCols = intro.highlights.length === 3 ? 3 : intro.highlights.length >= 4 ? 4 : 2
 
     pages.push(`
@@ -857,7 +868,7 @@ export function renderCatalogHtml(
   }
 
   // 2.5 Optional Dedicated Table of Contents Page
-  if (catalog.layoutConfig.showToc) {
+  if (showToc) {
     const spaciousToc = directoryEntries.length <= 6
     pages.push(`
       <section class="catalog-page content-page toc-page">
@@ -918,7 +929,7 @@ export function renderCatalogHtml(
   }
 
   // 3. Sections & Product Pages
-  catalog.sections.forEach((section: CatalogSectionInput, sectionIndex: number) => {
+  sections.forEach((section, sectionIndex) => {
     const sectionNo = String(sectionIndex + 1).padStart(2, '0')
     const effectiveLayout: CatalogPageLayout = section.layoutOverride || catalog.defaultLayout
     const tabSlot = sectionIndex % 10
@@ -1088,6 +1099,9 @@ export function renderCatalogHtml(
   }
 
   const totalPages = pages.length
+  if (totalPages === 0) {
+    throw new Error('画册没有可显示的页面，请添加或恢复显示商品，或开启封面等页面。')
+  }
   let pageNumber = 0
   const numberedPages = pages.map((pageHtml) => {
     pageNumber += 1

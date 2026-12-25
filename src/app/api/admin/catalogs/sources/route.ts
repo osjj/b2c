@@ -98,6 +98,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           moqText: p.moq ? `${p.moq.toString()} ${p.unit}` : null,
           priceText: null,
           showPrice: false,
+          isHidden: false,
           productUrl: null,
           images: p.images.map((img) => ({
             url: `/api/admin/quotation-images/${img.id}`,
@@ -151,6 +152,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       moqText: p.priceTiers[0] ? `${p.priceTiers[0].minQuantity} pcs` : null,
       priceText: `$${p.price.toString()}`,
       showPrice: false,
+      isHidden: false,
       productUrl: `${siteUrl}/products/${p.slug}`,
       images: p.images.map((img) => ({
         url: img.url,

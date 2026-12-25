@@ -127,6 +127,7 @@ export const catalogItemInputSchema = z.object({
   moqText: z.string().trim().max(80).nullable().optional(),
   priceText: z.string().trim().max(80).nullable().optional(),
   showPrice: z.boolean().default(false),
+  isHidden: z.boolean().default(false),
   productUrl: z.string().trim().max(500).nullable().optional(),
   images: z.array(catalogImageRefSchema).max(4).default([]),
   sortOrder: z.number().int().min(0).default(0),

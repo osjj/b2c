@@ -1,6 +1,6 @@
 import { chromium, type Browser } from 'playwright'
 
-import { renderCatalogHtml } from './html-renderer'
+import { getRenderableSections, renderCatalogHtml } from './html-renderer'
 import {
   assertCatalogPdfImageBudget,
   prepareCatalogPdfImage,
@@ -118,7 +118,7 @@ async function resolveAllCatalogImages(
       enqueue(img, undefined, 'banner')
     }
   }
-  for (const section of catalog.sections) {
+  for (const section of getRenderableSections(catalog.sections)) {
     if (section.showDividerPage && section.bannerImage) {
       enqueue(section.bannerImage, undefined, 'banner')
     }

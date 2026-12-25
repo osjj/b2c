@@ -1383,6 +1383,7 @@ model ProductCatalogItem {
   moqText            String?               @map("moq_text")
   priceText          String?               @map("price_text")
   showPrice          Boolean               @default(false) @map("show_price")
+  isHidden           Boolean               @default(false) @map("is_hidden")
   productUrl         String?               @map("product_url")
   images             Json                  @default("[]")
   sortOrder          Int                   @default(0) @map("sort_order")

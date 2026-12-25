@@ -11,6 +11,7 @@ import {
   Copy,
   Download,
   Eye,
+  EyeOff,
   ExternalLink,
   ImagePlus,
   Loader2,
@@ -121,6 +122,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   const nextItemKey = useRef(0)
   const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null)
   const expandedItemButton = useRef<HTMLButtonElement>(null)
+  const firstHiddenItemButton = useRef<HTMLButtonElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState('')
@@ -182,6 +184,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
         throw new Error(json.error || '保存失败')
       }
       setCatalog(json.data)
+      toast.dismiss('catalog-visibility')
       if (!silent) toast.success('产品目录保存成功', { id: 'catalog-save' })
       return json.data
     } catch (error) {
@@ -412,9 +415,27 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
   function moveItem(sectionIdx: number, itemIdx: number, target: number) {
     if (savingOrUploading || itemUploadPending.current || pickerOpen) return
     const items = catalog.sections[sectionIdx].items
+    if (items[itemIdx]?.isHidden || items[target]?.isHidden) return
     const next = moveLine(items, itemIdx, target)
     if (next === items) return
     applyItemOrder(sectionIdx, next, moveLine(itemKeys[sectionIdx], itemIdx, target))
+  }
+
+  function toggleItemVisibility(sectionIdx: number, itemIdx: number) {
+    if (savingOrUploading || itemUploadPending.current || pickerOpen) return
+    const items = [...catalog.sections[sectionIdx].items]
+    const item = items[itemIdx]
+    const target = item.isHidden ? visibleItemCount : items.length - 1
+    items[itemIdx] = { ...item, isHidden: !item.isHidden }
+    applyItemOrder(
+      sectionIdx,
+      moveLine(items, itemIdx, target),
+      moveLine(itemKeys[sectionIdx], itemIdx, target),
+    )
+    toast.success(
+      item.isHidden ? '已恢复显示，排在可见商品末尾' : '已隐藏商品并移到本章末尾',
+      { id: 'catalog-visibility', description: '请点击「保存」保留更改。' },
+    )
   }
 
   function removeItem(sectionIdx: number, itemIdx: number) {
@@ -431,6 +452,8 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
 
   const activeSection =
     activePanel.type === 'section' ? catalog.sections[activePanel.index] ?? null : null
+  const visibleItemCount = activeSection?.items.filter((item) => !item.isHidden).length ?? 0
+  const hiddenItemCount = (activeSection?.items.length ?? 0) - visibleItemCount
 
   return (
     <div className="space-y-4">
@@ -1310,14 +1333,32 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
 
               <Card>
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-                  <div>
-                    <CardTitle className="text-base">
+                  <div className="min-w-0 flex-1 basis-60 space-y-1.5">
+                    <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                       章节产品列表 ({activeSection.items.length})
+                      {hiddenItemCount > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="h-7 gap-1 text-xs"
+                          title="跳转到本章末尾的隐藏商品"
+                          onClick={() => {
+                            firstHiddenItemButton.current?.focus({ preventScroll: true })
+                            firstHiddenItemButton.current?.scrollIntoView({ block: 'center' })
+                          }}
+                        >
+                          <EyeOff className="size-3.5" />
+                          已隐藏 {hiddenItemCount}
+                          <ArrowDown className="size-3" />
+                        </Button>
+                      )}
                     </CardTitle>
                     <CardDescription>
-                      {activeSection.items.length > 1
-                        ? '输入目标序号后按回车或点击别处移动产品，按 Esc 取消。调整后请点击「保存」。'
-                        : '支持从商城商品、报价产品库导入或手动录入，展开条目即可微调参数与图片。'}
+                      {hiddenItemCount > 0 && `显示 ${visibleItemCount} 个商品。隐藏商品不会出现在预览和新生成的 PDF 中。`}
+                      {visibleItemCount > 1
+                        ? '修改序号后按回车或点击别处移动，按 Esc 取消。调整后请保存。'
+                        : hiddenItemCount === 0 && '支持从商城商品、报价产品库导入或手动录入，展开条目即可微调参数与图片。'}
                     </CardDescription>
                   </div>
                   <Button size="sm" disabled={savingOrUploading} onClick={() => setPickerOpen(true)}>
@@ -1336,15 +1377,27 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                       const expanded = expandedItemKey === itemKey
                       const thumb = item.images[0]?.url
                       return (
-                        <div key={itemKey} className="rounded-md border bg-card">
+                        <div
+                          key={itemKey}
+                          className={`rounded-md border ${item.isHidden ? 'border-dashed bg-muted/40' : 'bg-card'}`}
+                        >
                           <div className="flex flex-wrap items-center gap-3 p-3">
-                            <LinePosition
-                              key={activeSection.items.length}
-                              position={itemIdx + 1}
-                              total={activeSection.items.length}
-                              disabled={savingOrUploading || pickerOpen || activeSection.items.length === 1}
-                              onCommit={(position) => moveItem(activePanel.index, itemIdx, position - 1)}
-                            />
+                            {item.isHidden ? (
+                              <div className="sm:w-32">
+                                <Badge variant="secondary" className="gap-1 text-muted-foreground">
+                                  <EyeOff className="size-3.5" />
+                                  已隐藏
+                                </Badge>
+                              </div>
+                            ) : (
+                              <LinePosition
+                                key={visibleItemCount}
+                                position={itemIdx + 1}
+                                total={visibleItemCount}
+                                disabled={savingOrUploading || pickerOpen || visibleItemCount === 1}
+                                onCommit={(position) => moveItem(activePanel.index, itemIdx, position - 1)}
+                              />
+                            )}
                             <button
                               type="button"
                               className="flex min-w-0 grow basis-48 items-center gap-3 text-left"
@@ -1385,7 +1438,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 </div>
                               </div>
                             </button>
-                            <div className="flex flex-wrap items-center gap-1">
+                            <div className="flex flex-wrap items-center gap-1 max-sm:w-full max-sm:[&>button]:px-2 max-sm:[&>button>svg]:hidden">
                               <Button
                                 ref={expanded ? expandedItemButton : null}
                                 size="sm"
@@ -1417,25 +1470,42 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                                 <Copy className="h-3.5 w-3.5" />
                                 复制
                               </Button>
-                              <div className="flex items-center gap-1">
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  title="上移"
-                                  disabled={savingOrUploading || itemIdx === 0}
-                                  onClick={() => moveItem(activePanel.index, itemIdx, itemIdx - 1)}
-                                >
-                                  <ArrowUp className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  title="下移"
-                                  disabled={savingOrUploading || itemIdx === activeSection.items.length - 1}
-                                  onClick={() => moveItem(activePanel.index, itemIdx, itemIdx + 1)}
-                                >
-                                  <ArrowDown className="h-4 w-4" />
-                                </Button>
+                              <Button
+                                ref={item.isHidden && itemIdx === visibleItemCount ? firstHiddenItemButton : null}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                title={item.isHidden ? '恢复到可见商品末尾' : '移到本章末尾，在画册预览和 PDF 中隐藏'}
+                                className="h-8 gap-1 px-2.5 text-xs pointer-coarse:h-11"
+                                disabled={savingOrUploading || pickerOpen}
+                                onClick={() => toggleItemVisibility(activePanel.index, itemIdx)}
+                              >
+                                {item.isHidden ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+                                {item.isHidden ? '恢复显示' : '隐藏'}
+                              </Button>
+                              <div className="ml-auto flex items-center gap-1">
+                                {!item.isHidden && (
+                                  <>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      title="上移"
+                                      disabled={savingOrUploading || itemIdx === 0}
+                                      onClick={() => moveItem(activePanel.index, itemIdx, itemIdx - 1)}
+                                    >
+                                      <ArrowUp className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      title="下移"
+                                      disabled={savingOrUploading || itemIdx === visibleItemCount - 1}
+                                      onClick={() => moveItem(activePanel.index, itemIdx, itemIdx + 1)}
+                                    >
+                                      <ArrowDown className="h-4 w-4" />
+                                    </Button>
+                                  </>
+                                )}
                                 <Button
                                   size="icon"
                                   variant="ghost"
@@ -1471,7 +1541,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
                 open={pickerOpen}
                 onOpenChange={setPickerOpen}
                 onAddItems={(newItems) => {
-                  insertItems(activePanel.index, activeSection.items.length, newItems)
+                  insertItems(activePanel.index, visibleItemCount, newItems)
                   toast.success(
                     `已添加 ${newItems.length} 个产品到「${activeSection.title}」，可直接修改其内容（不影响原商品库）`,
                   )

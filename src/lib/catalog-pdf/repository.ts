@@ -24,7 +24,7 @@ const catalogInclude = {
     orderBy: { sortOrder: 'asc' as const },
     include: {
       items: {
-        orderBy: { sortOrder: 'asc' as const },
+        orderBy: [{ isHidden: 'asc' as const }, { sortOrder: 'asc' as const }],
       },
     },
   },
@@ -105,6 +105,7 @@ export function serializeCatalog(record: CatalogWithRelations): CatalogDTO {
       moqText: item.moqText,
       priceText: item.priceText,
       showPrice: item.showPrice,
+      isHidden: item.isHidden,
       productUrl: item.productUrl,
       images: parseImages(item.images),
       sortOrder: item.sortOrder,
@@ -232,6 +233,44 @@ export async function createCatalog(rawInput: unknown, createdBy: string): Promi
   return serializeCatalog(created)
 }
 
+// Both saving and duplicating recreate all rows. Keep order within each group.
+function buildSectionCreate(section: CatalogSectionInput, sortOrder: number) {
+  const items = [
+    ...section.items.filter((item) => !item.isHidden),
+    ...section.items.filter((item) => item.isHidden),
+  ]
+  return {
+    title: section.title,
+    subtitle: section.subtitle ?? null,
+    description: section.description ?? null,
+    bannerImage: section.bannerImage ?? null,
+    layoutOverride: section.layoutOverride ?? null,
+    showDividerPage: section.showDividerPage,
+    sortOrder,
+    items: {
+      create: items.map((item, index) => ({
+        sourceType: item.sourceType,
+        productId: item.productId || null,
+        quotationProductId: item.quotationProductId || null,
+        nameEn: item.nameEn ?? null,
+        nameZh: item.nameZh ?? null,
+        model: item.model ?? null,
+        sku: item.sku ?? null,
+        summary: item.summary ?? null,
+        specifications: item.specifications,
+        certifications: item.certifications,
+        moqText: item.moqText ?? null,
+        priceText: item.priceText ?? null,
+        showPrice: item.showPrice,
+        isHidden: item.isHidden,
+        productUrl: item.productUrl?.trim() || null,
+        images: item.images,
+        sortOrder: index,
+      })),
+    },
+  }
+}
+
 export async function updateCatalog(id: string, rawInput: unknown): Promise<CatalogDTO> {
   const input: CatalogUpdateInput = catalogUpdateSchema.parse(rawInput)
   const slug = await ensureUniqueSlug(input.slug, id)
@@ -259,35 +298,7 @@ export async function updateCatalog(id: string, rawInput: unknown): Promise<Cata
         introConfig: input.introConfig,
         backCoverConfig: input.backCoverConfig,
         sections: {
-          create: input.sections.map((section, sIdx) => ({
-            title: section.title,
-            subtitle: section.subtitle ?? null,
-            description: section.description ?? null,
-            bannerImage: section.bannerImage ?? null,
-            layoutOverride: section.layoutOverride ?? null,
-            showDividerPage: section.showDividerPage,
-            sortOrder: sIdx,
-            items: {
-              create: section.items.map((item, iIdx) => ({
-                sourceType: item.sourceType,
-                productId: item.productId || null,
-                quotationProductId: item.quotationProductId || null,
-                nameEn: item.nameEn ?? null,
-                nameZh: item.nameZh ?? null,
-                model: item.model ?? null,
-                sku: item.sku ?? null,
-                summary: item.summary ?? null,
-                specifications: item.specifications,
-                certifications: item.certifications,
-                moqText: item.moqText ?? null,
-                priceText: item.priceText ?? null,
-                showPrice: item.showPrice,
-                productUrl: item.productUrl?.trim() || null,
-                images: item.images,
-                sortOrder: iIdx,
-              })),
-            },
-          })),
+          create: input.sections.map(buildSectionCreate),
         },
       },
       include: catalogInclude,
@@ -319,35 +330,7 @@ export async function duplicateCatalog(id: string, createdBy: string): Promise<C
       backCoverConfig: source.backCoverConfig,
       createdBy,
       sections: {
-        create: source.sections.map((section, sIdx) => ({
-          title: section.title,
-          subtitle: section.subtitle ?? null,
-          description: section.description ?? null,
-          bannerImage: section.bannerImage ?? null,
-          layoutOverride: section.layoutOverride ?? null,
-          showDividerPage: section.showDividerPage,
-          sortOrder: sIdx,
-          items: {
-            create: section.items.map((item, iIdx) => ({
-              sourceType: item.sourceType,
-              productId: item.productId || null,
-              quotationProductId: item.quotationProductId || null,
-              nameEn: item.nameEn ?? null,
-              nameZh: item.nameZh ?? null,
-              model: item.model ?? null,
-              sku: item.sku ?? null,
-              summary: item.summary ?? null,
-              specifications: item.specifications,
-              certifications: item.certifications,
-              moqText: item.moqText ?? null,
-              priceText: item.priceText ?? null,
-              showPrice: item.showPrice,
-              productUrl: item.productUrl?.trim() || null,
-              images: item.images,
-              sortOrder: iIdx,
-            })),
-          },
-        })),
+        create: source.sections.map(buildSectionCreate),
       },
     },
     include: catalogInclude,

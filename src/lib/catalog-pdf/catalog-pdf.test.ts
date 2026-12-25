@@ -13,6 +13,7 @@ import { renderCatalogHtml } from './html-renderer'
 import { optimizeCatalogUploadImage, prepareCatalogPdfImage } from './image-pipeline'
 import { closeCatalogPdfBrowser, generateCatalogPdfBuffer } from './playwright-pdf'
 import {
+  catalogItemInputSchema,
   parseBackCoverConfig,
   parseCoverConfig,
   parseIntroConfig,
@@ -78,6 +79,7 @@ function buildSampleCatalog(sampleImageDataUrl: string): CatalogDTO {
             moqText: '500 pairs',
             priceText: '$14.50',
             showPrice: true,
+            isHidden: false,
             productUrl: null,
             images: [{ url: sampleImageDataUrl, alt: 'Boot' }],
             sortOrder: 0,
@@ -110,6 +112,7 @@ function buildSampleCatalog(sampleImageDataUrl: string): CatalogDTO {
             moqText: '1200 pairs',
             priceText: '$1.85',
             showPrice: true,
+            isHidden: false,
             productUrl: null,
             images: [{ url: sampleImageDataUrl, alt: 'Glove' }],
             sortOrder: 0,
@@ -176,6 +179,81 @@ test('renderCatalogHtml and Playwright generate a valid multi-page A4 PDF', asyn
   } finally {
     await closeCatalogPdfBrowser()
   }
+})
+
+test('catalog items default to visible and accept only boolean visibility flags', () => {
+  assert.equal(catalogItemInputSchema.parse({}).isHidden, false)
+  assert.equal(catalogItemInputSchema.parse({ isHidden: true }).isHidden, true)
+  for (const isHidden of ['false', 1, null]) {
+    assert.equal(catalogItemInputSchema.safeParse({ isHidden }).success, false)
+  }
+})
+
+test('preview and PDF exclude hidden products and fully hidden chapters before pagination and image loading', async () => {
+  const catalog = buildSampleCatalog('')
+  const [boots, gloves] = catalog.sections
+  const png = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: 'red' },
+  }).png().toBuffer()
+  const hiddenImage = `data:image/png;base64,${png.toString('base64')}`
+  boots.title = 'Concealed chapter'
+  boots.items[0].isHidden = true
+  boots.bannerImage = hiddenImage
+  gloves.layoutOverride = 'DETAIL_1'
+  gloves.showDividerPage = true
+  gloves.items.push({
+    ...gloves.items[0],
+    isHidden: true,
+    nameEn: 'Hidden model',
+    model: 'HIDDEN-123',
+    productUrl: '/products/hidden-model',
+    images: [{ url: hiddenImage }],
+  })
+  const original = structuredClone(catalog)
+  const preview = renderCatalogHtml(catalog)
+  assert.equal(preview.pageCount, 5)
+  assert.match(preview.html, /01 CATEGORY · 1 PRODUCT/)
+  assert.match(preview.html, /P\.03/)
+  assert.match(preview.html, /CHAPTER 01/)
+  assert.match(preview.html, /1 PRODUCT IN THIS SECTION/)
+  assert.match(preview.html, /HPPE Level E Cut Resistant Glove/)
+  assert.doesNotMatch(preview.html, /Concealed chapter|Steel Toe Safety Boot|Hidden model|HIDDEN-123|hidden-model/)
+  assert.ok(!preview.html.includes(hiddenImage))
+
+  const withToc = renderCatalogHtml({
+    ...catalog,
+    layoutConfig: { ...catalog.layoutConfig, showToc: true },
+  })
+  assert.equal(withToc.pageCount, 6)
+  assert.match(withToc.html, /class="toc-page-num">04</)
+  assert.doesNotMatch(withToc.html, /Concealed chapter/)
+
+  try {
+    const result = await generateCatalogPdfBuffer(catalog)
+    assert.equal(result.pageCount, preview.pageCount)
+    assert.equal(result.imageCount, 0)
+    assert.equal(result.totalImageBytes, 0)
+    assert.deepEqual(catalog, original)
+  } finally {
+    await closeCatalogPdfBrowser()
+  }
+})
+
+test('fully hidden products leave intentional divider pages intact and cannot generate a blank PDF', async () => {
+  const catalog = buildSampleCatalog('')
+  catalog.layoutConfig = parseLayoutConfig({ showCover: false, showIntro: false, showBackCover: false })
+  const [divider, products] = catalog.sections
+  divider.items = []
+  products.items[0].isHidden = true
+  const preview = renderCatalogHtml(catalog)
+  assert.equal(preview.pageCount, 1)
+  assert.match(preview.html, /Safety Footwear/)
+  assert.doesNotMatch(preview.html, /Cut Resistant Gloves/)
+
+  catalog.sections = [products]
+  catalog.layoutConfig.showToc = true
+  assert.throws(() => renderCatalogHtml(catalog), /没有可显示的页面/)
+  await assert.rejects(generateCatalogPdfBuffer(catalog), /没有可显示的页面/)
 })
 
 test('renderCatalogHtml supports all 3 theme presets, embedded fonts, and optional dedicated TOC', () => {
