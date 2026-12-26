@@ -9,7 +9,7 @@ import {
   extractGeneratedImagesFromResponsesPayload,
   generateCatalogAiEditedImages,
 } from './ai-image-edit'
-import { renderCatalogHtml } from './html-renderer'
+import { getRenderableSections, renderCatalogHtml } from './html-renderer'
 import { optimizeCatalogUploadImage, prepareCatalogPdfImage } from './image-pipeline'
 import { closeCatalogPdfBrowser, generateCatalogPdfBuffer } from './playwright-pdf'
 import {
@@ -187,6 +187,42 @@ test('catalog items default to visible and accept only boolean visibility flags'
   for (const isHidden of ['false', 1, null]) {
     assert.equal(catalogItemInputSchema.safeParse({ isHidden }).success, false)
   }
+})
+
+test('catalog source links are optional, trimmed, clearable and limited to absolute HTTP(S) URLs', () => {
+  const sourceUrl = 'https://supplier.example/offer/123.html?variant=12%2B34&color=blue#specs'
+  assert.equal(catalogItemInputSchema.parse({}).sourceUrl, undefined)
+  assert.equal(catalogItemInputSchema.parse({ sourceUrl: `  ${sourceUrl}  ` }).sourceUrl, sourceUrl)
+  for (const blank of [null, '', '  ']) {
+    assert.equal(catalogItemInputSchema.parse({ sourceUrl: blank }).sourceUrl, null)
+  }
+  for (const invalid of [
+    'javascript:alert(1)', '/products/123', '//example.com', 'https:///missing-host',
+    'https://user:pass@supplier.example', 'http://invalid host', sourceUrl.padEnd(2001, 'a'), 123,
+  ]) {
+    assert.equal(catalogItemInputSchema.safeParse({ sourceUrl: invalid }).success, false)
+  }
+})
+
+test('private source URLs never reach PDF image preparation or change the rendered catalog and its detail links', () => {
+  const catalog = buildSampleCatalog('')
+  const detailUrl = 'https://www.laifappe.com/products/public-boot'
+  catalog.sections[0].items[0].productUrl = detailUrl
+  const baseline = renderCatalogHtml(catalog)
+  const sourceUrl = 'https://supplier.example/offer/123?ref=private&model=456'
+  for (const section of catalog.sections) section.items[0].sourceUrl = sourceUrl
+
+  const sections = getRenderableSections(catalog.sections)
+  assert.equal(sections.length, 2)
+  for (const section of sections) assert.ok(!('sourceUrl' in section.items[0]))
+  assert.equal(sections[0].items[0].productUrl, detailUrl)
+  assert.equal(sections[1].items[0].productUrl, null)
+
+  const preview = renderCatalogHtml(catalog)
+  assert.deepEqual(preview, baseline)
+  assert.ok(preview.html.includes(`href="${detailUrl}"`))
+  assert.equal((preview.html.match(/class="detail-link-btn/g) || []).length, 1)
+  for (const section of catalog.sections) assert.equal(section.items[0].sourceUrl, sourceUrl)
 })
 
 test('preview and PDF exclude hidden products and fully hidden chapters before pagination and image loading', async () => {

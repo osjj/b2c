@@ -130,7 +130,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
 
   const savingOrUploading = saving || uploadingKey !== null
 
-  function buildPayload(overrideCatalog: CatalogDTO = catalog) {
+  function buildPayload(purpose: 'save' | 'preview', overrideCatalog: CatalogDTO = catalog) {
     return {
       title: overrideCatalog.title,
       slug: overrideCatalog.slug,
@@ -149,6 +149,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
         sortOrder: sIdx,
         items: section.items.map((item, iIdx) => ({
           ...item,
+          sourceUrl: purpose === 'save' ? item.sourceUrl : undefined,
           specifications: item.specifications.filter((s) => s.label.trim() && s.value.trim()),
           sortOrder: iIdx,
         })),
@@ -177,7 +178,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
       const res = await fetch(`/api/admin/catalogs/${catalog.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload()),
+        body: JSON.stringify(buildPayload('save')),
       })
       const json = await res.json()
       if (!res.ok || !json.success || json.data?.id !== catalog.id) {
@@ -202,7 +203,7 @@ export function CatalogEditorClient({ initialCatalog }: { initialCatalog: Catalo
       const res = await fetch(`/api/admin/catalogs/${catalog.id}/preview-html`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload(overrideCatalog ?? catalog)),
+        body: JSON.stringify(buildPayload('preview', overrideCatalog ?? catalog)),
       })
       const json = await res.json()
       if (!res.ok || !json.success) throw new Error(json.error || '预览渲染失败')

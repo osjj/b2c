@@ -654,10 +654,15 @@ function renderCardDetail1(
 
 export function getRenderableSections(sections: CatalogSectionInput[]): CatalogSectionInput[] {
   return sections.flatMap((section) => {
-    const items = section.items.filter((item) => !item.isHidden)
+    const items = section.items.filter((item) => !item.isHidden).map((item) => {
+      // Neither the document nor PDF image preparation should receive supplier links.
+      const publicItem = { ...item }
+      delete publicItem.sourceUrl
+      return publicItem
+    })
     // An intentionally empty chapter can still have a standalone divider.
-    if (items.length === section.items.length) return [section]
-    return items.length ? [{ ...section, items }] : []
+    if (section.items.length && !items.length) return []
+    return [{ ...section, items }]
   })
 }
 

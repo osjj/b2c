@@ -20,7 +20,13 @@ import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { compressCatalogImageForUpload } from '@/lib/catalog-pdf/image-compression-client'
-import type { CatalogImageRef, CatalogItemInput, CatalogSpecRow } from '@/lib/catalog-pdf/types'
+import {
+  catalogSourceUrlSchema,
+  type CatalogImageRef,
+  type CatalogItemInput,
+  type CatalogSpecRow,
+} from '@/lib/catalog-pdf/types'
+import { CatalogSourceUrlField } from './catalog-source-url-field'
 
 interface ProductSourcePickerDialogProps {
   open: boolean
@@ -66,6 +72,7 @@ export function ProductSourcePickerDialog({
   const [certsText, setCertsText] = useState('')
   const [summary, setSummary] = useState('')
   const [productUrl, setProductUrl] = useState('')
+  const [sourceUrl, setSourceUrl] = useState('')
   const [specsText, setSpecsText] = useState('')
   const [manualImages, setManualImages] = useState<CatalogImageRef[]>([])
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -176,6 +183,11 @@ export function ProductSourcePickerDialog({
       toast.error('请至少填写英文名称或中文名称')
       return
     }
+    const source = catalogSourceUrlSchema.safeParse(sourceUrl)
+    if (!source.success) {
+      toast.error(source.error.issues[0].message)
+      return
+    }
     const certifications = certsText
       .split(/[,，]/)
       .map((c) => c.trim())
@@ -198,6 +210,7 @@ export function ProductSourcePickerDialog({
       showPrice: Boolean(priceText.trim()),
       isHidden: false,
       productUrl: productUrl.trim() || null,
+      sourceUrl: source.data,
       images: manualImages,
       sortOrder: 0,
     }
@@ -212,6 +225,7 @@ export function ProductSourcePickerDialog({
     setCertsText('')
     setSummary('')
     setProductUrl('')
+    setSourceUrl('')
     setSpecsText('')
     setManualImages([])
     onOpenChange(false)
@@ -412,6 +426,8 @@ export function ProductSourcePickerDialog({
                     onChange={(e) => setProductUrl(e.target.value)}
                   />
                 </div>
+
+                <CatalogSourceUrlField value={sourceUrl} onChange={setSourceUrl} />
 
                 <div className="space-y-1">
                   <Label>核心规格参数（每行一条，格式「参数名: 参数值」）</Label>

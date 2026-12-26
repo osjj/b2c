@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { productSourceSchema } from '../product-source'
+
 export const catalogQualityPresetSchema = z.enum(['standard', 'print'])
 export type CatalogQualityPreset = z.infer<typeof catalogQualityPresetSchema>
 
@@ -112,6 +114,17 @@ export const catalogBackCoverConfigSchema = z.object({
 })
 export type CatalogBackCoverConfig = z.infer<typeof catalogBackCoverConfigSchema>
 
+export const catalogSourceUrlSchema = productSourceSchema.refine((value) => {
+  if (!value) return true
+  if (!/^https?:\/\/[^/]/i.test(value) || /[\s\\]/.test(value)) return false
+  try {
+    const url = new URL(value)
+    return !url.username && !url.password
+  } catch {
+    return false
+  }
+}, '商品来源请填写以 http:// 或 https:// 开头的完整商品链接')
+
 export const catalogItemInputSchema = z.object({
   id: z.string().optional(),
   sourceType: catalogItemSourceSchema.default('MANUAL'),
@@ -129,6 +142,7 @@ export const catalogItemInputSchema = z.object({
   showPrice: z.boolean().default(false),
   isHidden: z.boolean().default(false),
   productUrl: z.string().trim().max(500).nullable().optional(),
+  sourceUrl: catalogSourceUrlSchema,
   images: z.array(catalogImageRefSchema).max(4).default([]),
   sortOrder: z.number().int().min(0).default(0),
 })

@@ -25,6 +25,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { CatalogItemInput, CatalogSpecRow } from '@/lib/catalog-pdf/types'
 import { CatalogAiImageDialog } from './catalog-ai-image-dialog'
 import { CatalogImagePreviewDialog } from './catalog-image-preview-dialog'
+import { CatalogSourceUrlField } from './catalog-source-url-field'
 
 interface CatalogItemEditorProps {
   item: CatalogItemInput
@@ -270,6 +271,11 @@ export function CatalogItemEditor({
           </label>
         </div>
       </div>
+
+      <CatalogSourceUrlField
+        value={item.sourceUrl ?? ''}
+        onChange={(sourceUrl) => onChange({ sourceUrl: sourceUrl || null })}
+      />
 
       {/* Certifications tag editor */}
       <div className="space-y-2">
