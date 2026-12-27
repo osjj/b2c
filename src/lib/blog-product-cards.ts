@@ -1,5 +1,6 @@
 import type { BlogCommercialLink } from './blog-commercial-links'
 import { getStorefrontVisibleProductSpecifications } from './product-specification-visibility'
+import { getQuoteMinimum, parseQuoteQuantity } from './quote-quantity'
 
 export function getArticleProductSlugs(links: BlogCommercialLink[]) {
   const slugs = links.flatMap(({ href }) => {
@@ -59,11 +60,10 @@ export function getArticleProductSpecs(specifications: unknown, fields = default
 
 export function getArticleQuoteQuantity(specifications: unknown, tiers: { minQuantity: number }[]) {
   const [moq] = getArticleProductSpecs(specifications, ['MOQ'])
-  const count = moq?.value.trim().match(/^(\d{1,3}(?:[ ,\u00a0\u202f]\d{3})+|\d+)(?:\s+(?:pcs|pièces|pieces|piezas|unidades|packages|paquets|paquetes|pairs|paires|pares))?$/i)
+  const count = getQuoteMinimum(specifications) ?? (moq && parseQuoteQuantity(moq.value))
   // A carton range or a mixed-unit quantity needs confirmation on the product page.
   if (moq && !count) return null
-  const minimum = Number(count?.[1].replace(/[,\s]/g, '') ?? 1)
-  if (!Number.isSafeInteger(minimum) || minimum < 1) return null
+  const minimum = count?.minimumQuantity ?? 1
   return Math.max(minimum, tiers.length ? Math.min(...tiers.map(tier => tier.minQuantity)) : 1)
 }
 

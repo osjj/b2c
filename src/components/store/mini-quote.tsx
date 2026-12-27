@@ -53,6 +53,10 @@ type QuoteEmailResponse = {
 const QUOTE_LIST_EMAIL_MESSAGE_MAX_LENGTH = 6000
 const QUOTE_LIST_EMAIL_MESSAGE_TRUNCATION_NOTE = '\n\n[Message truncated; quote is saved in admin.]'
 
+function belowMinimum(item: QuoteItem): item is QuoteItem & { minimumQuantity: number } {
+  return item.minimumQuantity !== undefined && item.quantity < item.minimumQuantity
+}
+
 function QuoteThumbnail({ src }: { src: string }) {
   const t = useTranslations('Commerce')
 
@@ -118,7 +122,7 @@ function buildQuoteListEmailMessage({
     [
       `${index + 1}. ${item.name}`,
       `   SKU: ${item.sku || '-'}`,
-      `   Quantity: ${item.quantity}`,
+      `   Quantity: ${item.quantity}${item.isPair ? ' pairs' : ''}`,
       `   Unit Price: ${formatPrice(item.price)}`,
       item.tierLabel ? `   Tier: ${item.tierLabel}` : null,
     ]
@@ -225,8 +229,12 @@ export function MiniQuote({
 
   const { locale, currency } = useCurrency()
   const pending = useRef<{ fingerprint: string; id: string } | null>(null)
-  const { items, isHydrated, isOpen, openQuote, closeQuote, removeItem, totalItems, clearQuote } = useQuote()
-  const [showForm, setShowForm] = useState(false)
+  const { items, isHydrated, isOpen, openQuote, closeQuote, removeItem, updateQuantity, totalItems, clearQuote } = useQuote()
+  const [formRequested, setShowForm] = useState(false)
+  const needsCorrection = items.some(belowMinimum)
+  const showForm = formRequested && !needsCorrection && isHydrated
+  const displayQuantity = (item: QuoteItem, count = item.quantity) =>
+    item.isPair ? t('quotePairQuantity', { count }) : String(count)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitting = useRef(false)
   const savedQuote = useRef<{
@@ -296,7 +304,7 @@ export function MiniQuote({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (items.length === 0 || submitting.current) return
+    if (!isHydrated || !items.length || needsCorrection || submitting.current) return
 
     submitting.current = true
     setIsSubmitting(true)
@@ -449,6 +457,8 @@ export function MiniQuote({
             <p>{t('weWillContactYouShortlyByEmail')}</p>
             <Button className={styles.primary} onClick={resetAndClose}>{t('continueShopping')}</Button>
           </div>
+        ) : !isHydrated ? (
+          <div className={styles.centered} role="status">{t('loading')}</div>
         ) : showForm ? (
           <form onSubmit={handleSubmit} className={styles.stage}>
             <div className={styles.scrollArea}>
@@ -561,7 +571,7 @@ export function MiniQuote({
                     {items.map((item) => (
                       <li key={`${item.productId}-${item.variantId || ''}`}>
                         <span>{item.name}</span>
-                        <span>{t('x')}{item.quantity}</span>
+                        <span>{t('x')}{displayQuantity(item)}</span>
                       </li>
                     ))}
                   </ul>
@@ -612,7 +622,22 @@ export function MiniQuote({
                     <div className={styles.itemDetails}>
                       <p className={styles.itemName}>{item.name}</p>
                       {item.sku && <p>{t('sku')} {item.sku}</p>}
-                      <p>{t('qty')} <strong>{item.quantity}</strong></p>
+                      <p>{t('qty')} <strong>{displayQuantity(item)}</strong></p>
+                      {belowMinimum(item) && (
+                        <>
+                          <p className={styles.fieldError} role="alert">
+                            {t('quoteMinimumRequired', { quantity: displayQuantity(item, item.minimumQuantity) })}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className={styles.secondary}
+                            onClick={() => updateQuantity(item.productId, item.minimumQuantity, item.variantId)}
+                          >
+                            {t('quoteUseMinimum')}
+                          </Button>
+                        </>
+                      )}
                       {item.tierLabel && (
                         <p>({item.tierLabel})</p>
                       )}
@@ -634,8 +659,11 @@ export function MiniQuote({
 
             <div className={styles.footer}>
               <p className={styles.total}>
-                {totalItems} {t('itemSSelectedForQuote')} </p>
-              <Button className={styles.primary} onClick={() => setShowForm(true)}>
+                {items.every(item => item.isPair)
+                  ? t('quotePairQuantity', { count: totalItems })
+                  : <>{totalItems} {t('itemSSelectedForQuote')}</>}
+              </p>
+              <Button className={styles.primary} disabled={needsCorrection} onClick={() => setShowForm(true)}>
                 <Send aria-hidden="true" size={16} /> {t('requestQuote')} </Button>
             </div>
           </div>

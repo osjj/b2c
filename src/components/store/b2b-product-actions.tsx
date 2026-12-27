@@ -9,6 +9,7 @@ import { calculateTierPrice, getNextTierHint, type PriceTier } from '@/lib/prici
 import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { PriceTiersTable } from './price-tiers-table'
 import { QuantitySelector } from './quantity-selector'
+import type { QuoteMinimum } from '@/lib/quote-quantity'
 import { AddToQuoteButton } from './add-to-quote-button'
 import { AddToCartButton } from './add-to-cart-button'
 import styles from './product-detail.module.css'
@@ -33,6 +34,7 @@ interface B2BProductActionsProps {
   sku?: string
   defaultPrice: number
   priceTiers: PriceTier[]
+  quoteMinimum?: QuoteMinimum | null
   variants?: B2BProductVariant[]
   children?: ReactNode
   className?: string
@@ -79,6 +81,7 @@ export function B2BProductActions({
   sku,
   defaultPrice,
   priceTiers,
+  quoteMinimum,
   variants = [],
   children,
   className,
@@ -171,7 +174,7 @@ export function B2BProductActions({
     () => [...activePriceTiers].sort((a, b) => a.minQuantity - b.minQuantity),
     [activePriceTiers]
   )
-  const minimumQuantity = sortedPriceTiers[0]?.minQuantity ?? 1
+  const minimumQuantity = Math.max(quoteMinimum?.minimumQuantity ?? 1, sortedPriceTiers[0]?.minQuantity ?? 1)
   const [quantity, setQuantity] = useState(minimumQuantity)
   const selectedQuantity = Math.max(quantity, minimumQuantity)
 
@@ -220,6 +223,10 @@ export function B2BProductActions({
         selectedQuantity >= tier.minQuantity
         && (tier.maxQuantity === null || selectedQuantity <= tier.maxQuantity)
       ) {
+        if (quoteMinimum?.isPair) {
+          const band = tier.maxQuantity === null ? `${tier.minQuantity}+` : `${tier.minQuantity}-${tier.maxQuantity}`
+          return `${band} ${t('pairs')}`
+        }
         return tier.maxQuantity === null
           ? t('tieredPriceForArg1Units', { arg1: tier.minQuantity })
           : t('tieredPriceForArg1Arg2Units', { arg1: tier.minQuantity, arg2: tier.maxQuantity })
@@ -277,6 +284,7 @@ export function B2BProductActions({
     <PriceTiersTable
       displayPrice={displayPrice}
       tiers={activePriceTiers}
+      isPair={quoteMinimum?.isPair}
       currentQuantity={selectedQuantity}
       defaultPrice={activeDefaultPrice}
     />

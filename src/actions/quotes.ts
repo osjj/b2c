@@ -8,6 +8,7 @@ import { commerceSelectionSchema } from '@/lib/currency/commerce'
 import { readCommerceSnapshot } from '@/lib/currency/snapshot'
 import { convertMoneyUnits } from '@/lib/currency/money'
 import { commerceProductPreview, resolveCommerceItems, UnavailableItemError } from '@/lib/commerce-catalog'
+import { MAX_QUOTE_QUANTITY } from '@/lib/quote-quantity'
 
 const quoteSchema = z.object({
   locale: z.enum(['en', 'fr', 'es']).optional(),
@@ -28,7 +29,7 @@ const quoteSchema = z.object({
     sku: z.string().optional(),
     price: z.number(),
     image: z.string().optional(),
-    quantity: z.number().int().min(1),
+    quantity: z.number().int().min(1).max(MAX_QUOTE_QUANTITY),
   })).min(1, 'unavailableItem'),
 })
 
@@ -49,7 +50,11 @@ function generateQuoteNumber(): string {
 
 const quoteReceiptSchema = z.object({
   quoteNumber: z.string(), fingerprint: z.string(), exchangeRate: z.string(),
-  items: z.array(z.object({ productId: z.string(), variantId: z.string().optional(), name: z.string(), sku: z.string(), price: z.number(), image: z.string(), quantity: z.number() })),
+  items: z.array(z.object({
+    productId: z.string(), variantId: z.string().optional(), name: z.string(), sku: z.string(),
+    price: z.number(), image: z.string(), quantity: z.number(),
+    minimumQuantity: z.number().int().positive().optional(), isPair: z.boolean().optional(),
+  })),
 })
 
 // Rehydrate a saved list from published catalog data when its display language changes.
@@ -59,7 +64,7 @@ export async function getVisibleCommerceItems(items: { productId: string; varian
     productId: z.string().min(1), variantId: z.string().optional(), quantity: z.number().int().positive(),
   })).safeParse(items)
   if (!result.success || !result.data.length) return []
-  return resolveCommerceItems(result.data, locale, prisma, true)
+  return resolveCommerceItems(result.data, locale, prisma, true, 'quote')
 }
 
 // Create quote (no auth required)
@@ -100,7 +105,7 @@ export async function createQuote(data: z.infer<typeof quoteSchema>): Promise<Qu
     if (existing) return existing
     const snapshot = await readCommerceSnapshot(selection)
     const receipt = await prisma.$transaction(async tx => {
-      const catalogItems = await resolveCommerceItems(items, selection.locale, tx)
+      const catalogItems = await resolveCommerceItems(items, selection.locale, tx, false, 'quote')
       const pricedItems = catalogItems.map(item => ({
         ...item, price: Number(convertMoneyUnits(item.price, snapshot.exchangeRate)) / 100,
       }))

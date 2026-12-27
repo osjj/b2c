@@ -18,6 +18,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react'
 import { getProductBySlug } from '@/actions/products'
 import { getCatalogProductCards } from '@/lib/store-catalog-data'
 import { getTierPriceRange, type PriceTier } from '@/lib/pricing'
+import { getQuoteMinimum, quotePriceBands } from '@/lib/quote-quantity'
 import { PriceDisplay } from '@/components/currency/PriceDisplay'
 import { AddToCartButton } from '@/components/store/add-to-cart-button'
 import { B2BProductActions, type B2BProductVariant } from '@/components/store/b2b-product-actions'
@@ -267,6 +268,7 @@ export default async function ProductDetailPage({
   const visibleSpecs = getStorefrontVisibleProductSpecifications(product.specifications)
   const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
   const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
+  const quoteMinimum = isB2B ? getQuoteMinimum(visibleSpecs) : null
   const productContent = product.content as unknown as ProductContent
   const publishedFrPaths = isNonDefaultLocale(locale) && productContent ? await getPublishedLocalePaths(locale) : undefined
   const minimumQuantity = normalizedPriceTiers.length > 0
@@ -384,7 +386,8 @@ export default async function ProductDetailPage({
                   productImage={product.images[0]?.url}
                   sku={product.sku || undefined}
                   defaultPrice={Number(product.price)}
-                  priceTiers={normalizedPriceTiers}
+                  priceTiers={quotePriceBands(normalizedPriceTiers, quoteMinimum?.minimumQuantity ?? 1)}
+                  quoteMinimum={quoteMinimum}
                   variants={normalizedVariants}
                   cart={!isB2B}
                   summary={purchaseSummary}

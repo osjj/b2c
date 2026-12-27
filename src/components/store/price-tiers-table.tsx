@@ -10,10 +10,11 @@ interface PriceTiersTableProps {
   tiers: PriceTier[]
   displayPrice?: (usd: number) => ReactNode
   currentQuantity: number
+  isPair?: boolean
   defaultPrice: number
 }
 
-export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayPrice = formatPrice }: PriceTiersTableProps) {
+export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, isPair, displayPrice = formatPrice }: PriceTiersTableProps) {
   const t = useTranslations('Catalog')
   if (!tiers || tiers.length === 0) {
     return null
@@ -46,9 +47,9 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, displayP
             >
               <div>
                 {tier.minQuantity}
-                {tier.maxQuantity ? `-${tier.maxQuantity}` : '+'} {t('units')}</div>
+                {tier.maxQuantity ? `-${tier.maxQuantity}` : '+'} {isPair ? t('pairs') : t('units')}</div>
               <div className={cn(isActive && 'text-primary')}>
-                {displayPrice(tier.price)}<wbr />/{t('unit')}
+                {displayPrice(tier.price)}<wbr />/{isPair ? t('pair') : t('unit')}
               </div>
               <div className="text-right flex items-center justify-end gap-2">
                 {savings > 0 ? (

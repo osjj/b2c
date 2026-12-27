@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { MAX_QUOTE_QUANTITY, type QuoteMinimum } from '@/lib/quote-quantity'
 
-export interface QuoteItem {
+export interface QuoteItem extends Partial<QuoteMinimum> {
   productId: string
   variantId?: string
   name: string
@@ -17,7 +18,7 @@ interface QuoteStore {
   isOpen: boolean
 
   // Actions
-  addItem: (item: QuoteItem) => void
+  addItem: (item: QuoteItem) => boolean
   removeItem: (productId: string, variantId?: string) => void
   updateQuantity: (productId: string, quantity: number, variantId?: string) => void
   clearQuote: () => void
@@ -37,19 +38,18 @@ export const useQuoteStore = create<QuoteStore>()(
       isOpen: false,
 
       addItem: (item) => {
-        set((state) => {
-          const existingIndex = state.items.findIndex(
-            (i) => i.productId === item.productId && i.variantId === item.variantId
-          )
+        if (!Number.isInteger(item.quantity) || item.quantity < 1) return false
+        const items = get().items
+        const existing = items.find(row => row.productId === item.productId && row.variantId === item.variantId)
+        const quantity = (existing?.quantity ?? 0) + item.quantity
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUOTE_QUANTITY) return false
 
-          if (existingIndex > -1) {
-            const newItems = [...state.items]
-            newItems[existingIndex].quantity += item.quantity
-            return { items: newItems }
-          }
-
-          return { items: [...state.items, item] }
+        set({
+          items: existing
+            ? items.map(row => row === existing ? { ...row, quantity } : row)
+            : [...items, item],
         })
+        return true
       },
 
       removeItem: (productId, variantId) => {
@@ -61,6 +61,7 @@ export const useQuoteStore = create<QuoteStore>()(
       },
 
       updateQuantity: (productId, quantity, variantId) => {
+        if (!Number.isInteger(quantity) || quantity > MAX_QUOTE_QUANTITY) return
         if (quantity <= 0) {
           get().removeItem(productId, variantId)
           return

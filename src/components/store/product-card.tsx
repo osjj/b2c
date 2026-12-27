@@ -87,6 +87,7 @@ export function ProductCard({
   ) : isB2B ? (
     <AddToQuoteButton
       productId={product.id}
+      resolveMinimum
       productName={product.name}
       productPrice={Number(product.price)}
       productImage={imageUrl}

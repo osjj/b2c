@@ -1,6 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { MAX_QUOTE_QUANTITY } from '@/lib/quote-quantity'
 import { Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,9 +18,10 @@ export function QuantitySelector({
   value,
   onChange,
   min = 1,
-  max = 9999,
+  max = MAX_QUOTE_QUANTITY,
 }: QuantitySelectorProps) {
   const t = useTranslations('Catalog')
+  const [draft, setDraft] = useState<string | null>(null)
   const decrease = () => {
     if (value > min) {
       onChange(value - 1)
@@ -32,8 +35,16 @@ export function QuantitySelector({
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = parseInt(e.target.value) || min
-    onChange(Math.max(min, Math.min(max, newValue)))
+    // Allow the user to clear the field and type the first digits of a large MOQ.
+    const { value: text, valueAsNumber: next } = e.currentTarget
+    setDraft(text)
+    if (Number.isInteger(next) && next >= min && next <= max) onChange(next)
+  }
+
+  const commit = (e: React.FocusEvent<HTMLInputElement>) => {
+    const next = e.currentTarget.valueAsNumber
+    setDraft(null)
+    if (Number.isInteger(next)) onChange(Math.max(min, Math.min(max, next)))
   }
 
   return (
@@ -52,8 +63,17 @@ export function QuantitySelector({
       <Input
         type="number"
         aria-label={t('quantity')}
-        value={value}
+        value={draft ?? value}
         onChange={handleInputChange}
+        onBlur={commit}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
+        }}
+        inputMode="numeric"
+        step={1}
         className="w-20 text-center h-10"
         min={min}
         max={max}

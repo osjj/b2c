@@ -242,7 +242,8 @@
 }
 
 .quantityRow [data-slot="input"] {
-  width: 4.5rem;
+  width: 7.5rem;
+  padding-inline: 0.25rem;
   border-inline: none;
   font-size: 1rem;
   font-weight: 600;

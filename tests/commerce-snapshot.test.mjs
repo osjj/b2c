@@ -15,6 +15,7 @@ test('order and quote persist authoritative currency snapshots, reject draft ite
   const email = id + '@example.test'
   const settingsKey = 'test-currency-' + id
   const quoteKey = 'quote_list_receipt.' + id
+  const gloveId = randomUUID()
   const currencySettings = rate => ({ baseCurrency: 'USD', rates: { USD: 1, EUR: rate }, roundingDecimals: 2 })
   let cartId
   const fixture = {
@@ -37,7 +38,7 @@ test('order and quote persist authoritative currency snapshots, reject draft ite
     'next/cache': 'export const unstable_cache = fn => fn',
   }
   const built = await build({
-    stdin: { contents: "export {createOrder} from './src/actions/orders'; export {createQuote} from './src/actions/quotes'", resolveDir: process.cwd() },
+    stdin: { contents: "export {createOrder} from './src/actions/orders'; export {createQuote, getVisibleCommerceItems} from './src/actions/quotes'", resolveDir: process.cwd() },
     bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', external: ['fixture'],
     plugins: [{ name: 'local-commerce', setup(plugin) {
       plugin.onResolve({ filter: /.*/ }, ({ path }) => path in mocks ? { path, namespace: 'test' } : undefined)
@@ -46,7 +47,7 @@ test('order and quote persist authoritative currency snapshots, reject draft ite
   })
   const actions = { exports: {} }
   new Function('require', 'module', 'exports', built.outputFiles[0].text)(key => key === 'fixture' ? fixture : require(key), actions, actions.exports)
-  const { createOrder, createQuote } = actions.exports
+  const { createOrder, createQuote, getVisibleCommerceItems } = actions.exports
   try {
     await db.setting.create({ data: { key: settingsKey, value: currencySettings(0.92) } })
     const product = await db.product.create({ data: {
@@ -67,6 +68,36 @@ test('order and quote persist authoritative currency snapshots, reject draft ite
     await db.setting.update({ where: { key: settingsKey }, data: { value: currencySettings(0.81) } })
     assert.equal((await createQuote(input)).receipt.exchangeRate, '0.92000000')
     assert.equal((await createQuote({ ...input, currency: 'USD' })).error, 'quoteConflict')
+
+    // A stale quote remains visible for correction, but the server enforces the
+    // catalog minimum independently of locale, form fields and retail stock.
+    const minimum = value => [{ key: 'minimumOrder', name: 'Minimum order', value }]
+    await db.product.update({ where: { id: product.id }, data: {
+      specifications: minimum('15000 pairs'),
+      translations: { create: { locale: 'es', name: 'Guantes de prueba', status: 'PUBLISHED' } },
+    } })
+    const request = (locale, quantity) => ({
+      ...input, locale, submissionId: undefined, items: [{ ...item, quantity, minimumQuantity: 1, isPair: false }],
+    })
+    for (const locale of ['en', 'fr', 'es']) {
+      const [preview] = await getVisibleCommerceItems([item], locale)
+      assert.deepEqual([preview.quantity, preview.minimumQuantity, preview.isPair], [3, 15000, true])
+      assert.equal('specifications' in preview, false)
+      assert.equal((await createQuote(request(locale, 14999))).error, 'unavailableItem')
+    }
+    assert.deepEqual((await createQuote(request('fr', 2147483648))).errors.form, ['unavailableItem'])
+    assert.equal(await db.quote.count({ where: { email } }), 1)
+    const valid = { ...request('es', 15000), submissionId: gloveId }
+    const accepted = await createQuote(valid)
+    assert.equal(accepted.success, true)
+    const replay = await createQuote(valid)
+    assert.equal(replay.quoteNumber, accepted.quoteNumber)
+    const [pair] = replay.receipt.items
+    assert.deepEqual([pair.name, pair.quantity, pair.minimumQuantity, pair.isPair], ['Guantes de prueba', 15000, 15000, true])
+    await db.product.update({ where: { id: product.id }, data: { specifications: minimum('10000') } })
+    assert.equal((await createQuote(request('en', 9999))).error, 'unavailableItem')
+    const [plain] = (await createQuote(request('fr', 10000))).receipt.items
+    assert.deepEqual([plain.quantity, plain.minimumQuantity, plain.isPair], [10000, 10000, false])
 
     const cart = await db.cart.create({ data: { sessionId: id, items: { create: { productId: product.id, quantity: 3 } } } })
     cartId = cart.id
@@ -89,7 +120,7 @@ test('order and quote persist authoritative currency snapshots, reject draft ite
     await db.order.deleteMany({ where: { email } })
     await db.cart.deleteMany({ where: { sessionId: id } })
     await db.product.deleteMany({ where: { slug: id } })
-    await db.setting.deleteMany({ where: { key: { in: [settingsKey, quoteKey] } } })
+    await db.setting.deleteMany({ where: { key: { in: [settingsKey, quoteKey, 'quote_list_receipt.' + gloveId] } } })
     await db.$disconnect()
   }
 })
