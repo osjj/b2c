@@ -122,7 +122,7 @@ function buildQuoteListEmailMessage({
     [
       `${index + 1}. ${item.name}`,
       `   SKU: ${item.sku || '-'}`,
-      `   Quantity: ${item.quantity}${item.isPair ? ' pairs' : ''}`,
+      `   Quantity: ${item.quantity}${item.isPair ? (item.quantity === 1 ? ' pair' : ' pairs') : ''}`,
       `   Unit Price: ${formatPrice(item.price)}`,
       item.tierLabel ? `   Tier: ${item.tierLabel}` : null,
     ]

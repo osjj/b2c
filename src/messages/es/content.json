@@ -253,7 +253,7 @@
   "forANIOSHSpecifiedOrderRequestTheTC": "Para un pedido con especificación NIOSH, solicite el número de aprobación TC y verifique la combinación exacta de pieza facial y filtro en la Lista de Equipos Certificados (Certified Equipment List).",
   "confirmTheKitContentsAndCartridgePartNumber": "Confirme el contenido del kit y el número de parte del cartucho frente al contaminante aéreo. Solicite la etiqueta de aprobación para la configuración propuesta.",
   "matchTheListedEN388MarkingToThe": "Verifique que el marcado EN 388 indicado coincida con la etiqueta del guante y el informe específico del modelo antes de asignarlo a una cuadrilla.",
-  "orderQuantitiesForThisThickCoatedOptionAre": "Las cantidades de pedido para esta opción de recubrimiento grueso se manejan en paquetes de 12 pares. Para un nivel anticorte específico, solicite el informe de ensayo del modelo.",
+  "orderQuantitiesForThisThickCoatedOptionAre": "Indique el número de pares que necesita. El precio es por par y cada paquete contiene 12 pares. Para un nivel anticorte específico, solicite el informe de ensayo del modelo.",
   "lAIFAPPEProductSpecificationSheet": "LAIFAPPE | Ficha técnica de producto",
   "quoteQuantity": "Cantidad a cotizar (",
   "downloadSpecSheetTxt": "Descargar ficha técnica (.txt)",

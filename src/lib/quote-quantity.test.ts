@@ -3,6 +3,10 @@ import test from 'node:test'
 import { getQuoteMinimum, MAX_QUOTE_QUANTITY, parseQuoteQuantity, quotePriceBands } from './quote-quantity'
 
 test('quote minimum preserves the unit in all three locales without assuming pairs', () => {
+  for (const value of ['1 pair', '1 paire', '1 par']) {
+    assert.deepEqual(getQuoteMinimum([{ key: 'minimumOrder', name: 'MOQ', value }]),
+      { minimumQuantity: 1, isPair: true })
+  }
   for (const value of ['15000 pairs', '15,000 pairs', '15\u202f000 paires', '15 000 pares']) {
     assert.deepEqual(getQuoteMinimum([{ key: 'minimumOrder', name: 'MOQ', value }]),
       { minimumQuantity: 15000, isPair: true })

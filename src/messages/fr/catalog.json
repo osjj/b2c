@@ -83,6 +83,8 @@
   "bulkPricing": "Tarifs par quantité",
   "quantity": "Quantité",
   "unitPrice": "Prix unitaire",
+  "pricePerPair": "Prix par paire",
+  "morePairsToUnlock": "{count, plural, one {paire supplémentaire pour accéder à} other {paires supplémentaires pour accéder à}}",
   "subtotal": "Sous-total",
   "add": "Ajoutez",
   "moreUnitsToUnlock": "unités supplémentaires pour accéder à",

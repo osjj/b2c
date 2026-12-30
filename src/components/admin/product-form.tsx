@@ -6,6 +6,7 @@ import { Eye, Loader2 } from 'lucide-react'
 import { createProduct, updateProduct, type ProductState } from '@/actions/products'
 import type { getProduct } from '@/actions/products'
 import { buildProductSlugBase } from '@/lib/product-slug'
+import { getLinkedVariantPriceChange } from '@/lib/admin-product-pricing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -451,19 +452,28 @@ export function ProductForm({ product, categories, collections = [], productColl
           } else if (typeof value === 'number') displayValue = String(value)
           return displayValue ? [{ name: attribute.name, value: displayValue }] : []
         })
+      const previewPrice = typeof price === 'number' && Number.isFinite(price) ? price : null
+      const variants = product?.variants ?? []
+      const linkedVariant = product && previewPrice !== null
+        ? getLinkedVariantPriceChange(variants, product.price, previewPrice)
+        : null
       setProductPreview({
         name,
         description,
         categoryName: categories.find((category) => category.id === categoryId)?.name,
         sku,
-        price: typeof price === 'number' && Number.isFinite(price) ? price : null,
+        price: previewPrice,
         comparePrice: typeof comparePrice === 'number' && Number.isFinite(comparePrice) ? comparePrice : null,
         images: images.map((image) => ({ ...image })),
         specifications: specifications.map((specification) => ({ ...specification })),
         content: prepareProductPreviewContent(editorContent ?? content),
         priceTiers: priceTiers.filter((tier) => Number.isFinite(tier.price) && Number.isFinite(tier.minQuantity)).map((tier, index) => ({ ...tier, id: `preview-tier-${index}`, sortOrder: index })),
         attributes: previewAttributes,
-        variants: (product?.variants ?? []).map(({ id, name, sku, stock, price, options }) => ({ id, name, sku, stock, price, options: prepareProductPreviewVariantOptions(options) })),
+        variants: variants.map(({ id, name, sku, stock, price: variantPrice, options }) => ({
+          id, name, sku, stock,
+          price: linkedVariant?.id === id ? linkedVariant.price : variantPrice,
+          options: prepareProductPreviewVariantOptions(options),
+        })),
       })
       setProductPreviewOpen(true)
     } catch {
@@ -749,7 +759,7 @@ export function ProductForm({ product, categories, collections = [], productColl
               <PriceTiersEditor
                 tiers={priceTiers}
                 onChange={setPriceTiers}
-                defaultPrice={product?.price || 0}
+                defaultPrice={typeof price === 'number' ? price : 0}
               />
             </CardContent>
           </Card>

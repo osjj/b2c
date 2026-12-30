@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 interface QuantitySelectorProps {
+  label?: string
   value: number
   onChange: (value: number) => void
   min?: number
@@ -15,6 +16,7 @@ interface QuantitySelectorProps {
 }
 
 export function QuantitySelector({
+  label,
   value,
   onChange,
   min = 1,
@@ -62,7 +64,7 @@ export function QuantitySelector({
       </Button>
       <Input
         type="number"
-        aria-label={t('quantity')}
+        aria-label={label ?? t('quantity')}
         value={draft ?? value}
         onChange={handleInputChange}
         onBlur={commit}

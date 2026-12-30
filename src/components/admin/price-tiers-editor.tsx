@@ -5,7 +5,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { validatePriceTiers } from '@/lib/pricing'
+import { getTierSavingsReference, validatePriceTiers } from '@/lib/pricing'
 
 export interface PriceTierInput {
   minQuantity: number
@@ -21,6 +21,7 @@ interface PriceTiersEditorProps {
 
 export function PriceTiersEditor({ tiers, onChange, defaultPrice = 0 }: PriceTiersEditorProps) {
   const [error, setError] = useState<string>('')
+  const savingsReference = getTierSavingsReference(tiers, defaultPrice)
 
   const addTier = () => {
     if (tiers.length >= 5) {
@@ -174,10 +175,11 @@ export function PriceTiersEditor({ tiers, onChange, defaultPrice = 0 }: PriceTie
         </div>
       )}
 
-      {tiers.length > 0 && defaultPrice > 0 && (
+      {tiers.length > 0 && savingsReference > 0 && tiers.every(tier => tier.price > 0) && (
         <p className="text-xs text-muted-foreground">
-          Compare to standard price ${defaultPrice.toFixed(2)}, save up to{' '}
-          {Math.round((1 - Math.min(...tiers.map(t => t.price)) / defaultPrice) * 100)}%
+          {savingsReference > defaultPrice ? 'Compared with the first tier' : 'Compared with the standard price'}{' '}
+          (${savingsReference.toFixed(2)}), save up to{' '}
+          {Math.round((1 - Math.min(...tiers.map(t => t.price)) / savingsReference) * 100)}%
         </p>
       )}
     </div>

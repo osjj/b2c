@@ -42,6 +42,12 @@ test('private specifications, unrecognized fields and supplier URLs stay off car
 })
 
 test('pick a valid quantity, never interpret mixed cartons as individual units', () => {
+  for (const value of ['1 pair', '1 paire', '1 par']) {
+    assert.equal(getArticleQuoteQuantity([
+      { key: 'package', name: 'Package', value: '12 pairs per pack' },
+      { key: 'minimumOrder', name: 'MOQ', value },
+    ], [{ minQuantity: 1 }, { minQuantity: 961 }]), 1)
+  }
   const tiers = [{ minQuantity: 200 }, { minQuantity: 50 }]
   assert.equal(getArticleQuoteQuantity([], tiers), 50)
   assert.equal(getArticleQuoteQuantity([{ name: 'Minimum Order', value: '100 packages' }], tiers), 100)

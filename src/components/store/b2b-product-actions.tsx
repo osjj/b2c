@@ -280,11 +280,20 @@ export function B2BProductActions({
   }, [hasPanelHeader])
 
   const displayPrice = (usd: number, quantity = 1) => preview ? formatPrice(usd * quantity) : <PriceDisplay amountUsd={usd} quantity={quantity} />
+  const isPair = quoteMinimum?.isPair
+  const quantityLabel = isPair ? `${t('quantity')} (${t('pairs')})` : t('quantity')
+  const tierHint = nextTierHint && (
+    <p>{t('add')} <strong>{nextTierHint.quantityNeeded}</strong>{' '}
+      {isPair ? t('morePairsToUnlock', { count: nextTierHint.quantityNeeded }) : t('moreUnitsToUnlock')}{' '}
+      <strong>{displayPrice(nextTierHint.nextPrice)}/{isPair ? t('pair') : t('unit')}</strong> {t('andSave')}{' '}
+      {nextTierHint.savingsPercent}%.
+    </p>
+  )
   const pricingTable = priceTiers.length > 0 && (
     <PriceTiersTable
       displayPrice={displayPrice}
       tiers={activePriceTiers}
-      isPair={quoteMinimum?.isPair}
+      isPair={isPair}
       currentQuantity={selectedQuantity}
       defaultPrice={activeDefaultPrice}
     />
@@ -361,8 +370,9 @@ export function B2BProductActions({
 
         {/* Quantity selector */}
         <div className={catalog ? cn(styles.optionRow, styles.quantityRow) : 'space-y-2'}>
-          <p className={catalog ? styles.optionLabel : 'text-sm font-medium'}>{t('quantity')}</p>
+          <p className={catalog ? styles.optionLabel : 'text-sm font-medium'}>{quantityLabel}</p>
           <QuantitySelector
+            label={quantityLabel}
             value={selectedQuantity}
             onChange={setQuantity}
             min={minimumQuantity}
@@ -372,7 +382,7 @@ export function B2BProductActions({
         {/* Current unit price and subtotal */}
         <div className={cn('flex items-baseline justify-between gap-2', catalog ? styles.priceTotals : 'border-y py-3')}>
           <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">{t('unitPrice')}</p>
+            <p className="text-sm text-muted-foreground">{isPair ? t('pricePerPair') : t('unitPrice')}</p>
             <p className="text-xl font-bold text-primary">{displayPrice(currentPrice)}</p>
           </div>
           <div className="text-right space-y-1">
@@ -382,13 +392,10 @@ export function B2BProductActions({
         </div>
 
         {/* Next tier hint */}
-        {!catalog && nextTierHint && (
+        {!catalog && tierHint && (
           <div className="flex items-start gap-2 p-3 bg-amber-50 text-amber-800 rounded-lg text-sm">
             <Lightbulb className="h-5 w-5 shrink-0 mt-0.5" />
-            <p>{t('add')} <strong>{nextTierHint.quantityNeeded}</strong> {t('moreUnitsToUnlock')}{' '}
-              <strong>{displayPrice(nextTierHint.nextPrice)}/{t('unit')}</strong> {t('andSave')}{' '}
-              {nextTierHint.savingsPercent}%
-            </p>
+            {tierHint}
           </div>
         )}
         {summary}
@@ -429,12 +436,7 @@ export function B2BProductActions({
         <details className={styles.tierPricing}>
           <summary>{t('bulkPricing')}</summary>
           {pricingTable}
-          {nextTierHint && (
-            <p>{t('add')} <strong>{nextTierHint.quantityNeeded}</strong> {t('moreUnitsToUnlock')}{' '}
-              <strong>{displayPrice(nextTierHint.nextPrice)}/{t('unit')}</strong> {t('andSave')}{' '}
-              {nextTierHint.savingsPercent}%.
-            </p>
-          )}
+          {tierHint}
         </details>
       )}
     </div>

@@ -6,11 +6,11 @@ export const MAX_QUOTE_QUANTITY = 2_147_483_647
 export type QuoteMinimum = { minimumQuantity: number; isPair: boolean }
 
 export function parseQuoteQuantity(value: string) {
-  const match = value.trim().match(/^(\d{1,3}(?:[ ,\u00a0\u202f]\d{3})+|\d+)(?:\s+(pcs|pièces|pieces|piezas|unidades|packages|paquets|paquetes|pairs|paires|pares))?$/i)
+  const match = value.trim().match(/^(\d{1,3}(?:[ ,\u00a0\u202f]\d{3})+|\d+)(?:\s+(pcs|pièces|pieces|piezas|unidades|packages|paquets|paquetes|pairs?|paires?|par(?:es)?))?$/i)
   if (!match) return null
   const minimumQuantity = Number(match[1].replace(/[,\s]/g, ''))
   if (minimumQuantity < 1 || minimumQuantity > MAX_QUOTE_QUANTITY) return null
-  return { minimumQuantity, isPair: /^(pairs|paires|pares)$/i.test(match[2] ?? '') }
+  return { minimumQuantity, isPair: /^(pairs?|paires?|par(?:es)?)$/i.test(match[2] ?? '') }
 }
 
 // Only an explicit machine key is authoritative. Free text can refer to a pack,

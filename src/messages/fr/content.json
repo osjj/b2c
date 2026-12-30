@@ -253,7 +253,7 @@
   "forANIOSHSpecifiedOrderRequestTheTC": "Pour une commande exigeant une homologation NIOSH, demandez le numéro d’homologation TC et vérifiez la combinaison exacte de la pièce faciale et du filtre dans la liste des équipements certifiés.",
   "confirmTheKitContentsAndCartridgePartNumber": "Vérifiez que le contenu de l’ensemble et la référence de la cartouche sont adaptés au danger présent dans l’air. Demandez l’étiquette d’homologation de la configuration proposée.",
   "matchTheListedEN388MarkingToThe": "Avant de spécifier le gant pour une équipe, vérifiez que le marquage EN 388 indiqué correspond à celui de l’étiquette du gant et à celui du rapport propre au modèle.",
-  "orderQuantitiesForThisThickCoatedOptionAre": "Cette version à revêtement épais se commande par lots de 12 paires. Si un niveau de résistance à la coupure est exigé, demandez le rapport d’essai propre au modèle.",
+  "orderQuantitiesForThisThickCoatedOptionAre": "Indiquez le nombre de paires souhaité. Le prix est indiqué à la paire, avec 12 paires par paquet. Si un niveau de résistance à la coupure est exigé, demandez le rapport d’essai propre au modèle.",
   "lAIFAPPEProductSpecificationSheet": "LAIFAPPE | Fiche technique du produit",
   "quoteQuantity": "Quantité pour le devis (",
   "downloadSpecSheetTxt": "Télécharger la fiche technique (.txt)",

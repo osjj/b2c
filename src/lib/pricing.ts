@@ -8,6 +8,17 @@ export interface PriceTier {
   sortOrder: number
 }
 
+// The catalog base can be a "from" price. In that case compare volume
+// discounts with the first available band, not the lowest price itself.
+export function getTierSavingsReference(
+  tiers: ReadonlyArray<Pick<PriceTier, 'minQuantity' | 'price'>>,
+  defaultPrice: number,
+) {
+  if (!tiers.length) return defaultPrice
+  const first = tiers.reduce((a, b) => a.minQuantity <= b.minQuantity ? a : b)
+  return Math.max(defaultPrice, first.price)
+}
+
 /**
  * 根据数量计算阶梯单价
  */

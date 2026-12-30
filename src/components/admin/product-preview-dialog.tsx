@@ -9,6 +9,7 @@ import { ContentRenderer, type ContentBlock } from '@/components/store/content-r
 import { ProductImageGallery } from '@/components/store/product-image-gallery'
 import { B2BProductActions, type B2BProductVariant } from '@/components/store/b2b-product-actions'
 import { getTierPriceRange, type PriceTier } from '@/lib/pricing'
+import { getQuoteMinimum, quotePriceBands } from '@/lib/quote-quantity'
 import { getStorefrontVisibleProductSpecifications, type ProductSpecification } from '@/lib/product-specification-visibility'
 import { formatPrice } from '@/lib/utils'
 import type { ImageData } from '@/types/image'
@@ -63,7 +64,9 @@ export function prepareProductPreviewVariantOptions(value: unknown): B2BProductV
 
 export function ProductPreviewDialog({ open, onOpenChange, product, onCloseAutoFocus }: ProductPreviewDialogProps) {
   const visibleSpecs = getStorefrontVisibleProductSpecifications(product?.specifications)
-  const priceRange = getTierPriceRange(product?.priceTiers ?? [])
+  const quoteMinimum = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B' ? getQuoteMinimum(visibleSpecs) : null
+  const priceTiers = quotePriceBands(product?.priceTiers ?? [], quoteMinimum?.minimumQuantity ?? 1)
+  const priceRange = getTierPriceRange(priceTiers)
   const displayPrice = priceRange
     ? priceRange.min === priceRange.max
       ? formatPrice(priceRange.min)
@@ -144,7 +147,7 @@ export function ProductPreviewDialog({ open, onOpenChange, product, onCloseAutoF
                 {product.categoryName && <p className="text-sm uppercase tracking-[0.2em] text-primary">{product.categoryName}</p>}
                 <h1 className="font-serif text-2xl leading-tight sm:text-3xl">{productName}</h1>
                 <div className="flex flex-wrap items-baseline gap-3">
-                  <span className="text-2xl font-bold">{displayPrice}</span>
+                  <span className="text-2xl font-bold">{displayPrice}{quoteMinimum?.isPair && (priceRange || product.price !== null) && `/${Catalog.pair}`}</span>
                   {hasDiscount && product.comparePrice !== null && <span className="text-lg text-muted-foreground line-through">{formatPrice(product.comparePrice)}</span>}
                 </div>
                 <div className="lg:hidden">
@@ -169,7 +172,8 @@ export function ProductPreviewDialog({ open, onOpenChange, product, onCloseAutoF
                     productImage={product.images[0]?.url}
                     sku={product.sku || undefined}
                     defaultPrice={product.price}
-                    priceTiers={product.priceTiers}
+                    priceTiers={priceTiers}
+                    quoteMinimum={quoteMinimum}
                     variants={product.variants}
                   />
                 )}

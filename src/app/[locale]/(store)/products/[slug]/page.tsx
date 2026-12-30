@@ -260,7 +260,6 @@ export default async function ProductDetailPage({
       variant.displayOptions = { SKU: variant.name + ' · ' + variant.sku }
     }
   }
-  const tierPriceRange = getTierPriceRange(normalizedPriceTiers)
 
   const baseUrl = getStorefrontBaseUrl(locale)
   const productPath = `/products/${product.slug}`
@@ -269,6 +268,8 @@ export default async function ProductDetailPage({
   const isWhiteFrpHelmet = product.sku === WHITE_FRP_HELMET_SKU
   const isB2B = process.env.NEXT_PUBLIC_PROJECT_TYPE === 'B2B'
   const quoteMinimum = isB2B ? getQuoteMinimum(visibleSpecs) : null
+  const orderPriceTiers = quotePriceBands(normalizedPriceTiers, quoteMinimum?.minimumQuantity ?? 1)
+  const tierPriceRange = getTierPriceRange(orderPriceTiers)
   const productContent = product.content as unknown as ProductContent
   const publishedFrPaths = isNonDefaultLocale(locale) && productContent ? await getPublishedLocalePaths(locale) : undefined
   const minimumQuantity = normalizedPriceTiers.length > 0
@@ -360,6 +361,7 @@ export default async function ProductDetailPage({
                   {tierPriceRange && tierPriceRange.min !== tierPriceRange.max && (
                     <> – <PriceDisplay amountUsd={tierPriceRange.max} /></>
                   )}
+                  {quoteMinimum?.isPair && `/${t('pair')}`}
                 </span>
                 {hasDiscount && <s><PriceDisplay amountUsd={String(product.comparePrice)} /></s>}
                 {product.sku && normalizedVariants.length === 0 && (
@@ -386,7 +388,7 @@ export default async function ProductDetailPage({
                   productImage={product.images[0]?.url}
                   sku={product.sku || undefined}
                   defaultPrice={Number(product.price)}
-                  priceTiers={quotePriceBands(normalizedPriceTiers, quoteMinimum?.minimumQuantity ?? 1)}
+                  priceTiers={orderPriceTiers}
                   quoteMinimum={quoteMinimum}
                   variants={normalizedVariants}
                   cart={!isB2B}

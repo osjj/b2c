@@ -83,6 +83,8 @@
   "bulkPricing": "Bulk Pricing",
   "quantity": "Quantity",
   "unitPrice": "Unit Price",
+  "pricePerPair": "Price per pair",
+  "morePairsToUnlock": "{count, plural, one {more pair to unlock} other {more pairs to unlock}}",
   "subtotal": "Subtotal",
   "add": "Add",
   "moreUnitsToUnlock": "more units to unlock",

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@/lib/utils'
-import type { PriceTier } from '@/lib/pricing'
+import { getTierSavingsReference, type PriceTier } from '@/lib/pricing'
 
 interface PriceTiersTableProps {
   tiers: PriceTier[]
@@ -21,6 +21,7 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, isPair, 
   }
 
   const sortedTiers = [...tiers].sort((a, b) => a.minQuantity - b.minQuantity)
+  const savingsReference = getTierSavingsReference(sortedTiers, defaultPrice)
 
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -34,7 +35,7 @@ export function PriceTiersTable({ tiers, currentQuantity, defaultPrice, isPair, 
           const isActive =
             currentQuantity >= tier.minQuantity &&
             (tier.maxQuantity === null || currentQuantity <= tier.maxQuantity)
-          const savings = Math.round((1 - tier.price / defaultPrice) * 100)
+          const savings = savingsReference > 0 ? Math.round((1 - tier.price / savingsReference) * 100) : 0
           const isLowest = index === sortedTiers.length - 1
 
           return (

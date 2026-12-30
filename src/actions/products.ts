@@ -24,6 +24,7 @@ import {
 } from '@/lib/catalog-locale'
 import { costPriceTextSchema, productSourceSchema } from '@/lib/product-source'
 import { syncProductImages } from '@/lib/product-images-write'
+import { getLinkedVariantPriceChange } from '@/lib/admin-product-pricing'
 
 const productSchema = z.object({
   productSource: productSourceSchema,
@@ -693,7 +694,7 @@ export async function updateProduct(
   }
   const currentProduct = await prisma.product.findUnique({
     where: { id },
-    select: { slug: true, isActive: true },
+    select: { slug: true, isActive: true, price: true },
   })
 
   if (!currentProduct) {
@@ -715,9 +716,10 @@ export async function updateProduct(
     // Delete existing price tiers
     await tx.priceTier.deleteMany({ where: { productId: id } })
 
-    // Update product with new images
-    await tx.product.update({
-      where: { id },
+    // Guard the previous base price and inspect all options before locale filtering.
+    const updated = await tx.product.update({
+      where: { id, price: currentProduct.price },
+      select: { variants: { take: 2, select: { id: true, price: true } } },
       data: {
         ...productData,
         source: productSource === undefined && costPriceText === undefined ? undefined : {
@@ -737,6 +739,13 @@ export async function updateProduct(
         ogImage: ogImage ?? null,
       },
     })
+    const linkedVariant = getLinkedVariantPriceChange(updated.variants, Number(currentProduct.price), productData.price)
+    if (linkedVariant) {
+      await tx.productVariant.update({
+        where: { id: linkedVariant.id, productId: id, price: currentProduct.price },
+        data: { price: linkedVariant.price },
+      })
+    }
     if (formData.has('images')) await syncProductImages(tx, id, images ?? [])
 
     // Create new price tiers

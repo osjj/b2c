@@ -253,7 +253,7 @@
   "forANIOSHSpecifiedOrderRequestTheTC": "For a NIOSH-specified order, request the TC approval number and verify the exact facepiece and filter combination on the Certified Equipment List.",
   "confirmTheKitContentsAndCartridgePartNumber": "Confirm the kit contents and cartridge part number against the airborne hazard. Ask for the approval label for the proposed configuration.",
   "matchTheListedEN388MarkingToThe": "Match the listed EN 388 marking to the glove label and the model-specific report before specifying it for a crew.",
-  "orderQuantitiesForThisThickCoatedOptionAre": "Order quantities for this thick-coated option are in packages of 12 pairs. For a specified cut rating, request the model-specific test report.",
+  "orderQuantitiesForThisThickCoatedOptionAre": "Enter the number of pairs you need. Prices are per pair, with 12 pairs per pack. For a specified cut rating, request the model-specific test report.",
   "lAIFAPPEProductSpecificationSheet": "LAIFAPPE | Product specification sheet",
   "quoteQuantity": "Quote quantity (",
   "downloadSpecSheetTxt": "Download spec sheet (.txt)",

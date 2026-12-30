@@ -57,7 +57,7 @@ export async function getInlineProductCards(
         slug: 'blue-nitrile-coated-safety-work-gloves-n518',
         variantSku: 'SG-GE-518-BLU-12P-THK',
         fields: ['SKU Option', 'Size / Length', 'MOQ', 'Material', 'Color', 'Packing'],
-        unit: 'packages',
+        unit: 'pairs',
         note: t('orderQuantitiesForThisThickCoatedOptionAre'),
       },
     ]],
