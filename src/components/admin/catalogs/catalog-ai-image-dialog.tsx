@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Check,
   Loader2,
@@ -136,29 +136,27 @@ export function CatalogAiImageDialog({
   }))
   const allRefs: ReferenceEntry[] = [...existingRefs, ...customRefs]
 
-  // Auto-bind target image(s) as context and pre-fill white-bg template when opened
-  useEffect(() => {
-    if (!open) return
-    setCustomRefs([])
-    setGeneratedImages([])
-    setSelectedGeneratedIdx(0)
-    setError('')
-    setModel(DEFAULT_MODEL)
-    setAspectRatio('1:1')
-    setCount(1)
+  // A null target means add mode. Only opening or changing targets starts a new draft.
+  const [previousTarget, setPreviousTarget] = useState<number | null | 'closed'>('closed')
+  const currentTarget = open ? targetIndex : 'closed'
+  if (previousTarget !== currentTarget) {
+    setPreviousTarget(currentTarget)
+    if (open) {
+      setCustomRefs([])
+      setGeneratedImages([])
+      setSelectedGeneratedIdx(0)
+      setError('')
+      setModel(DEFAULT_MODEL)
+      setAspectRatio('1:1')
+      setCount(1)
 
-    if (targetIndex !== null && itemImages[targetIndex]) {
-      const target = itemImages[targetIndex]
-      setSelectedRefKeys([`item-${targetIndex}-${target.url}`])
-    } else {
-      setSelectedRefKeys(itemImages.slice(0, 4).map((img, idx) => `item-${idx}-${img.url}`))
+      const target = targetIndex === null ? undefined : existingRefs[targetIndex]
+      setSelectedRefKeys(target ? [target.key] : existingRefs.slice(0, 4).map(ref => ref.key))
+      const defaultPreset = CATALOG_AI_PROMPT_PRESETS[0]
+      setPrompt(defaultPreset.buildPrompt(productName))
+      setActivePresetId(defaultPreset.id)
     }
-
-    const defaultPreset = CATALOG_AI_PROMPT_PRESETS[0]
-    setPrompt(defaultPreset.buildPrompt(productName))
-    setActivePresetId(defaultPreset.id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, targetIndex])
+  }
 
   const selectedRefs = allRefs.filter((r) => selectedRefKeys.includes(r.key))
   const primaryOriginalUrl =

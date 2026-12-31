@@ -3,10 +3,11 @@ import { useLocale, useTranslations } from 'next-intl'
 
 import { Link, useRouter } from '@/i18n/navigation'
 
-import { Suspense, useEffect, useState, useMemo } from 'react'
+import { Suspense, useState, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Package, ArrowRight, Trash2, Search } from 'lucide-react'
-import { useGuestOrdersStore, type GuestOrder } from '@/stores/guest-orders'
+import { useHydrated } from '@/hooks/use-hydrated'
+import { useGuestOrdersStore } from '@/stores/guest-orders'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -21,20 +22,14 @@ function GuestOrdersContent() {
   const searchParams = useSearchParams()
   const defaultTab = searchParams.get('tab') === 'lookup' ? 'lookup' : 'history'
 
-  const [orders, setOrders] = useState<GuestOrder[]>([])
-  const [isHydrated, setIsHydrated] = useState(false)
+  const isHydrated = useHydrated()
   const [searchQuery, setSearchQuery] = useState('')
   const [lookupOrderNumber, setLookupOrderNumber] = useState('')
   const [lookupError, setLookupError] = useState('')
   const [isLookingUp, setIsLookingUp] = useState(false)
 
-  const storeOrders = useGuestOrdersStore((state) => state.orders)
+  const orders = useGuestOrdersStore((state) => state.orders)
   const removeOrder = useGuestOrdersStore((state) => state.removeOrder)
-
-  useEffect(() => {
-    setIsHydrated(true)
-    setOrders(storeOrders)
-  }, [storeOrders])
 
   // Filter orders based on search query
   const filteredOrders = useMemo(() => {
@@ -71,14 +66,7 @@ function GuestOrdersContent() {
     }
   }
 
-  if (!isHydrated) {
-    return (
-      <div className="container py-12 max-w-3xl">
-        <h1 className="text-2xl font-bold mb-8">{t('myOrders')}</h1>
-        <div className="text-center py-12 text-muted-foreground"> {t('loading')} </div>
-      </div>
-    )
-  }
+  if (!isHydrated) return <GuestOrdersFallback />
 
   return (
     <div className="container py-12 max-w-3xl">

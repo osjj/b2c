@@ -32,6 +32,14 @@ function clipboardImageFile(file: File) {
   return new File([file], `${name}.${extension}`, { type: file.type, lastModified: file.lastModified })
 }
 
+async function readGeneratedImage(source: string, index: number) {
+  const response = await fetch(source)
+  if (!response.ok) throw new Error('无法读取生成的图片，请重试。')
+  const blob = await response.blob()
+  const file = new File([blob], `ai-generated-${Date.now()}-${index}.png`, { type: blob.type || 'image/png' })
+  return clipboardImageFile(file)
+}
+
 export function ImageUpload({
   value = [],
   onChange,
@@ -224,11 +232,7 @@ export function ImageUpload({
       const selectedImages = maxImages === undefined && regenerateIndex < 0 ? generatedImages : generatedImages.slice(0, remaining)
       const files: File[] = []
       for (const [index, source] of selectedImages.entries()) {
-        const response = await fetch(source)
-        if (!response.ok) throw new Error('无法读取生成的图片，请重试。')
-        const blob = await response.blob()
-        const file = new File([blob], `ai-generated-${Date.now()}-${index}.png`, { type: blob.type || 'image/png' })
-        files.push(clipboardImageFile(file))
+        files.push(await readGeneratedImage(source, index))
       }
       if (!files.length) throw new Error(maxImages === undefined ? '没有可上传的图片。' : `最多 ${maxImages} 张图片，请先移除一张。`)
       await uploadFiles(files, regenerateIndex)

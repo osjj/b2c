@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -51,13 +51,15 @@ export function CollectImageAIDialog({
   const [generating, setGenerating] = useState(false)
   const [generatingSet, setGeneratingSet] = useState<Set<string>>(new Set())
 
-  // Default: select all available images as references when dialog opens
-  useEffect(() => {
+  // Parent renders can recreate the image lists. Snapshot the selection only on opening.
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) {
       setRefSelected(new Set(availableImages))
       setPrompt('')
     }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   function toggleRef(url: string) {
     const next = new Set(refSelected)

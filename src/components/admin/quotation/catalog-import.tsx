@@ -14,14 +14,17 @@ const importResultSchema = z.object({ id: z.string().cuid() })
 const failureStatusSchema = z.object({ code: z.string(), reason: z.string().min(1), outcomeUnknown: z.boolean().optional() })
 type Operation = { kind: 'search' } | { kind: 'import'; name: string; imageCount: number }
 
+function startOperation(operation: Operation) {
+  return { ...operation, startedAt: Date.now() }
+}
+
 export function CatalogImport() {
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState<CatalogProductOption[]>([])
   const [searched, setSearched] = useState(false)
   const [images, setImages] = useState(true)
   const [pending, startTransition] = useTransition()
-  const [operation, setOperation] = useState<Operation | null>(null)
-  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [operation, setOperation] = useState<ReturnType<typeof startOperation> | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [error, setError] = useState('')
   const [needsStateCheck, setNeedsStateCheck] = useState(false)
@@ -35,30 +38,30 @@ export function CatalogImport() {
   const locked = busy || needsStateCheck || saved
 
   useEffect(() => {
-    if (startedAt === null) return
+    if (!operation) return
     const timer = window.setInterval(() => {
-      const seconds = Math.floor((Date.now() - startedAt) / 1000)
+      const seconds = Math.floor((Date.now() - operation.startedAt) / 1000)
       setElapsed(seconds)
-      if (operation?.kind === 'import' && seconds >= 90 && !slowNoticeRef.current) {
+      if (operation.kind === 'import' && seconds >= 90 && !slowNoticeRef.current) {
         slowNoticeRef.current = true; setNeedsStateCheck(true)
         setError('等待服务器响应已超过 90 秒，尚未确认导入结果。请先查看常用产品列表，确认状态后再刷新页面；不要重复导入。')
       }
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [startedAt, operation])
+  }, [operation])
 
   function searchCatalog() {
     if (inFlightRef.current || needsStateCheck || saved) return
     inFlightRef.current = true
     slowNoticeRef.current = false
-    setError(''); setElapsed(0); setStartedAt(Date.now()); setOperation({ kind: 'search' })
+    setError(''); setElapsed(0); setOperation(startOperation({ kind: 'search' }))
     startTransition(async () => {
       try {
         const result = await searchQuotationCatalog({ search })
         if (!result.success) { setError(failureStatusSchema.parse(result).reason); return }
         setRows(catalogOptionsSchema.parse(result.data)); setSearched(true)
       } catch { setError('商品搜索失败，请检查网络或登录状态后重新搜索。') }
-      finally { inFlightRef.current = false; setOperation(null); setStartedAt(null) }
+      finally { inFlightRef.current = false; setOperation(null) }
     })
   }
 
@@ -66,8 +69,8 @@ export function CatalogImport() {
     if (inFlightRef.current || needsStateCheck || saved) return
     inFlightRef.current = true
     slowNoticeRef.current = false
-    setError(''); setElapsed(0); setStartedAt(Date.now())
-    setOperation({ kind: 'import', name: row.name, imageCount: includeImages ? row.imageIds.length : 0 })
+    setError(''); setElapsed(0)
+    setOperation(startOperation({ kind: 'import', name: row.name, imageCount: includeImages ? row.imageIds.length : 0 }))
     startTransition(async () => {
       let keepLocked = false
       try {
@@ -89,7 +92,7 @@ export function CatalogImport() {
         setError('未能确认导入结果，可能是连接中断或服务器响应异常。请先查看常用产品列表，确认是否已导入，避免重复操作。')
       } finally {
         if (!keepLocked) inFlightRef.current = false
-        setOperation(null); setStartedAt(null)
+        setOperation(null)
       }
     })
   }

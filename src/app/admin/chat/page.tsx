@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useRef } from "react"
 import { SessionList } from "./components/session-list"
 import { ChatArea } from "./components/chat-area"
 import { CustomerContext } from "./components/customer-context"
@@ -24,20 +24,29 @@ export default function AdminChatPage() {
   const [filter, setFilter] = useState<'all' | 'ACTIVE' | 'CLOSED'>('ACTIVE')
   const [loading, setLoading] = useState(true)
 
-  const loadSessions = useCallback(async () => {
-    try {
-      const res = await fetch('/api/chat/sessions')
-      const data = await res.json()
-      setSessions(data)
-    } catch (err) {
-      console.error('Failed to load sessions:', err)
-    } finally {
-      setLoading(false)
-    }
+  const request = useRef<AbortController | null>(null)
+  const loadSessions = useCallback(() => {
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
+    const { signal } = controller
+    fetch('/api/chat/sessions', { signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const data: Session[] = await res.json()
+        if (!signal.aborted) setSessions(data)
+      })
+      .catch((err) => {
+        if (!signal.aborted) console.error('Failed to load sessions:', err)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
   }, [])
 
   useEffect(() => {
     loadSessions()
+    return () => request.current?.abort()
   }, [loadSessions])
 
   useEffect(() => {
@@ -99,6 +108,7 @@ export default function AdminChatPage() {
       {selectedId && selectedSession ? (
         <>
           <ChatArea
+            key={selectedId}
             sessionId={selectedId}
             sessionStatus={selectedSession.status}
             onStatusChange={loadSessions}

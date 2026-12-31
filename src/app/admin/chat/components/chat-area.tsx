@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ChatBubble } from "@/components/store/chat/chat-bubble"
 import { ChatInput } from "@/components/store/chat/chat-input"
@@ -18,29 +18,33 @@ export function ChatArea({ sessionId, sessionStatus, onStatusChange }: ChatAreaP
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(true)
 
-  const loadMessages = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await fetch(`/api/chat/sessions/${sessionId}`)
-      const data = await res.json()
-      setMessages(data.messages || [])
-
-      // Mark as read
-      await fetch('/api/chat/read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId }),
-      })
-    } catch (err) {
-      console.error('Failed to load messages:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [sessionId])
-
   useEffect(() => {
-    loadMessages()
-  }, [loadMessages])
+    const controller = new AbortController()
+    const { signal } = controller
+    fetch(`/api/chat/sessions/${sessionId}`, { signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const { messages: history }: { messages: ChatMessage[] } = await res.json()
+        if (signal.aborted) return
+
+        // Keep messages delivered by Pusher while the history was loading.
+        const ids = new Set(history.map((message) => message.id))
+        setMessages((live) => [...history, ...live.filter((message) => !ids.has(message.id))])
+        await fetch('/api/chat/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId }),
+          signal,
+        })
+      })
+      .catch((err) => {
+        if (!signal.aborted) console.error('Failed to load messages:', err)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [sessionId])
 
   useEffect(() => {
     const pusher = getPusherClient()

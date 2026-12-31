@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState } from "react"
 import { X, Minus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChatMessages } from "./chat-messages"
@@ -28,27 +28,34 @@ export function ChatWindow({ onClose, onMinimize }: ChatWindowProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(true)
 
-  const initSession = useCallback(async () => {
-    try {
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    async function initSession(): Promise<ChatSession> {
       const visitorId = getVisitorId()
       const res = await fetch('/api/chat/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ visitorId }),
+        signal,
       })
-      const data: ChatSession = await res.json()
-      setSession(data)
-      setMessages(data.messages)
-    } catch (err) {
-      console.error('Failed to init chat session:', err)
-    } finally {
-      setLoading(false)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return res.json()
     }
-  }, [])
-
-  useEffect(() => {
     initSession()
-  }, [initSession])
+      .then((data) => {
+        if (signal.aborted) return
+        setSession(data)
+        setMessages(data.messages)
+      })
+      .catch((err) => {
+        if (!signal.aborted) console.error('Failed to init chat session:', err)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     if (!session) return

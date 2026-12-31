@@ -135,7 +135,7 @@ export function MailboxReplyEditor({ ref, id, label, placeholder, text, html, re
         if (inputType === 'historyRedo' && present && !caret.present && selection) {
           restoreSignatureCaret(selection, caret)
         }
-        caret.present = present
+        if (present !== caret.present) signatureCarets.current.set(table, { ...caret, present })
       }
     }
     if (next.text !== last.current?.text || next.html !== last.current?.html) {

@@ -668,12 +668,20 @@ export function ScraperSettingsCard() {
   const [cookieMsg, setCookieMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [scriptCopied, setScriptCopied] = useState(false)
 
-  const fetchStatus = useCallback(async () => {
-    const data = await fetch('/api/admin/settings/scraper').then(r => r.json()).catch(() => null)
-    setStatus(data)
+  const fetchStatus = useCallback((signal?: AbortSignal) => {
+    void fetch('/api/admin/settings/scraper', { signal })
+      .then(response => response.json())
+      .catch(() => null)
+      .then((data: ScraperStatus | null) => {
+        if (!signal?.aborted) setStatus(data)
+      })
   }, [])
 
-  useEffect(() => { fetchStatus() }, [fetchStatus])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchStatus(controller.signal)
+    return () => controller.abort()
+  }, [fetchStatus])
 
   async function handleSaveCookie() {
     if (!cookie.trim()) return
