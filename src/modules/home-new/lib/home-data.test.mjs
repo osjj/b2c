@@ -24,8 +24,26 @@ function loadTs(relative, imports) {
 }
 const routing = loadTs('src/i18n/routing.ts', { 'next-intl/routing': { defineRouting: config => config } });
 const localizedContent = loadTs('src/lib/localized-content.ts', { '@/i18n/routing': routing });
+const miningOrder = loadTs('src/lib/cases/mining-order.ts', {});
 const revalidation = loadTs('src/i18n/revalidate.ts', {
     'next/cache': nextCache, './routing': routing,
+    '@/lib/cases/mining-order': miningOrder,
+});
+test('only the referenced case refreshes its three order examples in every language', () => {
+    const paths = [];
+    const { revalidateStorefrontPath } = loadTs('src/i18n/revalidate.ts', {
+        'next/cache': { revalidateTag() {}, revalidatePath: path => paths.push(path) },
+        './routing': routing, '@/lib/cases/mining-order': miningOrder,
+    });
+    revalidateStorefrontPath('/cases/another-order');
+    assert.equal(paths.length, 3);
+    paths.length = 0;
+    revalidateStorefrontPath(miningOrder.miningOrderPath);
+    for (const locale of ['en', 'fr', 'es']) {
+        for (const target of ['/wholesale-ppe', '/oem-custom-ppe', '/categories/foot-protection/safety-rain-boots']) {
+            assert.ok(paths.includes('/' + locale + target));
+        }
+    }
 });
 const homeCache = loadTs('src/lib/home-cache.ts', {
     'next/cache': nextCache, '@/i18n/revalidate': revalidation,

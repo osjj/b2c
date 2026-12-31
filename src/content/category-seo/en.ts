@@ -242,7 +242,7 @@ const topLevelCategoryContent: Record<string, CategorySeoContent> = {
       'Safety helmets, bump caps, protective hoods, and hearing protection — China factory-direct construction hard hat supplier for ANSI Z89.1 and CE EN 397 bulk orders.',
     topSummary: {
       eyebrow: 'Factory-Direct B2B Supply · Construction Hard Hat Supplier',
-      body: 'Laifappe supplies wholesale safety helmets and construction hard hats directly from our China factory for general contractors, EPC buyers, mining sites, and PPE distributors. Our range spans fiberglass-reinforced plastic (FRP) high-heat helmets, impact-tough ABS shells, and lightweight HDPE construction hard hats configured for ANSI Z89.1 (Type I & Type II, Class C, G, and E) and CE EN 397 project requirements. Choose 4-point or 6-point ratchet suspensions, chin-strap retention for elevated work, vented or non-vented electrical shells, and compatible hearing mounts. Custom OEM pad-printed logos, site role color-coding (white, yellow, blue, red, green, orange), and private-label export cartons are supported with tiered factory MOQs starting from 100–500 pieces and fast pre-shipment sample approval.',
+      body: 'Laifappe supplies wholesale safety helmets and construction hard hats directly from our China factory for general contractors, EPC buyers, mining sites, and PPE distributors. Our range spans fiberglass-reinforced plastic (FRP) high-heat helmets, impact-tough ABS shells, and lightweight HDPE construction hard hats configured for ANSI Z89.1 (Type I & Type II, Class C, G, and E) and CE EN 397 project requirements. Choose 4-point or 6-point ratchet suspensions, chin-strap retention for elevated work, vented or non-vented electrical shells, and compatible hearing mounts. For standard shell colours, allow roughly 100–500 helmets per model. Logo printing, custom colours and private-label packaging have separate minimums. Send your artwork and quantities for a model-specific quote.',
       badges: [
         'ANSI Z89.1 (Class C / G / E)',
         'CE EN 397 Options',
@@ -1701,42 +1701,68 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     ],
   },
   'safety-rain-boots': {
-    metaTitle: 'Safety Rain Boots for Wet and Muddy Job Sites',
+    metaTitle: 'Wholesale PVC Steel Toe Safety Rain Boots | S4 & S5',
     metaDescription:
-      'Shop safety rain boots and waterproof industrial boots for wet-site construction, mining, outdoor work, and muddy environments.',
-    eyebrow: 'Waterproof site footwear',
-    leadTitle: 'Rain boot traffic is driven by waterproof, wet-site search terms',
+      'Waterproof PVC safety rain boot supplier for bulk orders. Compare S4 and S5 steel toe options for job sites and mines. Request pricing by size and carton.',
+    headingTitle: 'Wholesale PVC Safety Rain Boots with Steel Toes',
+    heroDescription:
+      'Compare waterproof boots for muddy sites, mines and washdown areas. Request S4 or S5 documentation for the exact model on your order.',
+    topSummary: {
+      eyebrow: 'Bulk orders for contractors and PPE distributors',
+      body: 'Send Laifappe your order quantity by size, required shaft height and destination port. For mining boots, specify the toe cap and puncture-resistant insert separately. For washdown work, include the cleaning agents and contact time so the supplier can check the model against your exposure requirements.',
+      badges: ['Moulded PVC', 'Steel toe options', 'S4 and S5 specifications', 'Mixed sizes', 'Private label packaging'],
+      ctaLabel: 'Request bulk rain boot pricing',
+      ctaHref: '/quote?source=category-safety-rain-boots',
+    },
+    eyebrow: 'Waterproof work footwear',
+    leadTitle: 'Which boot should you specify for each crew?',
     intro: [
-      'Safety rain boots are usually chosen for waterproofing, wet-site durability, and easy-clean industrial footwear. Buyers often come here because standard safety shoes or boots do not fit muddy or flooded work conditions.',
-      'The job environment, product materials, and replacement cycle are usually different from general safety footwear.',
+      'A crew clearing muddy drainage channels and a crew working around sharp mine debris may need different boots in the same order. List each work area separately so the supplier can quote the right sole and toe protection.',
+      'For tall boots, compare freight per pair alongside the unit price. Ask for carton dimensions and gross weight for your actual mix of sizes.',
     ],
-    guideTitle: 'How to choose safety rain boots',
+    guideTitle: 'How to prepare a bulk order',
     guideSteps: [
-      'Start with the wetness and contamination level of the work environment.',
-      'Compare waterproof materials, cleaning ease, and durability for outdoor or industrial use.',
-      'Check whether the user needs full rain boot coverage rather than a standard safety boot.',
-      'Keep safety rain boots separate so waterproof job-site needs are easier to compare at a glance.',
+      'List the ground conditions, water depth, sharp debris and any chemicals identified in the site risk assessment.',
+      'Match the model code on the sample to its marking, standard edition and supporting documents.',
+      'Check the shaft opening, calf fit and heel movement with the socks and trousers worn on site.',
+      'Confirm pairs per size, minimums per colour, carton labels and delivery dates before approving production.',
     ],
-    applicationsTitle: 'Typical safety rain boot applications',
-    applications: ['Wet construction sites', 'Mining support', 'Outdoor maintenance', 'Muddy industrial work'],
-    differentiatorsTitle: 'What buyers compare in safety rain boots',
-    differentiators: ['Waterproofing', 'Cleaning ease', 'Wet-site durability', 'Boot height'],
-    faqTitle: 'Safety rain boots FAQ',
+    applicationsTitle: 'Work areas to specify',
+    applications: ['Wet construction sites', 'Mines and quarries', 'Drainage maintenance', 'Industrial washdown bays'],
+    differentiatorsTitle: 'Details to check on the sample',
+    differentiators: ['Shaft height and opening', 'Toe cap and insert materials', 'Tread and slip test results', 'Size marking and carton labels'],
+    comparisonTable: {
+      title: 'Compare PVC site, mining and washdown boots',
+      intro: 'Use these specifications to request separate prices. Check the evidence for each model and exposure before placing an order.',
+      headers: ['Quote detail', 'Waterproof PVC site boot', 'S5 mining boot', 'Oil and chemical washdown boot'],
+      rows: [
+        ['Work area', 'Muddy sites and drainage work', 'Mine routes with sharp debris', 'Cleaning bays with oils, acids or alkalis'],
+        ['Construction', 'Moulded PVC with a safety toe cap', 'Steel toe, steel midsole and cleated outsole', 'Upper and sole tested against the specified chemicals'],
+        ['Evidence', 'Check S4 marking if required and confirm shaft height', 'Verify S5 marking and steel components on the model sheet', 'Match resistance data to each substance, concentration and contact time'],
+        ['Bulk pricing', 'Compare carton volume by shaft height', 'Request gross weight per carton for freight', 'Quote each tested material and lining separately'],
+      ],
+      guideLabel: 'Plan pairs by size',
+      guideHref: '/tools/footwear-size-allocation',
+      ctaLabel: 'Get a quote by boot type',
+      ctaHref: '/quote?source=category-safety-rain-boots-comparison',
+    },
+    faqTitle: 'Wholesale safety rain boot questions',
     faqs: [
       {
-        question: 'Why should safety rain boots have a separate category page?',
-        answer:
-          'Because buyers searching for waterproof industrial footwear usually have a different job environment and product requirement than buyers shopping standard safety boots.',
+        question: 'What changes between S4 and S5 rain boots?',
+        answer: 'Under EN ISO 20345:2022, S5 adds a metal penetration-resistant insert and a cleated outsole to S4 requirements. If you need a steel toe cap, specify its material separately and check the model sheet.',
       },
       {
-        question: 'Are safety rain boots mainly for outdoor use?',
-        answer:
-          'They are especially relevant where water, mud, or washdown conditions make waterproof coverage a priority.',
+        question: 'Does a waterproof PVC boot resist oils, acids and alkalis?',
+        answer: 'Waterproofing alone does not establish chemical resistance. Supply the safety data sheets, concentrations, temperatures and contact times. Ask for test results covering the exact boot and substances used.',
       },
       {
-        question: 'What keeps safety rain boots distinct from other footwear?',
-        answer:
-          'Waterproof job-site needs, PVC-style materials, and wet-environment use cases make safety rain boots different from standard safety shoes or boots.',
+        question: 'How do I request a mixed-size order with my own branding?',
+        answer: 'Send the number of pairs in each size, your logo file and a sample carton label. Ask for the minimum order by model and colour, packaging costs and a sample for approval.',
+      },
+      {
+        question: 'How can I estimate the shipping cost per pair?',
+        answer: 'Request a packing list with pairs per carton, carton dimensions and gross weights. Divide the freight quote for that shipment by the total number of pairs, using the same destination and trade term for each offer.',
       },
     ],
   },

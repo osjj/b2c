@@ -1,0 +1,54 @@
+.example {
+  container-type: inline-size;
+  border-inline-start: 4px solid var(--catalog-accent, #c83a06);
+  padding: 0.65rem clamp(1rem, 2vw, 2rem) 1.2rem;
+  background: var(--surface, var(--guide-surface, #fffaf2));
+  color: var(--catalog-ink, #171410);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: inherit;
+  font-size: 1.1rem;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link svg,
+.link:hover {
+  color: var(--catalog-accent, #c83a06);
+}
+
+.example dl {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.example dt,
+.example dd span {
+  display: block;
+  color: var(--guide-copy, #554b41);
+  font-size: 0.94rem;
+}
+
+.example strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 40rem) {
+  .example dl {
+    grid-auto-flow: row;
+    gap: 0.65rem;
+  }
+}

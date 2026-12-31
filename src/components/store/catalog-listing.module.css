@@ -151,6 +151,8 @@
 }
 
 .heroDescription {
+  max-width: 25ch;
+  text-wrap: balance;
   margin-block: 12px 15px;
   font-size: clamp(.82rem, 1.3vw, 1.08rem);
   font-weight: 700;
@@ -186,6 +188,29 @@
 .browseButton:hover,
 .sortForm button:hover {
   background: #a92f06;
+}
+
+.wholesaleGuide {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--catalog-accent, #c83a06);
+  font-size: .94rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: pretty;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wholesaleGuide svg {
+  flex: none;
+}
+
+.wholesaleGuide:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .featureSection {
@@ -704,7 +729,7 @@
   }
 
   .heroTitle {
-    font-size: clamp(2.5rem, 4.95vw, 4.75rem);
+    font-size: clamp(2.5rem, 4.95vw, 4.4rem);
   }
 }
 

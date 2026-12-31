@@ -404,11 +404,15 @@
   font-family: var(--catalog-font);
 }
 
-@media (1024px <= width < 1360px) {
+@media (1024px <= width < 1440px) {
   [data-archivo-typography="true"] .desktop .productsLink {
     font-family: var(--compact-nav-font, var(--catalog-font));
     font-stretch: 75%;
   }
+}
+
+@media (1024px <= width < 1184px) {
+  [data-archivo-typography="true"]:is(:lang(fr), :lang(es)) .desktop .productsLink { font-size: 15px; }
 }
 
 @media (1251px <= width <= 1399px) {

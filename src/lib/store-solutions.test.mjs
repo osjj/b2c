@@ -104,7 +104,10 @@ test('solution archive switches to equivalent translated pages independently by 
 })
 
 function solutionActions(solution, nextCache = {}) {
-  const revalidate = load('src/i18n/revalidate.ts', { 'next/cache': nextCache, './routing': routing })
+  const revalidate = load('src/i18n/revalidate.ts', {
+    'next/cache': nextCache, './routing': routing,
+    '@/lib/cases/mining-order': load('src/lib/cases/mining-order.ts'),
+  })
   const prisma = { solution, $transaction: fn => fn({ solution, solutionProductLink: { deleteMany: async () => ({}) } }) }
   return load('src/actions/solutions.ts', {
     '@/lib/prisma': { prisma }, '@/lib/auth-utils': { requireAdmin: async () => ({}) },

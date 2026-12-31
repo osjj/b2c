@@ -242,7 +242,7 @@ const topLevelCategoryContent: Record<string, CategorySeoContent> = {
       "Casques de sécurité, casquettes antichoc, cagoules de protection et protections auditives — fournisseur de casques de chantier en direct d’usine en Chine pour les commandes en volume selon ANSI Z89.1 et CE EN 397.",
     topSummary: {
       eyebrow: "Approvisionnement B2B en direct d’usine · Fournisseur de casques de chantier",
-      body: "Laifappe fournit des casques de sécurité et des casques de chantier en gros, directement depuis notre usine en Chine, aux entrepreneurs généraux, aux acheteurs EPC, aux sites miniers et aux distributeurs d’EPI. Notre gamme comprend des casques pour hautes températures en plastique renforcé de fibres de verre (FRP), des coques en ABS résistantes aux chocs et des casques de chantier légers en HDPE, configurés selon les exigences des projets en matière d’ANSI Z89.1 (types I et II, classes C, G et E) et de CE EN 397. Choisissez parmi les coiffes à 4 ou 6 points avec réglage à crémaillère, les jugulaires de maintien pour les travaux en hauteur, les coques ventilées ou non ventilées pour la protection électrique et les fixations compatibles pour protections auditives. Nous proposons des logos OEM personnalisés par tampographie, un code couleur par fonction sur site (blanc, jaune, bleu, rouge, vert, orange) et des cartons d’exportation sous marque de distributeur, avec des QMC d’usine par paliers à partir de 100–500 pièces et une validation rapide des échantillons avant expédition.",
+      body: "Laifappe fournit des casques de sécurité et des casques de chantier en gros, directement depuis notre usine en Chine, aux entrepreneurs généraux, aux acheteurs EPC, aux sites miniers et aux distributeurs d’EPI. Notre gamme comprend des casques pour hautes températures en plastique renforcé de fibres de verre (FRP), des coques en ABS résistantes aux chocs et des casques de chantier légers en HDPE, configurés selon les exigences des projets en matière d’ANSI Z89.1 (types I et II, classes C, G et E) et de CE EN 397. Choisissez parmi les coiffes à 4 ou 6 points avec réglage à crémaillère, les jugulaires de maintien pour les travaux en hauteur, les coques ventilées ou non ventilées pour la protection électrique et les fixations compatibles pour protections auditives. Pour les couleurs standard, comptez environ 100 à 500 casques par modèle. Le marquage, les couleurs sur mesure et les emballages à votre marque ont leurs propres minimums. Envoyez votre visuel et vos quantités pour obtenir un devis par modèle.",
       badges: [
         "ANSI Z89.1 (classes C / G / E)",
         "Options CE EN 397",
@@ -1701,42 +1701,68 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     ],
   },
   'safety-rain-boots': {
-    metaTitle: "Bottes de pluie de sécurité pour chantiers humides et boueux",
+    metaTitle: 'Bottes de sécurité en PVC en gros | S4 et S5',
     metaDescription:
-      "Découvrez les bottes de pluie de sécurité et les bottes industrielles imperméables pour les chantiers de construction humides, les travaux miniers, les travaux extérieurs et les milieux boueux.",
-    eyebrow: "Chaussures de chantier imperméables",
-    leadTitle: "Les recherches liées à l’imperméabilité et aux chantiers humides génèrent du trafic vers la catégorie des bottes de pluie",
+      'Fournisseur de bottes de pluie imperméables en PVC à embout en acier. Comparez les modèles S4 et S5 pour chantiers et mines. Devis en gros par pointure.',
+    headingTitle: 'Vente en gros de bottes de pluie de sécurité en PVC',
+    heroDescription:
+      'Comparez les bottes imperméables pour chantiers boueux, mines et aires de lavage. Demandez les justificatifs S4 ou S5 de la référence retenue.',
+    topSummary: {
+      eyebrow: 'Commandes groupées pour entreprises et distributeurs d’EPI',
+      body: 'Indiquez à Laifappe le nombre de paires par pointure, la hauteur de tige souhaitée et le port de destination. Pour les mines, précisez séparément les matériaux de l’embout et de l’insert anti-perforation. Pour le lavage industriel, indiquez les produits utilisés et la durée de contact afin de vérifier la compatibilité du modèle.',
+      badges: ['PVC moulé', 'Embout en acier sur demande', 'Exigences S4 et S5', 'Pointures assorties', 'Emballage à votre marque'],
+      ctaLabel: 'Demander un devis en gros',
+      ctaHref: '/quote?source=category-safety-rain-boots',
+    },
+    eyebrow: 'Chaussures de travail imperméables',
+    leadTitle: 'Quelles bottes prévoir pour chaque équipe ?',
     intro: [
-      "Les bottes de pluie de sécurité sont généralement choisies pour leur imperméabilité, leur durabilité en milieu humide et leur facilité de nettoyage en contexte industriel. Les acheteurs consultent souvent cette catégorie parce que les chaussures ou bottes de sécurité standard ne conviennent pas aux conditions de travail boueuses ou inondées.",
-      "L’environnement de travail, les matériaux et le cycle de remplacement diffèrent généralement de ceux des chaussures de sécurité à usage général.",
+      'Les équipes qui curent des fossés boueux et celles qui circulent sur des débris coupants en mine peuvent avoir des besoins différents. Détaillez chaque poste pour obtenir un devis adapté à la semelle et à l’embout requis.',
+      'Pour les bottes à tige haute, comparez le coût du transport par paire en plus du prix unitaire. Demandez les dimensions et le poids brut des cartons pour votre répartition de pointures.',
     ],
-    guideTitle: "Comment choisir des bottes de pluie de sécurité",
+    guideTitle: 'Préparer une commande en gros',
     guideSteps: [
-      "Évaluez d’abord le niveau d’humidité et de contamination du milieu de travail.",
-      "Comparez les matériaux imperméables, la facilité de nettoyage et la durabilité pour un usage extérieur ou industriel.",
-      "Vérifiez si l’utilisateur a besoin de toute la couverture offerte par une botte de pluie plutôt que d’une botte de sécurité standard.",
-      "Présentez les bottes de pluie de sécurité dans une catégorie distincte pour faciliter la comparaison, d’un coup d’œil, des options répondant aux besoins d’imperméabilité sur chantier.",
+      'Précisez la nature du sol, la profondeur de l’eau, les débris perforants et les produits chimiques recensés lors de l’évaluation des risques.',
+      'Vérifiez la référence de l’échantillon, son marquage, l’édition de la norme et les justificatifs correspondants.',
+      'Faites essayer les bottes avec les chaussettes et le pantalon de travail pour vérifier le passage du mollet et le maintien du talon.',
+      'Validez le nombre de paires par pointure, les minimums par coloris, l’étiquetage des cartons et les délais avant la mise en production.',
     ],
-    applicationsTitle: "Usages courants des bottes de pluie de sécurité",
-    applications: ["Chantiers de construction humides", "Activités de soutien à l’exploitation minière", "Maintenance en extérieur", "Travaux industriels en milieu boueux"],
-    differentiatorsTitle: "Critères de comparaison des bottes de pluie de sécurité",
-    differentiators: ["Imperméabilité", "Facilité de nettoyage", "Durabilité en milieu humide", "Hauteur de la botte"],
-    faqTitle: "FAQ sur les bottes de pluie de sécurité",
+    applicationsTitle: 'Postes à préciser',
+    applications: ['Chantiers humides', 'Mines et carrières', 'Entretien des réseaux de drainage', 'Aires de lavage industriel'],
+    differentiatorsTitle: 'Points à contrôler sur l’échantillon',
+    differentiators: ['Hauteur et ouverture de tige', 'Matériaux de l’embout et de l’insert', 'Relief de la semelle et essais de glissance', 'Pointure et étiquetage des cartons'],
+    comparisonTable: {
+      title: 'Comparer les bottes de chantier, de mine et de lavage',
+      intro: 'Demandez un prix distinct pour chaque usage. Avant de commander, vérifiez que les justificatifs couvrent la référence et les conditions d’exposition prévues.',
+      headers: ['Critère', 'Botte de chantier en PVC imperméable', 'Botte de mine S5', 'Botte de lavage pour huiles et produits chimiques'],
+      rows: [
+        ['Poste', 'Chantiers boueux et drainage', 'Voies de circulation avec débris perforants', 'Lavage en présence d’huiles, d’acides ou de bases'],
+        ['Conception', 'PVC moulé avec embout de sécurité', 'Embout et insert anti-perforation en acier, semelle à crampons', 'Tige et semelle testées avec les substances indiquées'],
+        ['Justificatifs', 'Marquage S4 si requis et hauteur de tige', 'Marquage S5 et pièces en acier sur la fiche technique', 'Essais de résistance par substance, concentration et durée de contact'],
+        ['Prix en gros', 'Volume des cartons selon la hauteur de tige', 'Poids brut par carton pour le calcul du fret', 'Prix par matériau testé et par type de doublure'],
+      ],
+      guideLabel: 'Répartir les paires par pointure',
+      guideHref: '/tools/footwear-size-allocation',
+      ctaLabel: 'Chiffrer chaque type de botte',
+      ctaHref: '/quote?source=category-safety-rain-boots-comparison',
+    },
+    faqTitle: 'Questions sur l’achat de bottes de pluie de sécurité en gros',
     faqs: [
       {
-        question: "Pourquoi consacrer une page de catégorie aux bottes de pluie de sécurité ?",
-        answer:
-          "Parce que les acheteurs qui recherchent des chaussures industrielles imperméables ont généralement un environnement de travail et des exigences produit différents de ceux des acheteurs de bottes de sécurité standard.",
+        question: 'Quelle est la différence entre les bottes S4 et S5 ?',
+        answer: 'Selon la norme EN ISO 20345:2022, la catégorie S5 ajoute aux exigences S4 un insert métallique anti-perforation et une semelle à crampons. Si vous exigez un embout en acier, précisez-le et vérifiez sa composition sur la fiche du modèle.',
       },
       {
-        question: "Les bottes de pluie de sécurité sont-elles principalement destinées à un usage extérieur ?",
-        answer:
-          "Elles sont particulièrement adaptées lorsque l’eau, la boue ou les opérations de lavage à l’eau font de l’imperméabilité une priorité.",
+        question: 'Une botte imperméable en PVC résiste-t-elle aux huiles, aux acides et aux bases ?',
+        answer: 'L’imperméabilité seule ne garantit pas la résistance chimique. Transmettez les fiches de données de sécurité, les concentrations, les températures et les durées de contact. Demandez les résultats d’essais correspondant au modèle et aux substances utilisées.',
       },
       {
-        question: "Qu’est-ce qui distingue les bottes de pluie de sécurité des autres chaussures ?",
-        answer:
-          "Les besoins d’imperméabilité sur chantier, les matériaux de type PVC et les usages en milieu humide distinguent les bottes de pluie de sécurité des chaussures ou bottes de sécurité standard.",
+        question: 'Comment commander plusieurs pointures sous ma propre marque ?',
+        answer: 'Envoyez le nombre de paires par pointure, votre logo et un modèle d’étiquette de carton. Demandez les quantités minimales par référence et par coloris, le coût de l’emballage et un échantillon à valider.',
+      },
+      {
+        question: 'Comment estimer le coût du transport par paire ?',
+        answer: 'Demandez une liste de colisage indiquant le nombre de paires, les dimensions et le poids brut de chaque carton. Divisez le montant du fret par le nombre total de paires et comparez les offres pour la même destination et le même Incoterm.',
       },
     ],
   },

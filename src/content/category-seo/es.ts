@@ -242,7 +242,7 @@ const topLevelCategoryContent: Record<string, CategorySeoContent> = {
       'Cascos de seguridad industrial, gorras antigolpes, capuchas protectoras y protección auditiva — proveedor directo de fábrica en China para pedidos a granel ANSI Z89.1 y CE EN 397.',
     topSummary: {
       eyebrow: 'Suministro B2B Directo de Fábrica · Proveedor de Cascos de Seguridad',
-      body: 'Laifappe suministra al por mayor cascos de seguridad y cascos de construcción directamente desde nuestra fábrica en China para contratistas generales, compradores EPC, faenas mineras y distribuidores de EPP. Nuestra gama abarca cascos de plástico reforzado con fibra de vidrio (FRP) para alta temperatura, carcasas de ABS de alta resistencia al impacto y cascos livianos de HDPE configurados para requisitos de proyectos ANSI Z89.1 (Tipo I y Tipo II, Clase C, G y E) y CE EN 397. Elija suspensiones tipo matraca de 4 o 6 puntos, barboquejos de retención para trabajo en altura, carcasas con o sin ventilación eléctrica y ranuras compatibles para orejeras. Soportamos tampografía de logos OEM, codificación por color según rol en obra (blanco, amarillo, azul, rojo, verde, naranja) y cajas master de exportación de marca privada con MOQ escalonado desde 100–500 piezas y aprobación ágil de muestras previas al embarque.',
+      body: 'Laifappe suministra al por mayor cascos de seguridad y cascos de construcción directamente desde nuestra fábrica en China para contratistas generales, compradores EPC, faenas mineras y distribuidores de EPP. Nuestra gama abarca cascos de plástico reforzado con fibra de vidrio (FRP) para alta temperatura, carcasas de ABS de alta resistencia al impacto y cascos livianos de HDPE configurados para requisitos de proyectos ANSI Z89.1 (Tipo I y Tipo II, Clase C, G y E) y CE EN 397. Elija suspensiones tipo matraca de 4 o 6 puntos, barboquejos de retención para trabajo en altura, carcasas con o sin ventilación eléctrica y ranuras compatibles para orejeras. Para los colores estándar, calcule entre 100 y 500 cascos por modelo como referencia. La impresión del logotipo, los colores personalizados y el empaque de marca propia tienen mínimos específicos. Envíe su diseño y las cantidades para recibir una cotización por modelo.',
       badges: [
         'ANSI Z89.1 (Clase C / G / E)',
         'Opciones CE EN 397',
@@ -1701,42 +1701,68 @@ const subcategoryContent: Record<string, CategorySeoContent> = {
     ],
   },
   'safety-rain-boots': {
-    metaTitle: 'Botas de Lluvia de Seguridad para Obras Húmedas y Lodosas',
+    metaTitle: 'Botas de seguridad de PVC al por mayor | S4 y S5',
     metaDescription:
-      'Compre botas de lluvia de seguridad y botas industriales impermeables para construcción en sitios húmedos, minería, trabajo exterior y terrenos lodosos.',
-    eyebrow: 'Calzado impermeable para obra',
-    leadTitle: 'Las botas de lluvia de seguridad resuelven condiciones húmedas y de lavado exigentes',
+      'Proveedor de botas de lluvia impermeables de PVC con puntera de acero. Compare modelos S4 y S5 para obras y minas. Pida precios por volumen y talla.',
+    headingTitle: 'Botas de lluvia de seguridad con puntera de acero al por mayor',
+    heroDescription:
+      'Compare botas impermeables de PVC para obras con barro, minas y zonas de lavado. Solicite la documentación S4 o S5 del modelo que desea comprar.',
+    topSummary: {
+      eyebrow: 'Pedidos por volumen para contratistas y distribuidores de EPP',
+      body: 'Envíe a Laifappe la cantidad de pares por talla, la altura de caña deseada y el puerto de destino. Para minería, especifique por separado los materiales de la puntera y la plantilla antiperforación. Para el lavado industrial, indique los productos de limpieza y el tiempo de contacto para comprobar la compatibilidad del modelo.',
+      badges: ['PVC moldeado', 'Opciones con puntera de acero', 'Requisitos S4 y S5', 'Tallas surtidas', 'Embalaje de marca propia'],
+      ctaLabel: 'Solicitar precios al por mayor',
+      ctaHref: '/quote?source=category-safety-rain-boots',
+    },
+    eyebrow: 'Calzado de trabajo impermeable',
+    leadTitle: '¿Qué botas necesita cada cuadrilla?',
     intro: [
-      'Las botas de lluvia de seguridad suelen elegirse por su impermeabilidad, durabilidad en terrenos húmedos y facilidad de limpieza. Los compradores acuden a esta categoría cuando los zapatos o botas de cuero estándar no soportan lodo o áreas inundadas.',
-      'El entorno de trabajo, los materiales del producto y el ciclo de reposición difieren notablemente del calzado de seguridad convencional.',
+      'El personal que limpia zanjas con barro y el que circula por zonas mineras con residuos punzantes pueden necesitar botas diferentes. Separe los puestos de trabajo en la solicitud para cotizar la suela y la puntera adecuadas para cada uno.',
+      'En las botas de caña alta, compare el flete por par junto con el precio unitario. Pida las dimensiones y el peso bruto de las cajas según la distribución real de tallas del pedido.',
     ],
-    guideTitle: 'Cómo elegir botas de lluvia de seguridad',
+    guideTitle: 'Cómo preparar un pedido por volumen',
     guideSteps: [
-      'Comience evaluando el nivel de humedad, agua estancada y contaminación del entorno laboral.',
-      'Compare materiales impermeables, facilidad de limpieza y durabilidad para uso exterior o industrial.',
-      'Verifique si el personal requiere cobertura completa tipo bota de agua en lugar de una bota de seguridad estándar.',
-      'Compare las botas de lluvia de seguridad por separado para evaluar rápidamente opciones pensadas para obras húmedas.',
+      'Indique el tipo de suelo, la profundidad del agua, los objetos punzantes y los productos químicos identificados en la evaluación de riesgos.',
+      'Compruebe que la referencia de la muestra coincida con el marcado, la edición de la norma y los documentos del modelo.',
+      'Pruebe las botas con los calcetines y el pantalón de trabajo para comprobar el ajuste en la pantorrilla y la sujeción del talón.',
+      'Confirme los pares por talla, los mínimos por color, las etiquetas de las cajas y los plazos de entrega antes de autorizar la producción.',
     ],
-    applicationsTitle: 'Aplicaciones típicas de botas de lluvia de seguridad',
-    applications: ['Obras de construcción húmedas', 'Soporte minero', 'Mantenimiento exterior', 'Trabajo industrial en lodo'],
-    differentiatorsTitle: 'Qué comparan los compradores en botas de lluvia de seguridad',
-    differentiators: ['Impermeabilidad', 'Facilidad de limpieza', 'Durabilidad en zonas húmedas', 'Altura de la caña'],
-    faqTitle: 'Preguntas frecuentes sobre botas de lluvia de seguridad',
+    applicationsTitle: 'Áreas de trabajo que conviene detallar',
+    applications: ['Obras en terrenos húmedos', 'Minas y canteras', 'Mantenimiento de drenajes', 'Zonas de lavado industrial'],
+    differentiatorsTitle: 'Qué revisar en la muestra',
+    differentiators: ['Altura y abertura de la caña', 'Materiales de la puntera y la plantilla', 'Relieve de la suela y pruebas de deslizamiento', 'Marcado de tallas y etiquetas de las cajas'],
+    comparisonTable: {
+      title: 'Comparación de botas para obra, minería y lavado industrial',
+      intro: 'Pida precios por separado para cada uso. Antes de comprar, compruebe que los ensayos correspondan al modelo y a las condiciones de exposición previstas.',
+      headers: ['Criterio', 'Bota de obra de PVC impermeable', 'Bota minera S5', 'Bota de lavado para aceites y productos químicos'],
+      rows: [
+        ['Zona de uso', 'Obras con barro y trabajos de drenaje', 'Vías mineras con objetos punzantes', 'Zonas de lavado con aceites, ácidos o álcalis'],
+        ['Construcción', 'PVC moldeado con puntera de seguridad', 'Puntera y plantilla antiperforación de acero, suela con tacos', 'Caña y suela ensayadas con los productos indicados'],
+        ['Documentación', 'Marcado S4 si se exige y altura de caña', 'Marcado S5 y componentes de acero en la ficha técnica', 'Ensayos de resistencia por sustancia, concentración y tiempo de contacto'],
+        ['Precio por volumen', 'Volumen de la caja según la altura de caña', 'Peso bruto por caja para calcular el flete', 'Precio por material ensayado y tipo de forro'],
+      ],
+      guideLabel: 'Distribuir los pares por talla',
+      guideHref: '/tools/footwear-size-allocation',
+      ctaLabel: 'Cotizar por tipo de bota',
+      ctaHref: '/quote?source=category-safety-rain-boots-comparison',
+    },
+    faqTitle: 'Preguntas sobre la compra de botas de lluvia de seguridad al por mayor',
     faqs: [
       {
-        question: '¿Por qué contar con una categoría independiente para botas de lluvia de seguridad?',
-        answer:
-          'Porque los compradores que buscan calzado industrial impermeable enfrentan un entorno y requisitos de material distintos a los de quienes compran botas de cuero estándar.',
+        question: '¿Qué diferencia hay entre las botas S4 y S5?',
+        answer: 'Según la norma EN ISO 20345:2022, la categoría S5 añade a los requisitos S4 una plantilla metálica resistente a la perforación y una suela con tacos. Si exige una puntera de acero, especifique el material y compruébelo en la ficha del modelo.',
       },
       {
-        question: '¿Las botas de lluvia de seguridad son principalmente para uso exterior?',
-        answer:
-          'Son especialmente relevantes en cualquier sitio exterior o interior donde el agua, el lodo o las rutinas de lavado hagan prioritaria la cobertura totalmente impermeable.',
+        question: '¿Una bota impermeable de PVC resiste los aceites, los ácidos y los álcalis?',
+        answer: 'La impermeabilidad por sí sola no garantiza la resistencia química. Envíe las fichas de datos de seguridad, las concentraciones, las temperaturas y los tiempos de contacto. Solicite los resultados de ensayo del modelo para las sustancias utilizadas.',
       },
       {
-        question: '¿Qué diferencia a las botas de lluvia de seguridad de otro calzado industrial?',
-        answer:
-          'Las exigencias de obra húmeda, los compuestos impermeables tipo PVC y el uso en zonas lodosas o de lavado las distinguen de los zapatos y botas de seguridad estándar.',
+        question: '¿Cómo puedo pedir tallas surtidas con mi propia marca?',
+        answer: 'Envíe la cantidad de pares por talla, el archivo del logotipo y un ejemplo de etiqueta para las cajas. Solicite el pedido mínimo por modelo y color, los costos del embalaje y una muestra para su aprobación.',
+      },
+      {
+        question: '¿Cómo calculo el flete por par?',
+        answer: 'Pida una lista de empaque con el número de pares, las dimensiones y el peso bruto de cada caja. Divida el flete cotizado entre el total de pares y compare las ofertas para el mismo destino y con el mismo Incoterm.',
       },
     ],
   },

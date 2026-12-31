@@ -119,7 +119,7 @@ export const PPE_LOGO_ITEMS: readonly PpeLogoItemPreset[] = [
       es: 'Vista previa de casco de seguridad personalizado con logotipo frontal y lateral',
     },
     categoryHref: '/categories/head-protection',
-    typicalMoq: { en: '500 pcs', fr: '500 pièces', es: '500 unidades' },
+    typicalMoq: { en: '500–1,000 units', fr: '500 à 1 000 unités', es: '500–1000 unidades' },
     complianceNote: {
       en: 'Avoid solvent-based paints on ABS/HDPE shells. Confirm pad-printing ink or approved decals keep ANSI Z89.1 / EN 397 markings clear.',
       fr: 'Évitez les peintures à solvants sur les coques ABS/PEHD. Confirmez une encre de tampographie ou un adhésif homologué sans masquer les marquages ANSI Z89.1 / EN 397.',
@@ -167,7 +167,7 @@ export const PPE_LOGO_ITEMS: readonly PpeLogoItemPreset[] = [
       es: 'Maqueta de chaleco de alta visibilidad con logotipo en pecho izquierdo y espalda fuera de las cintas reflectantes',
     },
     categoryHref: '/categories/body-protection/safety-vests',
-    typicalMoq: { en: '500 pcs', fr: '500 pièces', es: '500 unidades' },
+    typicalMoq: { en: '100–500 units', fr: '100 à 500 unités', es: '100–500 unidades' },
     complianceNote: {
       en: 'Keep custom prints clear of retroreflective tape strips so background fluorescent fabric continues to satisfy EN ISO 20471 / ANSI 107.',
       fr: 'Placez le logo hors des bandes rétroréfléchissantes afin de préserver la surface fluorescente requise par EN ISO 20471 / ANSI 107.',
@@ -276,7 +276,7 @@ export const PPE_LOGO_ITEMS: readonly PpeLogoItemPreset[] = [
       es: 'Guantes de trabajo recubiertos OEM con área de marcaje de logotipo en dorso y puño',
     },
     categoryHref: '/categories/hand-protection',
-    typicalMoq: { en: '1,000–3,000 pairs', fr: '1 000 à 3 000 paires', es: '1.000–3.000 pares' },
+    typicalMoq: { en: '1,200–6,000 pairs', fr: '1 200 à 6 000 paires', es: '1200–6000 pares' },
     complianceNote: {
       en: 'Keep back-of-hand artwork compact to prevent cracking on stretch knit liners and reserve space for mandatory EN 388 / size markings.',
       fr: 'Gardez le visuel compact pour éviter les craquelures sur le tricot extensible et réservez la zone dédiée aux marquages EN 388 et taille.',

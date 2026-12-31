@@ -3,6 +3,11 @@
   "thisProcurementCaseIsNotAvailable": "Este caso de compra no está disponible.",
   "home": "Inicio",
   "procurementCases": "Casos de compra",
+  "miningOrder": {
+    "wholesale": "Caso minero en Sudáfrica · Cantidades de un pedido mixto de EPP",
+    "oem": "Caso minero en Sudáfrica · Ubicación del logotipo en cascos y ropa de trabajo",
+    "footwear": "Caso minero en Sudáfrica · Botas de lluvia y calzado de seguridad en un solo pedido"
+  },
   "arg1PageArg2": "{arg1} · Página {arg2}",
   "breadcrumb": "Ruta de navegación",
   "blog": "Blog",

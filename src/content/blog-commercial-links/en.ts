@@ -80,14 +80,22 @@ const HEARING_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
   ctaLabel: 'Browse Wholesale Hearing PPE',
 }
 
-const WHOLESALE_PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
-  eyebrow: 'One-Stop Wholesale PPE Catalog',
-  title: 'Consolidate Multi-Category PPE Orders in One Bulk Shipment',
-  description:
-    'Source hard hats, work gloves, safety boots, hi-vis workwear, respirators, eyewear, and fall harnesses directly from one B2B PPE supplier with OEM logo options and tiered MOQs.',
-  highlights: ['Head-to-Toe Industrial PPE', 'Consolidated Container Supply', 'OEM Logo & Tiered MOQ'],
+const PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'PPE product catalog',
+  title: 'Compare safety equipment for each task',
+  description: 'Browse helmets, gloves, footwear, workwear and fall protection by category. Check the model details against your site requirements before choosing sizes and quantities.',
+  highlights: ['Product categories', 'Model specifications', 'Size options'],
   href: '/products',
-  ctaLabel: 'Browse Full Wholesale PPE Catalog',
+  ctaLabel: 'Browse PPE products',
+}
+
+const WHOLESALE_PPE_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Wholesale PPE',
+  title: 'Plan a mixed PPE shipment',
+  description: 'Compare minimums by model and carton quantities for 20GP and 40HQ containers. Download a bulk order form to request pricing for your destination.',
+  highlights: ['Order minimums', 'Mixed containers', 'Bulk order form'],
+  href: '/wholesale-ppe',
+  ctaLabel: 'Plan a wholesale order',
 }
 
 const WELDING_GLOVES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
@@ -273,7 +281,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'ppe-sample-approval-pre-shipment-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE sourcing',
@@ -491,6 +499,43 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       {
         href: '/downloads/ppe-size-standards-planning-sheet.xlsx',
         label: 'Size sheet',
+      },
+    ],
+  },
+  'safety-shoes-factory-price': {
+    inlineCategory: {
+      eyebrow: 'Bulk safety shoes',
+      title: 'Compare prices for 100 and 300 pairs',
+      description:
+        'Choose a model and list the pairs you need in each size. Ask for both prices with the same upper, sole and packaging so you can see how much the larger order saves.',
+      highlights: ['Upper material', 'Sole construction', 'Pairs by size'],
+      href: '/categories/foot-protection/safety-shoes',
+      ctaLabel: 'Compare safety shoes',
+    },
+    featuredCategory: WHOLESALE_PPE_CARD,
+    solution: {
+      href: '/solutions/construction-site-ppe-solution',
+      label: 'PPE for construction crews',
+    },
+    categories: [
+      { href: '/categories/foot-protection/safety-shoes', label: 'Safety shoes by model' },
+      { href: '/categories/foot-protection', label: 'All protective footwear' },
+    ],
+    products: [
+      {
+        href: '/products/s3-black-cowhide-steel-toe-safety-shoes',
+        label: 'Black S3 T802 steel-toe shoes in embossed cowhide',
+      },
+      {
+        href: '/products/grey-yellow-mesh-steel-toe-safety-shoes',
+        label: 'Grey and yellow mesh steel-toe shoes',
+      },
+    ],
+    cta: { href: '/quote', label: 'Request prices for 100 and 300 pairs' },
+    resources: [
+      {
+        href: '/tools/footwear-size-allocation',
+        label: 'Plan how many pairs to order in each size',
       },
     ],
   },
@@ -845,7 +890,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'bulk-construction-ppe-procurement': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Bulk construction PPE solution',
@@ -889,7 +934,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-ppe-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Complete construction PPE solution',
@@ -1284,7 +1329,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'contractor-ppe-kit-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Construction contractor PPE kit solution',
@@ -1326,7 +1371,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'contractor-ppe-supplier-bulk-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Bulk contractor PPE sourcing solution',
@@ -1484,7 +1529,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-ppe-checklist-by-task': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',
@@ -1652,7 +1697,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'open-pit-vs-underground-mining-ppe': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Mining and quarrying PPE solution',

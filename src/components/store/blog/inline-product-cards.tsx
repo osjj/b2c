@@ -27,7 +27,7 @@ export async function getInlineProductCards(
   locale: AppLocale,
   links: BlogCommercialLink[] = [],
 ) {
-  const slots = getArticleProductSlots(blocks)
+  const slots = getArticleProductSlots(blocks, slug)
   if (!slots.length) return
   const t = await getTranslations({ locale, namespace: 'Content' })
   const catalog = await getTranslations({ locale, namespace: 'Catalog' })

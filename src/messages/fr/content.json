@@ -3,6 +3,11 @@
   "thisProcurementCaseIsNotAvailable": "Ce dossier d’achat n’est pas disponible.",
   "home": "Accueil",
   "procurementCases": "Dossiers d’achat",
+  "miningOrder": {
+    "wholesale": "Projet minier en Afrique du Sud · Extrait d’une commande groupée d’EPI",
+    "oem": "Projet minier en Afrique du Sud · Emplacement du logo sur les casques et les vêtements",
+    "footwear": "Projet minier en Afrique du Sud · Bottes de pluie et chaussures de sécurité commandées ensemble"
+  },
   "arg1PageArg2": "{arg1} · Page {arg2}",
   "breadcrumb": "Fil d’Ariane",
   "blog": "Blog",

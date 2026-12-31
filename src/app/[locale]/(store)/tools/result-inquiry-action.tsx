@@ -35,7 +35,7 @@ export function ResultInquiryAction({ tool, valid, prepare, className }: ResultI
       return
     }
     try {
-      pushDataLayerEvent({ event: 'internal_link_click', source, link_path: '/quote' })
+      pushDataLayerEvent({ event: 'internal_link_click', cta_source: source, link_path: '/quote' })
     } catch {
       // Browser analytics blockers should not turn a successful handoff into an error.
     }

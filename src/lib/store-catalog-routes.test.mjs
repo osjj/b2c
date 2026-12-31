@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import test from 'node:test'
+import { createTranslator } from 'next-intl'
 import ts from 'typescript'
 
 // Run the actual page entry points with an isolated catalog and router.
@@ -12,7 +13,10 @@ const child = { id: 'c1', slug: 'rainwear', parent, isActive: true }
 const categories = [parent, child, { id: 'p2', slug: 'other-supplies', isActive: true }]
 const mocks = {
   'react/jsx-runtime': require('react/jsx-runtime'),
-  'next-intl/server': { setRequestLocale() {}, getTranslations: async () => key => key },
+  'next-intl/server': {
+    setRequestLocale() {},
+    getTranslations: async () => createTranslator({ locale: 'en', messages: require('../messages/en/catalog.json') }),
+  },
   'next/navigation': { notFound() { throw new Error('404') } },
   '@/i18n/navigation': { permanentRedirect({ locale, href }) { throw new Error(locale + ' ' + href) } },
   '@/i18n/alternate-paths': require('../i18n/alternate-paths.ts'),

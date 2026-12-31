@@ -65,3 +65,11 @@ test('product cards only follow body blocks away from the category callout and e
   assert.deepEqual(getArticleProductSlots(blocks), [25, 75])
   assert.deepEqual(getArticleProductSlots(blocks.slice(0, 8)), [])
 })
+
+test('the pricing guide keeps its price note and copyable quotation together', () => {
+  const blocks = Array.from({ length: 43 }, () => ({ type: 'paragraph' }))
+  for (const i of [11, 30, 35]) blocks[i].type = 'header'
+  for (const i of [32, 33]) blocks[i].type = 'quote'
+  assert.deepEqual(getArticleProductSlots(blocks), [9, 31])
+  assert.deepEqual(getArticleProductSlots(blocks, 'safety-shoes-factory-price'), [10, 34])
+})

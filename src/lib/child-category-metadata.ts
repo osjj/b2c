@@ -3,7 +3,7 @@ import type { AppLocale } from '@/i18n/routing'
 
 type PageMeta = Pick<CategorySeoContent, 'metaTitle' | 'metaDescription'>
 
-// The initial French translations copied these old defaults into the CMS.
+// Initial translations copied these old defaults into the CMS.
 // Ignore only those exact values, field by field, so future editorial overrides still win.
 const legacyFrenchDefaults: Partial<Record<string, PageMeta>> = {
   'welding-gloves': {
@@ -25,6 +25,10 @@ const legacyFrenchDefaults: Partial<Record<string, PageMeta>> = {
   'safety-boots': {
     metaTitle: 'Bottes de sécurité pour les sites industriels',
     metaDescription: 'Bottes de sécurité pour le travail sur les sites industriels. Comparez les modèles montant à la cheville et les modèles à mi-mollet.',
+  },
+  'safety-rain-boots': {
+    metaTitle: 'Bottes de sécurité imperméables en PVC',
+    metaDescription: 'Bottes de pluie de sécurité et bottes de type Wellington en PVC imperméable pour les équipes travaillant en milieu humide.',
   },
   'flame-resistant-coveralls': {
     metaTitle: 'Combinaisons résistantes aux flammes et antistatiques',
@@ -52,12 +56,22 @@ const legacyFrenchDefaults: Partial<Record<string, PageMeta>> = {
   },
 }
 
+const legacyDefaults: Partial<Record<AppLocale, Partial<Record<string, PageMeta>>>> = {
+  fr: legacyFrenchDefaults,
+  es: {
+    'safety-rain-boots': {
+      metaTitle: 'Botas de seguridad de PVC para la lluvia',
+      metaDescription: 'Consulte botas impermeables de PVC tipo Wellington para el trabajo bajo la lluvia. Compare la altura de la caña y las opciones con puntera de acero.',
+    },
+  },
+}
+
 export function resolveChildCategoryMetadata(
   category: { slug: string; metaTitle: string | null; metaDescription: string | null },
   content: PageMeta,
   locale: AppLocale,
 ): PageMeta {
-  const legacy = locale === 'fr' ? legacyFrenchDefaults[category.slug] : undefined
+  const legacy = legacyDefaults[locale]?.[category.slug]
   const title = category.metaTitle?.trim()
   const description = category.metaDescription?.trim()
   return {

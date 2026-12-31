@@ -11,10 +11,16 @@ import theme from '../tools-theme.module.css'
 import { ToolIntro } from '../tool-intro'
 import { ToolRelatedGuidesSection } from '@/components/store/tool-related-guides-section'
 import { TOOL_RELATED_GUIDES } from '@/lib/tool-related-guides'
-import { PPE_LOGO_ITEMS } from '@/lib/ppe-logo-preview/presets'
+import { getPpeLogoItem, PPE_LOGO_ITEMS } from '@/lib/ppe-logo-preview/presets'
 import { PpeLogoPreviewClient } from './preview-client'
 
 const PAGE_PATH = '/tools/ppe-logo-preview'
+
+const helmet = getPpeLogoItem('safety-helmet')
+const vest = getPpeLogoItem('hi-vis-vest')
+const jacket = getPpeLogoItem('hi-vis-jacket')
+const gloves = getPpeLogoItem('work-gloves')
+const printedTextiles = [vest, jacket, gloves]
 
 const PAGE_COPY = {
   en: {
@@ -37,13 +43,13 @@ const PAGE_COPY = {
     methodsHeading: 'OEM Branding Methods by PPE Type',
     methodsIntro:
       'Choose the right marking method for the shell, fabric, or knit substrate so your custom PPE with company logo stays legible through jobsite wear and industrial washing.',
-    tableHeaders: ['Method', 'Best PPE Items', 'Typical OEM MOQ', 'Durability & Practical Notes'],
+    tableHeaders: ['Method', 'Best PPE Items', 'Estimated OEM MOQ', 'Durability & Practical Notes'],
     methodRows: [
-      ['Pad Printing', 'ABS / HDPE safety helmets', '500 pcs', 'High-adhesion industrial ink made for curved helmet crowns without weakening shell polymers.'],
-      ['Industrial Decal', 'Safety helmets, multi-color or reflective marks', '500 pcs', 'Weatherproof adhesive film for gradients, safety badges, or high-visibility side emblems.'],
-      ['Heat Transfer', 'Hi-vis vests, work jackets, coated work gloves', '500 pcs / 1,000+ pairs', 'Sharp small text and multi-color logos; keeps waterproof seams intact without needle holes.'],
-      ['Screen Print', 'Hi-vis vests, workwear, knit work gloves', '500 pcs / 1,000+ pairs', 'Cost-effective for 1–3 solid spot colors on large contractor orders and repeat replenishments.'],
-      ['Embroidery', 'Hi-vis jackets, heavy twill workwear', '300–500 pcs', 'Premium textured finish built for repeated laundering; confirm FR thread or taped-seam backing when required.'],
+      ['Pad Printing', 'ABS / HDPE safety helmets', [helmet], 'High-adhesion industrial ink made for curved helmet crowns without weakening shell polymers.'],
+      ['Industrial Decal', 'Safety helmets, multi-color or reflective marks', [helmet], 'Weatherproof adhesive film for gradients, safety badges, or high-visibility side emblems.'],
+      ['Heat Transfer', 'Hi-vis vests, work jackets, coated work gloves', printedTextiles, 'Sharp small text and multi-color logos; keeps waterproof seams intact without needle holes.'],
+      ['Screen Print', 'Hi-vis vests, work jackets, knit work gloves', printedTextiles, 'Cost-effective for 1–3 solid spot colors on large contractor orders and repeat replenishments.'],
+      ['Embroidery', 'Hi-vis jackets, heavy twill workwear', [jacket], 'Premium textured finish built for repeated laundering; confirm FR thread or taped-seam backing when required.'],
     ],
     placementEyebrow: 'Placement Guide',
     placementHeading: 'PPE & Workwear Logo Placement Guidelines',
@@ -89,7 +95,7 @@ const PAGE_COPY = {
       },
       {
         q: 'What is the minimum order quantity (MOQ) for custom logo PPE?',
-        a: 'Typical OEM minimums start around 300–500 pieces for safety helmets, hi-vis vests, and reflective jackets, and 1,000–3,000 pairs for coated work gloves, depending on model and printing method. Confirm exact MOQ in your quotation.',
+        a: `For planning, allow ${helmet.typicalMoq.en} for safety helmets, ${vest.typicalMoq.en} for hi-vis vests, ${jacket.typicalMoq.en} for reflective jackets and ${gloves.typicalMoq.en} for work gloves. Confirm the minimum for your model, marking method and packaging in the quote.`,
       },
       {
         q: 'Will adding a logo affect EN ISO 20471, ANSI 107, or ANSI Z89.1 compliance?',
@@ -130,11 +136,11 @@ const PAGE_COPY = {
       'Choisissez le procédé adapté à la coque, au tissu ou au support tricoté afin que votre marquage résiste au chantier et aux lavages industriels.',
     tableHeaders: ['Technique', 'EPI recommandés', 'MOQ indicatif', 'Durabilité & conseils pratiques'],
     methodRows: [
-      ['Tampographie', 'Casques de chantier ABS / PEHD', '500 pièces', 'Encre industrielle haute adhérence pour coques courbées, sans fragiliser les polymères.'],
-      ['Autocollant industriel', 'Casques, logos multicolores ou réfléchissants', '500 pièces', 'Film adhésif résistant aux intempéries pour dégradés, badges de sécurité ou marquages latéraux.'],
-      ['Transfert thermique', 'Gilets HV, vestes de travail, gants enduits', '500 pièces / 1 000+ paires', 'Textes fins et logos multicolores nets ; préserve l’étanchéité des coutures sans perforation.'],
-      ['Sérigraphie', 'Gilets HV, vêtements de travail, gants tricotés', '500 pièces / 1 000+ paires', 'Solution économique pour 1 à 3 couleurs unies sur commandes en volume et réassorts.'],
-      ['Broderie', 'Vestes HV, vêtements de travail épais', '300 à 500 pièces', 'Rendu texturé durable au lavage industriel ; valider fil ignifugé ou renfort étanche si nécessaire.'],
+      ['Tampographie', 'Casques de chantier ABS / PEHD', [helmet], 'Encre industrielle haute adhérence pour coques courbées, sans fragiliser les polymères.'],
+      ['Autocollant industriel', 'Casques, logos multicolores ou réfléchissants', [helmet], 'Film adhésif résistant aux intempéries pour dégradés, badges de sécurité ou marquages latéraux.'],
+      ['Transfert thermique', 'Gilets HV, vestes de travail, gants enduits', printedTextiles, 'Textes fins et logos multicolores nets ; préserve l’étanchéité des coutures sans perforation.'],
+      ['Sérigraphie', 'Gilets HV, vestes de travail, gants tricotés', printedTextiles, 'Solution économique pour 1 à 3 couleurs unies sur commandes en volume et réassorts.'],
+      ['Broderie', 'Vestes HV, vêtements de travail épais', [jacket], 'Rendu texturé durable au lavage industriel ; valider fil ignifugé ou renfort étanche si nécessaire.'],
     ],
     placementEyebrow: 'Guide d’emplacement',
     placementHeading: 'Emplacements et dimensions de logo recommandés sur EPI',
@@ -180,7 +186,7 @@ const PAGE_COPY = {
       },
       {
         q: 'Quelle est la quantité minimale (MOQ) pour des EPI avec logo personnalisé ?',
-        a: 'Les minimums OEM démarrent généralement autour de 300 à 500 pièces pour les casques, gilets et vestes haute visibilité, et 1 000 à 3 000 paires pour les gants enduits, selon le modèle et le procédé.',
+        a: `À titre indicatif, comptez ${helmet.typicalMoq.fr} pour les casques, ${vest.typicalMoq.fr} pour les gilets haute visibilité, ${jacket.typicalMoq.fr} pour les vestes réfléchissantes et ${gloves.typicalMoq.fr} pour les gants de travail. Faites confirmer le minimum sur le devis selon le modèle, le procédé de marquage et le conditionnement.`,
       },
       {
         q: 'Le marquage peut-il affecter la conformité EN ISO 20471, ANSI 107 ou EN 397 ?',
@@ -220,13 +226,13 @@ const PAGE_COPY = {
     methodsHeading: 'Técnicas de marcaje OEM por tipo de EPP',
     methodsIntro:
       'Elige el método adecuado para la carcasa, el tejido o el soporte de punto para que el logotipo permanezca legible frente al uso en obra y el lavado industrial.',
-    tableHeaders: ['Técnica', 'Artículos EPP recomendados', 'MOQ OEM habitual', 'Durabilidad y notas prácticas'],
+    tableHeaders: ['Técnica', 'Artículos EPP recomendados', 'MOQ OEM orientativo', 'Durabilidad y notas prácticas'],
     methodRows: [
-      ['Tampografía', 'Cascos de seguridad ABS / HDPE', '500 unidades', 'Tinta industrial de alta adherencia diseñada para carcasas curvas sin debilitar el polímero.'],
-      ['Calcomanía industrial', 'Cascos, diseños multicolores o reflectantes', '500 unidades', 'Película adhesiva impermeable ideal para degradados, insignias de seguridad o emblemas laterales.'],
-      ['Transferencia térmica', 'Chalecos AV, chaquetas de trabajo, guantes recubiertos', '500 unidades / 1.000+ pares', 'Textos pequeños y logotipos multicolores nítidos; mantiene intactas las costuras impermeables sin perforaciones.'],
-      ['Serigrafía', 'Chalecos AV, ropa de trabajo, guantes tejidos', '500 unidades / 1.000+ pares', 'Solución económica de 1 a 3 colores planos para grandes pedidos de contratistas y reposiciones periódicas.'],
-      ['Bordado', 'Chaquetas AV, ropa de trabajo de sarga gruesa', '300–500 unidades', 'Acabado texturizado duradero al lavado industrial; confirmar hilo ignífugo o respaldo sellado cuando corresponda.'],
+      ['Tampografía', 'Cascos de seguridad ABS / HDPE', [helmet], 'Tinta industrial de alta adherencia diseñada para carcasas curvas sin debilitar el polímero.'],
+      ['Calcomanía industrial', 'Cascos, diseños multicolores o reflectantes', [helmet], 'Película adhesiva impermeable ideal para degradados, insignias de seguridad o emblemas laterales.'],
+      ['Transferencia térmica', 'Chalecos AV, chaquetas de trabajo, guantes recubiertos', printedTextiles, 'Textos pequeños y logotipos multicolores nítidos; mantiene intactas las costuras impermeables sin perforaciones.'],
+      ['Serigrafía', 'Chalecos AV, chaquetas de trabajo, guantes tejidos', printedTextiles, 'Solución económica de 1 a 3 colores planos para grandes pedidos de contratistas y reposiciones periódicas.'],
+      ['Bordado', 'Chaquetas AV, ropa de trabajo de sarga gruesa', [jacket], 'Acabado texturizado duradero al lavado industrial; confirmar hilo ignífugo o respaldo sellado cuando corresponda.'],
     ],
     placementEyebrow: 'Guía de ubicación',
     placementHeading: 'Guía de ubicación de logotipos en EPP y ropa de trabajo',
@@ -272,7 +278,7 @@ const PAGE_COPY = {
       },
       {
         q: '¿Cuál es la cantidad mínima de pedido (MOQ) para EPP con logotipo personalizado?',
-        a: 'Los mínimos OEM habituales parten de 300–500 unidades para cascos, chalecos y chaquetas de alta visibilidad, y de 1.000–3.000 pares para guantes recubiertos, según modelo y técnica.',
+        a: `Como referencia, calcula ${helmet.typicalMoq.es} para cascos de seguridad, ${vest.typicalMoq.es} para chalecos de alta visibilidad, ${jacket.typicalMoq.es} para chaquetas reflectantes y ${gloves.typicalMoq.es} para guantes de trabajo. Confirma en la cotización el mínimo según el modelo, la técnica de marcaje y el empaque.`,
       },
       {
         q: '¿Agregar un logotipo afecta el cumplimiento de EN ISO 20471, ANSI 107 o ANSI Z89.1?',
@@ -396,7 +402,13 @@ export default async function PpeLogoPreviewPage({ params }: LocalePageProps) {
                   <tr key={row[0]} className="border-b border-border/70">
                     <td className="px-4 py-3 font-bold text-foreground">{row[0]}</td>
                     <td className="px-4 py-3 text-muted-foreground">{row[1]}</td>
-                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-foreground">{row[2]}</td>
+                    <td className="px-4 py-3 font-semibold text-foreground">
+                      {row[2].map(item => (
+                        <span className="block whitespace-nowrap" key={item.id}>
+                          {row[2].length > 1 && `${item.shortName[typedLocale]} · `}{item.typicalMoq[typedLocale]}
+                        </span>
+                      ))}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{row[3]}</td>
                   </tr>
                 ))}
@@ -471,7 +483,7 @@ export default async function PpeLogoPreviewPage({ params }: LocalePageProps) {
                     />
                   </div>
                   <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                    MOQ {item.typicalMoq[typedLocale]}
+                    {copy.tableHeaders[2]} · {item.typicalMoq[typedLocale]}
                   </p>
                   <h3 className="mt-1 text-base font-bold text-foreground">{item.name[typedLocale]}</h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{item.subtitle[typedLocale]}</p>

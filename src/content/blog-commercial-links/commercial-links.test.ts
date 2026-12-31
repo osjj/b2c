@@ -65,3 +65,30 @@ test('receiving checklist separates the mid-article packing example from the glo
     assert.equal(links?.featuredCategory?.href, '/categories/hand-protection')
   }
 })
+
+test('safety shoe pricing guide compares two models before the wholesale order card in each language', () => {
+  const slug = 'safety-shoes-factory-price'
+  const titles = new Set<string>()
+  const quoteLabels = new Set<string>()
+  for (const locale of ['en', 'fr', 'es'] as const) {
+    const links = getBlogCommercialLinks(slug, locale)
+    assert.ok(links?.inlineCategory && links.featuredCategory, locale)
+    assert.equal(links.inlineCategory.href, '/categories/foot-protection/safety-shoes')
+    assert.equal(links.featuredCategory.href, '/wholesale-ppe')
+    assert.equal(links.solution.href, '/solutions/construction-site-ppe-solution')
+    assert.deepEqual(links.products.map(product => product.href), [
+      '/products/s3-black-cowhide-steel-toe-safety-shoes',
+      '/products/grey-yellow-mesh-steel-toe-safety-shoes',
+    ])
+    assert.ok(links.resources?.some(link => link.href === '/tools/footwear-size-allocation'))
+    assert.equal(links.cta.href, '/quote')
+    assert.match(links.cta.label, /100.*300/)
+    for (const link of [links.inlineCategory, links.featuredCategory, ...links.products, links.cta]) {
+      assert.equal(link.source, `blog-${slug}`)
+    }
+    titles.add(links.inlineCategory.title)
+    quoteLabels.add(links.cta.label)
+  }
+  assert.equal(titles.size, 3)
+  assert.equal(quoteLabels.size, 3)
+})

@@ -80,14 +80,22 @@ const HEARING_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
   ctaLabel: 'Explorar EPP auditivo al por mayor',
 }
 
-const WHOLESALE_PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
-  eyebrow: 'Catálogo integral de EPP / EPI al por mayor',
-  title: 'Consolide pedidos de EPP multicategoría en un solo envío al por mayor',
-  description:
-    'Abastezca cascos de seguridad, guantes de trabajo, botas de seguridad, ropa de trabajo de alta visibilidad, respiradores, protección ocular y arneses anticaídas directo de un solo proveedor B2B de EPP con opciones de logotipo OEM y MOQ escalonado.',
-  highlights: ['EPP industrial de pies a cabeza', 'Suministro consolidado en contenedor', 'Logotipo OEM y MOQ escalonado'],
+const PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Catálogo de EPP',
+  title: 'Compare equipos de protección para cada tarea',
+  description: 'Explore cascos, guantes, calzado, ropa de trabajo y equipos anticaídas por categoría. Revise las especificaciones de cada modelo según las necesidades de la obra antes de elegir tallas y cantidades.',
+  highlights: ['Categorías', 'Especificaciones', 'Tallas disponibles'],
   href: '/products',
-  ctaLabel: 'Explorar catálogo completo de EPP al por mayor',
+  ctaLabel: 'Explorar el catálogo de EPP',
+}
+
+const WHOLESALE_PPE_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'EPP al por mayor',
+  title: 'Planifique un envío mixto de EPP',
+  description: 'Compare los mínimos por modelo y las cantidades de cajas para contenedores 20GP y 40HQ. Descargue el formulario de pedido para solicitar una cotización según su destino.',
+  highlights: ['Pedidos mínimos', 'Contenedores mixtos', 'Formulario de pedido'],
+  href: '/wholesale-ppe',
+  ctaLabel: 'Planificar un pedido al por mayor',
 }
 
 const WELDING_GLOVES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
@@ -273,7 +281,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'ppe-sample-approval-pre-shipment-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Abastecimiento de EPP para minería y canteras',
@@ -491,6 +499,43 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       {
         href: '/downloads/ppe-size-standards-planning-sheet.xlsx',
         label: 'Hoja de tallas',
+      },
+    ],
+  },
+  'safety-shoes-factory-price': {
+    inlineCategory: {
+      eyebrow: 'Calzado de seguridad al por mayor',
+      title: 'Compare precios para 100 y 300 pares',
+      description:
+        'Elija un modelo e indique cuántos pares necesita de cada talla. Pida ambos precios con el mismo material de corte, la misma suela y el mismo embalaje para calcular el ahorro del pedido de 300 pares.',
+      highlights: ['Material del corte', 'Tipo de suela', 'Pares por talla'],
+      href: '/categories/foot-protection/safety-shoes',
+      ctaLabel: 'Comparar calzado de seguridad',
+    },
+    featuredCategory: WHOLESALE_PPE_CARD,
+    solution: {
+      href: '/solutions/construction-site-ppe-solution',
+      label: 'EPP para equipos de construcción',
+    },
+    categories: [
+      { href: '/categories/foot-protection/safety-shoes', label: 'Modelos de calzado de seguridad' },
+      { href: '/categories/foot-protection', label: 'Todo el calzado de protección' },
+    ],
+    products: [
+      {
+        href: '/products/s3-black-cowhide-steel-toe-safety-shoes',
+        label: 'Botas S3 T802 de cuero vacuno negro grabado con puntera de acero',
+      },
+      {
+        href: '/products/grey-yellow-mesh-steel-toe-safety-shoes',
+        label: 'Zapatos de malla gris y amarilla con puntera de acero',
+      },
+    ],
+    cta: { href: '/quote', label: 'Solicitar precios para 100 y 300 pares' },
+    resources: [
+      {
+        href: '/tools/footwear-size-allocation',
+        label: 'Distribuir los pares por talla',
       },
     ],
   },
@@ -845,7 +890,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'bulk-construction-ppe-procurement': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Solución de EPP para construcción al por mayor',
@@ -889,7 +934,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-ppe-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Solución integral de EPP para construcción',
@@ -1284,7 +1329,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'contractor-ppe-kit-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Solución de kits de EPP para contratistas de construcción',
@@ -1326,7 +1371,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'contractor-ppe-supplier-bulk-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: 'Solución de abastecimiento de EPP al por mayor para contratistas',
@@ -1484,7 +1529,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-ppe-checklist-by-task': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Solución de EPP para minería y canteras',
@@ -1652,7 +1697,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'open-pit-vs-underground-mining-ppe': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: 'Solución de EPP para minería y canteras',

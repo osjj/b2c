@@ -365,7 +365,7 @@ async function CategorySection({ categoryData, locale }: { locale: AppLocale; ca
               activeSubcategories={roots.get(category.slug)?.children ?? []}
             />
           ))}
-          <Link className={`${industrial.category} ${motionStyles.hazardCard}`} href="/about#oem-odm">
+          <Link className={`${industrial.category} ${motionStyles.hazardCard}`} href="/oem-custom-ppe">
             <ViewportImage
               frameClassName={`${industrial.categoryImage} ${industrial.categoryShowroom}`}
               rootMargin={CATEGORY_IMAGE_MARGIN}
@@ -390,8 +390,8 @@ async function CategorySection({ categoryData, locale }: { locale: AppLocale; ca
 
 const getProcurementLinks = (t: CopyTranslator<'Home'>) => ([
   { title: t('exploreOurFoshanPpeFactory'), href: "/about#factory" },
-  { title: t('certificationsTestReports'), href: "/about#certifications" },
-  { title: t('oemOdmCapabilities'), href: "/about#oem-odm" },
+  { title: t('certificationsTestReports'), href: "/quality-certifications" },
+  { title: t('oemOdmCapabilities'), href: "/oem-custom-ppe" },
   { title: t('ppeProcurementCases'), href: "/cases" },
 ])
 
@@ -442,8 +442,8 @@ function WhyUsSection() {
       t('sevenProductionLinesAnd100TechniciansSupportRepeatOrdersOem'),
     ],
     [t('strictQualityInspection'), t('batchInspectionDocumentationSupportAndProductStandardsAlignedToBuyer')],
-    [t('oemOdmFrom500Units'), t('customBrandingPackagingAndProductDevelopmentMinimum500PairsFor')],
-    [t('fastGlobalDelivery'), t('ddpFobCifTo50CountriesLeadTime24')],
+    [t('oemOdm'), t('oemOrderMinimum')],
+    [t('internationalShipping'), t('orderAndTransitTimes')],
   ]
 
   return (
@@ -581,7 +581,7 @@ function FactoryFullSection() {
         <dl className={`${manufacturing.metrics} ${motionStyles.gaugeMetrics}`} data-motion-reveal="true">
           {[
             { value: "7", label: t('productionLines'), gauge: 0.78 },
-            { value: "500+", label: t('oemMoq'), gauge: 0.66 },
+            { value: "50+", label: t('exportCountries'), gauge: 0.74 },
             { value: "100+", label: t('technicians'), gauge: 0.84 },
             { value: t('22Yr'), label: t('inOperation'), gauge: 0.94 },
           ].map(({ value, label, gauge }) => (
@@ -1050,6 +1050,12 @@ function QuoteBand() {
             href="#home-quote-form"
           >{t('requestAQuote')}{' '}<MoveRight aria-hidden="true" size={18} />
           </a>
+          <Link
+            className={`${industrial.action} ${industrial.quoteBandSecondary} ${motionStyles.actionSheen}`}
+            href="/wholesale-ppe"
+          >
+            {t('wholesaleGuide')} <MoveRight aria-hidden="true" size={18} />
+          </Link>
           <a
             className={`${industrial.action} ${industrial.quoteBandSecondary} ${motionStyles.actionSheen}`}
             href="https://shop.laifappe.com/LAIFA_PPE_catalog.pdf"
@@ -1076,7 +1082,7 @@ function QuoteSection() {
           <div className={industrial.quotePromises}>
             {[
               ["\u2014 01", t('itemizedQuotation'), t('unitPricePackagingShippingAndDutiesAllLineItemed')],
-              ["\u2014 02", t('freeProductSamples'), t('verifiedBuyersReceiveFreeSamplesWithin5BusinessDays')],
+              ["\u2014 02", t('sampleRequests'), t('sampleRequestTerms')],
               ["\u2014 03", t('dedicatedAccountManager'), t('onePointOfContactFromQuoteThroughToDelivery')],
             ].map(([number, title, description]) => (
               <div key={number}>
@@ -1172,7 +1178,7 @@ function OemOdmSection({ locale }: { locale: AppLocale }) {
       <ul className={manufacturing.oemProof}>
         <li>{t('brandingSamplesAvailable')}</li>
         <li>{t('packagingMockupsSupported')}</li>
-        <li>{t('pilotOrdersAccepted')}</li>
+        <li>{t('pilotOrderOptions')}</li>
         <li>{t('repeatProgramsManaged')}</li>
       </ul>
       <HomeLogoPreviewStrip locale={locale} />
@@ -1235,8 +1241,9 @@ export function NewHomeFooter() {
             <h3>{t('company')}</h3>
             <Link href="/about">{t('aboutUs')}</Link>
             <Link href="/about#factory">{t('ourFactory')}</Link>
-            <Link href="/about#certifications">{t('certifications')}</Link>
-            <Link href="/about#oem-odm">{t('oemOdm')}</Link>
+            <Link href="/wholesale-ppe">{t('wholesalePpe')}</Link>
+            <Link href="/quality-certifications">{t('qualityCertifications')}</Link>
+            <Link href="/oem-custom-ppe">{t('oemCustomPpe')}</Link>
             <Link href="/cases">{t('procurementCases')}</Link>
             <Link href="/blog">{t('newsBlog')}</Link>
           </nav>

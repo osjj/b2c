@@ -6,9 +6,18 @@ import { categorySeoPages as es } from './es'
 
 const priorityChildren = [
   'welding-gloves', 'cut-resistant-gloves', 'nitrile-coated-gloves',
-  'safety-shoes', 'safety-boots', 'flame-resistant-coveralls', 'disposable-coveralls',
+  'safety-shoes', 'safety-boots', 'safety-rain-boots', 'flame-resistant-coveralls', 'disposable-coveralls',
   'safety-harness', 'safety-vests', 'hi-vis-workwear', 'half-face-respirators',
 ]
+
+test('safety rain boots have a localized header and a separate bulk quote entry point', () => {
+  for (const pages of [en, fr, es]) {
+    const boots = pages['safety-rain-boots']
+    assert.ok(boots.headingTitle && boots.heroDescription && boots.topSummary)
+    assert.match(boots.metaTitle, /PVC.+S4.+S5/)
+    assert.equal(boots.topSummary.ctaHref, '/quote?source=category-safety-rain-boots')
+  }
+})
 
 for (const slug of priorityChildren) {
   test(`${slug} has equivalent, localized purchasing comparisons and a distinct quote source`, () => {

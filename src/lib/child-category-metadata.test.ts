@@ -29,3 +29,31 @@ test('identical text on a different category or locale is not treated as a stale
   assert.deepEqual(resolveChildCategoryMetadata({ ...old, slug: 'safety-rain-boots' }, commercial, 'fr'), original)
   assert.deepEqual(resolveChildCategoryMetadata(old, commercial, 'en'), original)
 })
+
+const rainBootDefaults = {
+  fr: {
+    metaTitle: 'Bottes de sécurité imperméables en PVC',
+    metaDescription: 'Bottes de pluie de sécurité et bottes de type Wellington en PVC imperméable pour les équipes travaillant en milieu humide.',
+  },
+  es: {
+    metaTitle: 'Botas de seguridad de PVC para la lluvia',
+    metaDescription: 'Consulte botas impermeables de PVC tipo Wellington para el trabajo bajo la lluvia. Compare la altura de la caña y las opciones con puntera de acero.',
+  },
+}
+
+for (const locale of ['fr', 'es'] as const) {
+  test(`only exact ${locale} safety rain boot defaults yield to the localized wholesale metadata`, () => {
+    const defaults = rainBootDefaults[locale]
+    const category = { slug: 'safety-rain-boots', ...defaults }
+    const { metaTitle, metaDescription } = getCategorySeoContent({ ...category, name: 'PVC' }, null, locale)
+    const current = { metaTitle, metaDescription }
+    assert.match(metaTitle, /S4.+S5/)
+    assert.deepEqual(resolveChildCategoryMetadata(category, current, locale), current)
+    assert.deepEqual(resolveChildCategoryMetadata({ ...category, metaTitle: 'PVC 2027' }, current, locale),
+      { ...current, metaTitle: 'PVC 2027' })
+    assert.deepEqual(resolveChildCategoryMetadata({ ...category, metaDescription: 'PVC 2027' }, current, locale),
+      { ...current, metaDescription: 'PVC 2027' })
+    assert.deepEqual(resolveChildCategoryMetadata({ ...category, slug: 'safety-boots' }, current, locale), defaults)
+    assert.deepEqual(resolveChildCategoryMetadata(category, current, locale === 'fr' ? 'es' : 'fr'), defaults)
+  })
+}

@@ -47,8 +47,8 @@ export async function generateMetadata({ params: routeParams, searchParams }: Pr
   const search = typeof params.search === 'string' ? params.search : ''
   const page = normalizeCategoryPage(params.page)
 
-  let title = t('wholesalePPEProductsSafetyEquipment')
-  let description = t('browsePPEProductsFromLaifappeForBulkSourcing')
+  let title = t('catalogTitle')
+  let description = t('catalogDescription')
 
   if (search) {
     title = t('searchResultsForArg1', { arg1: search })
@@ -143,8 +143,8 @@ export default async function ProductsPage({ params: routeParams, searchParams }
             <div className={styles.heroStripes} aria-hidden="true">
               <span /><span /><span />
             </div>
-            <h1 className={styles.heroTitle}>{t('allProductsPrefix')} <span>{t('products')}</span></h1>
-            <p className={styles.heroDescription}>{t('workSafetyEquipment')}<br />{t('forIndustrialBuyers')}</p>
+            <h1 className={styles.heroTitle}>{t.rich('catalogHeading', { span: text => <span>{text}</span> })}</h1>
+            <p className={styles.heroDescription}>{t('catalogIntro')}</p>
             <a href="#catalog-products" className={styles.browseButton}>{t('browseProducts')} <ArrowRight size={19} aria-hidden="true" />
             </a>
           </div>
@@ -160,6 +160,12 @@ export default async function ProductsPage({ params: routeParams, searchParams }
         </header>
       ) : (
         <h1 className={styles.categoryTitle}>{search ? t('searchResultsForArg1', { arg1: search }) : t('allProducts')}</h1>
+      )}
+      {showOverview && (
+        <Link href="/wholesale-ppe" className={styles.wholesaleGuide}>
+          {t('wholesaleGuide')}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       )}
       {showOverview && featuredProducts.length > 0 && (
         <section className={styles.featureSection} aria-labelledby="featured-products">

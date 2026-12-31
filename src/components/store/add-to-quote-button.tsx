@@ -76,7 +76,7 @@ export function AddToQuoteButton({
       item_name: productName,
       item_sku: sku,
       quantity: amount,
-      source: 'product_add_to_quote',
+      cta_source: 'product_add_to_quote',
     })
     setIsAdded(true)
     setTimeout(() => setIsAdded(false), 2000)

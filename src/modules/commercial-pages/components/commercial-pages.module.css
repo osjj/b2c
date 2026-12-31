@@ -1,0 +1,401 @@
+.page {
+  --pad: clamp(16px, 2.5vw, 36px);
+  overflow-wrap: anywhere;
+}
+
+.page :is(a, button, summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page nav a,
+.comparison a,
+.related a,
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+}
+
+.page svg {
+  flex: none;
+}
+
+.page .hero h1 {
+  font-size: clamp(2rem, 5vw, 4.6rem);
+  line-height: .99;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+@media (min-width: 861px) {
+  .page .hero {
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  }
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.65rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+
+.summary,
+.resources,
+.inspection,
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--pad);
+  align-items: center;
+}
+
+.summary {
+  border-left: 5px solid var(--accent);
+  padding: var(--pad);
+  background: var(--surface);
+}
+
+.page :is(.comparison, .resources, .process, .faq, .inquiry),
+.page .comparison ~ .summary {
+  margin-top: var(--section-gap);
+}
+
+.page .comparison + aside {
+  margin-top: 1.5rem;
+}
+
+.summary p,
+.note,
+.estimate,
+.faq p,
+.process p,
+.resources p,
+.audit dd {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.comparison table,
+.process ol {
+  width: 100%;
+  margin-top: clamp(16px, 2vw, 26px);
+}
+
+.comparison table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.comparison :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: .95rem var(--pad);
+  vertical-align: middle;
+  text-align: start;
+  line-height: 1.45;
+}
+
+.comparison thead {
+  color: var(--surface);
+  background: var(--ink);
+}
+
+.comparison thead th:first-child {
+  width: 26%;
+}
+
+.comparison thead th:nth-child(2) {
+  width: 31%;
+}
+
+.comparison tbody tr:nth-child(odd) {
+  background: var(--surface);
+}
+
+.comparison tbody th:has(a) {
+  padding-block: .35rem;
+}
+
+.comparison td span {
+  display: none;
+}
+
+.comparison a,
+.related a {
+  color: var(--accent);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+.comparison a:hover,
+.related a:hover {
+  color: var(--ink);
+}
+
+.estimate,
+.note {
+  margin-top: 1rem;
+  max-width: 104ch;
+  font-size: .95rem;
+}
+
+.resources {
+  padding: var(--pad);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.resources p {
+  margin-top: .8rem;
+  color: #e0d8ce;
+}
+
+.resources > a {
+  justify-self: end;
+}
+
+.resources :is(a, button):focus-visible {
+  outline-color: var(--surface);
+}
+
+.links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.links a {
+  justify-content: space-between;
+  padding: .75rem;
+  border: 1px solid #8f867a;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.links a:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.links a[download] {
+  justify-content: flex-start;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.links a[download]:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+.process ol,
+.audit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.process li {
+  padding: 1.25rem;
+  border-top: 3px solid var(--accent);
+  background: var(--surface);
+}
+
+.process li span,
+.audit dt {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.process h3 {
+  margin-block: .8rem .45rem;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  font-weight: 750;
+}
+
+.audit {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 1rem var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+
+.audit dd {
+  font-size: .9rem;
+}
+
+.inspection {
+  margin-top: var(--pad);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.inspection p {
+  max-width: 40ch;
+  font-size: clamp(1.15rem, 2vw, 1.7rem);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.faq {
+  align-items: start;
+  padding-top: var(--pad);
+  border-top: 2px solid var(--ink);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 52px;
+  padding-block: 1rem;
+  font-weight: 750;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary:hover,
+.faq details[open] summary {
+  color: var(--accent);
+}
+
+.faq details[open] svg {
+  transform: rotate(45deg);
+}
+
+.faq p {
+  padding-bottom: 1.25rem;
+}
+
+.brief {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--pad);
+  color: var(--surface);
+  background: var(--ink);
+}
+
+.brief p:first-child {
+  color: #ffad85;
+}
+
+.brief p + p {
+  margin-block: 0 var(--pad);
+  font-size: clamp(1.35rem, 2.4vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -.03em;
+}
+
+.brief dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 1.1rem;
+  border-top: 1px solid #736b60;
+}
+
+.brief dl > div:nth-child(odd) {
+  border: 0;
+  padding-left: 0;
+}
+
+.related {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem var(--pad);
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.related p {
+  margin-right: auto;
+  font-weight: 750;
+}
+
+@media (max-width: 860px) {
+  .page .hero h1 {
+    font-size: clamp(2rem, 9.2vw, 4rem);
+  }
+
+  .summary,
+  .resources,
+  .inspection,
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resources > a {
+    justify-self: start;
+  }
+
+  .audit {
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .comparison thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .comparison :is(table, tbody, tr, th, td) {
+    display: block;
+    width: 100%;
+  }
+
+  .comparison tbody tr {
+    padding: 1rem;
+    border-top: 2px solid var(--ink);
+  }
+
+  .comparison :is(th, td) {
+    border: 0;
+    padding: 0;
+  }
+
+  .comparison tbody th:has(a) {
+    padding-block: 0;
+  }
+
+  .comparison td span {
+    display: block;
+    margin-top: .6rem;
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 700;
+  }
+
+  .links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .related {
+    display: grid;
+    gap: 0;
+  }
+}

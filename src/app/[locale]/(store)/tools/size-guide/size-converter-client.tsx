@@ -94,7 +94,7 @@ export function SizeConverter() {
         size_system: teamSystem,
         spare_percent: sparePercent,
         crew_profile: profileLabel,
-        source: 'tool-size-guide',
+        cta_source: 'tool-size-guide',
       })
       startRfqNavigation(() => router.push(handoffUrl))
     } catch (error) {

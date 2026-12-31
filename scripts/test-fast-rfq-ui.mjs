@@ -130,7 +130,8 @@ assert.equal(calls[5].submissionId, calls[3].submissionId)
 assert.equal(state.events.length, 1, 'Only a confirmed fast RFQ is counted')
 assert.equal(state.events[0].event, 'rfq_form_submit')
 assert.equal(state.events[0].inquiry_id, calls[5].submissionId)
-assert.equal(state.events[0].source, 'other')
+assert.equal(state.events[0].cta_source, 'other')
+assert.ok(!('source' in state.events[0]))
 assert.equal(calls[5].source, 'procurement-checklist', 'The saved record retains internal attribution')
 assert.equal(state.events[0].page_location, 'https://www.laifappe.com/quote')
 assert.doesNotMatch(JSON.stringify(state.events[0]), /buyer@example|Please quote|procurement-checklist/)
@@ -164,16 +165,23 @@ release()
 await pending
 
 globalThis.fetch = async (_url, options) => {
-  const { submissionId } = JSON.parse(options.body)
-  return { ok: true, json: async () => ({ success: true, inquiryId: submissionId }) }
+  const submission = JSON.parse(options.body)
+  calls.push(submission)
+  return { ok: true, json: async () => ({ success: true, inquiryId: submission.submissionId }) }
 }
-for (const source of ['tool-size-guide', 'tool-footwear-size-allocation', 'tool-glove-marking-decoder', 'tool-size-guide?buyer=private@example.test']) {
+for (const source of [
+  'tool-size-guide', 'tool-footwear-size-allocation', 'tool-glove-marking-decoder',
+  'page-wholesale-ppe', 'category-safety-rain-boots', 'tool-size-guide?buyer=private@example.test',
+]) {
   formSource = source
   change('email', 'buyer@example.test')
   change('message', 'Please quote gloves.')
   await submit()
+  assert.equal(calls.at(-1).source, source, 'The API receives the original RFQ source')
+  assert.ok(!('cta_source' in calls.at(-1)))
   const event = state.events.at(-1)
-  assert.equal(event.source, source.includes('?') ? 'other' : source)
+  assert.equal(event.cta_source, source.includes('?') ? 'other' : source)
+  assert.ok(!('source' in event))
   assert.doesNotMatch(JSON.stringify(event), /private@example|Please quote/)
 }
 

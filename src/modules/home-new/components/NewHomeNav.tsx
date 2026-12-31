@@ -32,6 +32,7 @@ function canWarmBlog() {
 const getNavLinks = (t: CopyTranslator<'Home'>) => ([
   { href: "/", label: t('home') },
   { href: "/products", label: t('products') },
+  { href: "/wholesale-ppe", label: t('wholesale') },
   { href: "/cases", label: t('procurementCases') },
   { href: "/tools", label: t('tools') },
   { href: "/blog", label: t('blog') },
@@ -148,6 +149,10 @@ function NewHomeNavContent({ categories, alternatePaths, pathname }: NewHomeNavP
     }
 
     if (href === "/products" && (pathname === "/categories" || pathname.startsWith("/categories/"))) {
+      return true
+    }
+
+    if (href === "/wholesale-ppe" && (pathname === "/oem-custom-ppe" || pathname === "/quality-certifications")) {
       return true
     }
 

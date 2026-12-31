@@ -427,7 +427,7 @@ export function QuoteRequestForm({
         form_id: "quote_request_form",
         quote_type: "fast_rfq",
         inquiry_id: payload.inquiryId || submissionId,
-        source: submissionSource,
+        cta_source: submissionSource,
       })
       clearRecentAttributionSource()
     } catch {

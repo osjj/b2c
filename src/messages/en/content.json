@@ -3,6 +3,11 @@
   "thisProcurementCaseIsNotAvailable": "This procurement case is not available.",
   "home": "Home",
   "procurementCases": "Procurement cases",
+  "miningOrder": {
+    "wholesale": "South African mining case study · Selected quantities from a mixed PPE order",
+    "oem": "South African mining case study · Logo placement on helmets and workwear",
+    "footwear": "South African mining case study · Rain boots and safety shoes in one order"
+  },
   "arg1PageArg2": "{arg1} · Page {arg2}",
   "breadcrumb": "Breadcrumb",
   "blog": "Blog",

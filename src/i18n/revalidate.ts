@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { miningOrderPath, miningOrderPlacements } from '@/lib/cases/mining-order'
 import { nonDefaultLocales, routing, type NonDefaultLocale } from './routing'
 
 export function publishedPathsCacheTag(locale: NonDefaultLocale) {
@@ -24,5 +25,10 @@ export function revalidateStorefrontPath(path: string, type?: 'layout' | 'page',
   }
   for (const current of routing.locales) {
     revalidatePath(`/${current}${path === '/' ? '' : path}`, type)
+    if (path === miningOrderPath) {
+      for (const placement of Object.values(miningOrderPlacements)) {
+        revalidatePath(`/${current}${placement.path}`)
+      }
+    }
   }
 }

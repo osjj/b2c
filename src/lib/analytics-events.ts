@@ -4,6 +4,9 @@ type DataLayerValue = string | number | boolean | null | undefined
 
 type DataLayerPayload = {
   event: string
+  source?: never
+  medium?: never
+  campaign?: never
 } & Record<string, DataLayerValue>
 
 type WindowWithDataLayer = Window & {
@@ -26,16 +29,21 @@ const rfqSources = new Set([
   'tool-ppe-logo-preview', 'home-logo-preview',
 ])
 
+function isRfqSource(value: string): boolean {
+  return rfqSources.has(value) ||
+    (value.length <= 80 && /^(?:page|category|blog|tool)(?:-[a-z0-9]+)+$/.test(value))
+}
+
 type BusinessEvent =
-  | { event: 'rfq_form_submit'; form_id: 'quote_request_form'; quote_type: 'fast_rfq'; inquiry_id: string; source: string }
+  | { event: 'rfq_form_submit'; form_id: 'quote_request_form'; quote_type: 'fast_rfq'; inquiry_id: string; cta_source: string }
   | { event: 'quote_submit'; form_id: 'quote_list'; quote_type: 'quote_list'; has_file: boolean; item_count: number }
-  | { event: 'add_to_quote'; item_id: string; item_name: string; item_sku?: string; quantity: number; source: 'product_add_to_quote' }
+  | { event: 'add_to_quote'; item_id: string; item_name: string; item_sku?: string; quantity: number; cta_source: 'product_add_to_quote' }
 
 export function trackBusinessEvent(payload: BusinessEvent) {
   if (typeof window === 'undefined') return
   try {
-    const fields = payload.event === 'rfq_form_submit' && !rfqSources.has(payload.source)
-      ? { ...payload, source: 'other' }
+    const fields = payload.event === 'rfq_form_submit' && !isRfqSource(payload.cta_source)
+      ? { ...payload, cta_source: 'other' }
       : payload
     // The storefront's Zaraz AllTracks action forwards this single push to GA4.
     pushDataLayerEvent({
@@ -54,5 +62,10 @@ export function pushDataLayerEvent(payload: DataLayerPayload) {
 
   const targetWindow = window as WindowWithDataLayer
   targetWindow.dataLayer = targetWindow.dataLayer || []
-  targetWindow.dataLayer.push(payload)
+  // Also guard against extra keys from spread objects overriding GA4 acquisition via Zaraz.
+  const fields = { ...payload }
+  delete fields.source
+  delete fields.medium
+  delete fields.campaign
+  targetWindow.dataLayer.push(fields)
 }

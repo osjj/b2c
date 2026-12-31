@@ -358,6 +358,9 @@ function QualitySection() {
               </span>
             ))}
           </div>
+          <Link className={`${styles.button} ${styles.buttonGhost} mt-4`} href="/quality-certifications">
+            {t('compareStandards')} <ArrowRight aria-hidden="true" size={17} />
+          </Link>
         </div>
 
         <figure className={styles.qualityCertificate}>
@@ -387,7 +390,7 @@ function OemSection() {
           <p className={styles.kicker}>{t('oemOdmCapability')}</p>
           <h2>{t.rich('customPpeProgramsBuiltAroundYourMarket', { em: chunks => <em>{chunks}</em> })}</h2>
         </div>
-        <p>{t('customizationStartsWithMaterialChoicesProductSpecificationsProofSamplesPackaging')}</p>
+        <p>{t('oemOrderPlanning')}</p>
       </div>
       <div className={styles.oemMedia}>
         <Image
@@ -407,6 +410,9 @@ function OemSection() {
           </article>
         ))}
       </div>
+      <Link className={`${styles.button} ${styles.buttonGhost} mt-4`} href="/oem-custom-ppe">
+        {t('reviewOemOptions')} <ArrowRight aria-hidden="true" size={17} />
+      </Link>
     </section>
   )
 }

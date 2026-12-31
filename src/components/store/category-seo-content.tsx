@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { extractCatalogSignals, getCategorySeoContent } from '@/lib/category-seo-content'
+import { MiningOrderExample } from './mining-order-example'
 import styles from './category-seo-content.module.css'
 
 type CategoryLink = {
@@ -249,6 +250,10 @@ export function CategorySeoContent({
             </div>
           )}
         </section>
+      )}
+
+      {parent?.slug === 'foot-protection' && category.slug === 'safety-rain-boots' && (
+        <MiningOrderExample placement="footwear" />
       )}
 
       {catalogSignals.length > 0 && (

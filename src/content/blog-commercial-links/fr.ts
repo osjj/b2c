@@ -80,14 +80,22 @@ const HEARING_PROTECTION_CATEGORY_CARD: BlogFeaturedCategoryCard = {
   ctaLabel: "Voir les protections auditives en gros",
 }
 
-const WHOLESALE_PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
-  eyebrow: "Catalogue global d’EPI en gros",
-  title: "Regroupez vos commandes multi-catégories d’EPI en un seul envoi",
-  description:
-    "Approvisionnez casques, gants, bottes de sécurité, vêtements haute visibilité, respirateurs, lunettes et harnais auprès d’un seul fournisseur B2B avec options OEM et QMC par paliers.",
-  highlights: ["EPI industriels de la tête aux pieds", "Consolidation conteneur", "Logo OEM et QMC par paliers"],
+const PPE_CATALOG_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'Catalogue d’EPI',
+  title: 'Comparez les équipements de protection par tâche',
+  description: 'Parcourez les casques, gants, chaussures, vêtements et équipements antichute. Vérifiez les caractéristiques de chaque modèle selon les besoins du chantier avant de choisir les tailles et les quantités.',
+  highlights: ['Catégories', 'Caractéristiques', 'Tailles disponibles'],
   href: '/products',
-  ctaLabel: "Voir tout le catalogue EPI en gros",
+  ctaLabel: 'Parcourir le catalogue d’EPI',
+}
+
+const WHOLESALE_PPE_CARD: BlogFeaturedCategoryCard = {
+  eyebrow: 'EPI en gros',
+  title: 'Préparez un envoi groupé d’EPI',
+  description: 'Comparez les minimums par modèle et le nombre de cartons pour les conteneurs 20GP et 40HQ. Téléchargez le bon de commande pour demander un devis selon votre destination.',
+  highlights: ['Minimums de commande', 'Conteneurs mixtes', 'Bon de commande'],
+  href: '/wholesale-ppe',
+  ctaLabel: 'Préparer une commande en gros',
 }
 
 const WELDING_GLOVES_CATEGORY_CARD: BlogFeaturedCategoryCard = {
@@ -273,7 +281,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'ppe-sample-approval-pre-shipment-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Approvisionnement en EPI pour les mines et carrières",
@@ -491,6 +499,43 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
       {
         href: '/downloads/ppe-size-standards-planning-sheet.xlsx',
         label: "Fiche des tailles",
+      },
+    ],
+  },
+  'safety-shoes-factory-price': {
+    inlineCategory: {
+      eyebrow: 'Achat de chaussures de sécurité en gros',
+      title: 'Comparez les tarifs pour 100 et 300 paires',
+      description:
+        'Choisissez un modèle et précisez le nombre de paires par pointure. Demandez les deux tarifs pour une tige, une semelle et un emballage identiques afin de mesurer l’économie réalisée sur la commande de 300 paires.',
+      highlights: ['Matière de la tige', 'Type de semelle', 'Paires par pointure'],
+      href: '/categories/foot-protection/safety-shoes',
+      ctaLabel: 'Comparer les chaussures de sécurité',
+    },
+    featuredCategory: WHOLESALE_PPE_CARD,
+    solution: {
+      href: '/solutions/construction-site-ppe-solution',
+      label: 'EPI pour les équipes de chantier',
+    },
+    categories: [
+      { href: '/categories/foot-protection/safety-shoes', label: 'Modèles de chaussures de sécurité' },
+      { href: '/categories/foot-protection', label: 'Toute la gamme de protection des pieds' },
+    ],
+    products: [
+      {
+        href: '/products/s3-black-cowhide-steel-toe-safety-shoes',
+        label: 'Chaussures S3 T802 en cuir de vachette noir embossé à embout en acier',
+      },
+      {
+        href: '/products/grey-yellow-mesh-steel-toe-safety-shoes',
+        label: 'Chaussures en maille grise et jaune à embout en acier',
+      },
+    ],
+    cta: { href: '/quote', label: 'Demander un devis pour 100 et 300 paires' },
+    resources: [
+      {
+        href: '/tools/footwear-size-allocation',
+        label: 'Répartir les paires par pointure',
       },
     ],
   },
@@ -845,7 +890,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'bulk-construction-ppe-procurement': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’EPI en gros pour la construction",
@@ -889,7 +934,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'construction-ppe-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution complète d’EPI pour la construction",
@@ -1284,7 +1329,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     },
   },
   'contractor-ppe-kit-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution de kits d’EPI pour les entreprises de construction",
@@ -1326,7 +1371,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'contractor-ppe-supplier-bulk-checklist': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: WHOLESALE_PPE_CARD,
     solution: {
       href: '/solutions/construction-site-ppe-solution',
       label: "Solution d’approvisionnement en EPI en gros pour les entreprises de construction",
@@ -1484,7 +1529,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'mining-ppe-checklist-by-task': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",
@@ -1652,7 +1697,7 @@ export const commercialLinks: Record<string, BlogCommercialLinks> = {
     ],
   },
   'open-pit-vs-underground-mining-ppe': {
-    featuredCategory: WHOLESALE_PPE_CATALOG_CARD,
+    featuredCategory: PPE_CATALOG_CARD,
     solution: {
       href: '/solutions/ppe-safety-equipment-for-mining-quarrying',
       label: "Solution d’EPI pour les mines et carrières",

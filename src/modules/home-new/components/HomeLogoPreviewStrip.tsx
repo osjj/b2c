@@ -41,7 +41,7 @@ const COPY = {
     tryCard: 'Try logo',
     moqPrefix: 'MOQ',
     customizeAria: 'Customize logo on',
-    footnote: 'Design concepts only. Confirm model availability, exact colors, and certified placement with our OEM team.',
+    footnote: 'Minimum quantities are estimates. Confirm the model, marking method, permitted logo position, colors and packaging with our OEM team before approving the design.',
     modalTitle: 'PPE Logo Preview Studio',
     quoteTitle: 'Request OEM Quote for This Concept',
     quoteEyebrow: 'OEM / ODM INQUIRY',
@@ -58,7 +58,7 @@ const COPY = {
     tryCard: 'Tester logo',
     moqPrefix: 'MOQ',
     customizeAria: 'Tester un logo sur',
-    footnote: 'Aperçu conceptuel uniquement. Confirmez la disponibilité, les teintes et le placement certifié avec notre équipe OEM.',
+    footnote: 'Les quantités minimales sont indicatives. Avant de valider le visuel, confirmez le modèle, le procédé de marquage, l’emplacement autorisé du logo, les couleurs et l’emballage avec notre équipe OEM.',
     modalTitle: 'Studio Aperçu Logo EPI',
     quoteTitle: 'Demander un devis OEM pour cet aperçu',
     quoteEyebrow: 'DEMANDE OEM / ODM',
@@ -75,7 +75,7 @@ const COPY = {
     tryCard: 'Probar logo',
     moqPrefix: 'MOQ',
     customizeAria: 'Personalizar logotipo en',
-    footnote: 'Vista previa conceptual únicamente. Confirma disponibilidad, colores exactos y ubicación certificada con nuestro equipo OEM.',
+    footnote: 'Las cantidades mínimas son orientativas. Antes de aprobar el diseño, confirma el modelo, la técnica de marcaje, la ubicación permitida del logotipo, los colores y el empaque con nuestro equipo OEM.',
     modalTitle: 'Estudio de Vista Previa de Logotipos EPP',
     quoteTitle: 'Solicitar cotización OEM para este concepto',
     quoteEyebrow: 'CONSULTA OEM / ODM',
@@ -187,7 +187,7 @@ export function HomeLogoPreviewStrip({ locale }: { locale: Locale }) {
                 onClick={() => openStudio(item.id, currentColor.id)}
               >
                 <span className={styles.moqTag}>
-                  {copy.moqPrefix} {item.typicalMoq[locale]}
+                  {copy.moqPrefix} ≈ {item.typicalMoq[locale]}
                 </span>
                 <span
                   className={styles.spriteBox}

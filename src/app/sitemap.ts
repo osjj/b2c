@@ -21,10 +21,11 @@ const GLOVE_MARKING_TOOL_LASTMOD = new Date('2026-10-31')
 const HARD_HAT_DECODER_TOOL_LASTMOD = new Date('2026-06-08')
 const PPE_LOGO_PREVIEW_TOOL_LASTMOD = new Date('2026-12-13')
 const CONSTRUCTION_PPE_RFQ_TEMPLATE_LASTMOD = new Date('2026-06-08')
-const HOME_LASTMOD = new Date('2026-05-30')
+const HOME_LASTMOD = new Date('2026-12-31')
 const PRODUCTS_HUB_LASTMOD = new Date('2026-04-23')
 const CATEGORIES_HUB_LASTMOD = new Date('2026-04-23')
-const ABOUT_LASTMOD = new Date('2026-04-20')
+const ABOUT_LASTMOD = new Date('2026-12-31')
+const COMMERCIAL_PAGES_LASTMOD = new Date('2026-12-31')
 const CASES_LASTMOD = new Date('2026-10-05')
 const NEWS_LASTMOD = new Date('2026-04-20')
 const SOLUTIONS_HUB_LASTMOD = new Date('2026-05-09')
@@ -93,6 +94,24 @@ function buildStaticPages(baseUrl: string): MetadataRoute.Sitemap {
       url: `${baseUrl}/categories`,
       lastModified: CATEGORIES_HUB_LASTMOD,
       changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/wholesale-ppe`,
+      lastModified: COMMERCIAL_PAGES_LASTMOD,
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/oem-custom-ppe`,
+      lastModified: COMMERCIAL_PAGES_LASTMOD,
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/quality-certifications`,
+      lastModified: COMMERCIAL_PAGES_LASTMOD,
+      changeFrequency: 'monthly',
       priority: 0.8,
     },
     {

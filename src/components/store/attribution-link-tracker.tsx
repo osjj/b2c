@@ -26,7 +26,7 @@ export function AttributionLinkTracker() {
       storeRecentAttributionSource(source)
       pushDataLayerEvent({
         event: 'internal_link_click',
-        source,
+        cta_source: source,
         link_url: link.href,
         link_path: link.getAttribute('href') ?? link.href,
         asset: link.dataset.downloadAsset,

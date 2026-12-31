@@ -67,13 +67,20 @@ export function getArticleQuoteQuantity(specifications: unknown, tiers: { minQua
   return Math.max(minimum, tiers.length ? Math.min(...tiers.map(tier => tier.minQuantity)) : 1)
 }
 
-export function getArticleProductSlots(blocks: ReadonlyArray<{ type: string }>) {
+export function getArticleProductSlots(blocks: ReadonlyArray<{ type: string }>, slug?: string) {
   if (blocks.length < 12) return []
   // Leave space for the category callout at 40% and the resource section at the end.
   return [[0.23, 0.33], [0.72, 0.88]].flatMap(([start, end]) => {
-    const index = blocks.findIndex((block, i) =>
+    const eligible = (block: { type: string }, i: number) =>
       i >= Math.floor(blocks.length * start) && i < Math.floor(blocks.length * end)
-      && ['paragraph', 'list', 'table'].includes(block.type))
+      && ['paragraph', 'list', 'table'].includes(block.type)
+    // Keep the pricing caveat and the RFQ template with their introductions.
+    if (slug === 'safety-shoes-factory-price') {
+      const endOfSection = blocks.findIndex((block, i) =>
+        eligible(block, i) && blocks[i + 1]?.type === 'header')
+      if (endOfSection >= 0) return [endOfSection]
+    }
+    const index = blocks.findIndex(eligible)
     return index < 0 ? [] : [index]
   })
 }

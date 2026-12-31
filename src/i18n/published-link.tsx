@@ -12,10 +12,12 @@ export function PublishedPathsProvider({ paths, children }: { paths: string[] | 
   return <PublishedPaths.Provider value={published}>{children}</PublishedPaths.Provider>
 }
 
-export function PublishedLink(props: ComponentProps<typeof Link>) {
+export function PublishedLink({
+  unpublishedLabel, ...props
+}: ComponentProps<typeof Link> & { unpublishedLabel?: string }) {
   const published = useContext(PublishedPaths)
   const href = typeof props.href === 'string' ? props.href : props.href.pathname ?? ''
-  if (published && props.locale !== 'en' && !canShowStorefrontLink(href, published)) return null
+  if (published && props.locale !== 'en' && !canShowStorefrontLink(href, published)) return unpublishedLabel ?? null
   const prefetch = props.prefetch === undefined && deferStorefrontPrefetch(href) ? false : props.prefetch
   return <Link {...props} prefetch={prefetch} />
 }
