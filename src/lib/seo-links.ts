@@ -98,7 +98,12 @@ function decodeAttribute(value: string) {
   })
 }
 
-export function rewriteInternalAttributionLinksInHtml(html: string, locale: Locale = 'en', publishedLocalePaths?: ReadonlySet<string>): string {
+export function rewriteInternalAttributionLinksInHtml(
+  html: string,
+  locale: Locale = 'en',
+  publishedLocalePaths?: ReadonlySet<string>,
+  sectionLinks?: ReadonlyMap<string, string>,
+): string {
   const isLocalized = isNonDefaultLocale(locale)
   return html.replace(htmlTokens, tag => {
     if (!/^<a(?=[\s/>])/i.test(tag)) return tag
@@ -108,7 +113,10 @@ export function rewriteInternalAttributionLinksInHtml(html: string, locale: Loca
     const href = decodeAttribute(hrefAttr[2] ?? hrefAttr[3] ?? hrefAttr[4] ?? '')
     const quote = hrefAttr[3] !== undefined ? "'" : '"'
     const updates = new Map<string, string | null>()
-    if (href === 'https://shop.laifappe.com/products/20260816-9009v-module-b-certificate-annex-99fc105f.png') {
+    const section = href.startsWith('#') ? sectionLinks?.get(href.slice(1)) : undefined
+    if (section) {
+      updates.set('href', '#' + section)
+    } else if (href === 'https://shop.laifappe.com/products/20260816-9009v-module-b-certificate-annex-99fc105f.png') {
       updates.set('href', '/downloads/9009v-module-b-certificate-annex.png')
       updates.set('download', '')
     } else {

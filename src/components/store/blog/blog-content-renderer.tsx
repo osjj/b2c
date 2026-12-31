@@ -1,6 +1,6 @@
 import { Fragment, type JSX, type ReactNode } from 'react'
 import Image from 'next/image'
-import { slugifyHeading } from '@/lib/blog-toc'
+import { blogSectionId, getBlogSectionLinks, slugifyHeading } from '@/lib/blog-toc'
 import { rewriteInternalAttributionLinksInHtml, type RichTextLinkContext } from '@/lib/seo-links'
 import styles from './blog-content-renderer.module.css'
 
@@ -24,6 +24,7 @@ interface EditorJSContent {
 }
 
 interface BlogContentRendererProps extends RichTextLinkContext {
+  slug?: string
   content: EditorJSContent | null | undefined
   unoptimizedImages?: boolean
   imageLabel?: string
@@ -33,13 +34,14 @@ interface BlogContentRendererProps extends RichTextLinkContext {
 
 const BLOG_LINK_SCOPE_CLASS = 'blog-prose content-link-scope'
 
-export function BlogContentRenderer({ locale, publishedFrPaths, content, unoptimizedImages = false, afterBlocks, imageLabel = 'Article illustration', tableLabel = 'Article table' }: BlogContentRendererProps) {
+export function BlogContentRenderer({ slug, locale, publishedFrPaths, content, unoptimizedImages = false, afterBlocks, imageLabel = 'Article illustration', tableLabel = 'Article table' }: BlogContentRendererProps) {
   if (!content?.blocks?.length) {
     return null
   }
 
   const usedHeadingIds = new Set<string>()
-  const rewrite = (html: string) => rewriteInternalAttributionLinksInHtml(html, locale, publishedFrPaths)
+  const sectionLinks = getBlogSectionLinks(slug, locale, content)
+  const rewrite = (html: string) => rewriteInternalAttributionLinksInHtml(html, locale, publishedFrPaths, sectionLinks)
 
   function renderBlock(block: Block, index: number) {
     switch (block.type) {
@@ -96,7 +98,7 @@ function renderHeader(block: Block, index: number, usedIds: Set<string>, rewrite
   if (headingLevel === 2) {
     // The translated heading has a different slug, but shares its Editor.js
     // block ID. Keep both targets so existing links and the ToC still work.
-    const sectionId = block.id && /^[\w-]+$/.test(block.id) ? `blog-section:${block.id}` : undefined
+    const sectionId = blogSectionId(block.id)
     return (
       <h2 key={key} id={id}>
         <span id={sectionId} dangerouslySetInnerHTML={{ __html: rewrite(text) }} />

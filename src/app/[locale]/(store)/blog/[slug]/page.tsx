@@ -251,7 +251,7 @@ export default async function BlogDetailPage({ params }: Props) {
             <div className={styles.articleBody}>
               {content?.blocks?.length ? (
                 <div className={styles.readingSheet}>
-                  <BlogContentRenderer locale={locale} publishedFrPaths={publishedFrPaths} imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={articleAfterBlocks.size > 0 ? articleAfterBlocks : undefined} />
+                  <BlogContentRenderer slug={slug} locale={locale} publishedFrPaths={publishedFrPaths} imageLabel={t('articleIllustration')} tableLabel={t('articleTable')} content={content} afterBlocks={articleAfterBlocks.size > 0 ? articleAfterBlocks : undefined} />
                 </div>
               ) : null}
               {commercialLinks || relatedTools.length > 0 ? (
