@@ -5656,7 +5656,11 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true'] .logoText { width: 120px; }
   .nav[data-industrial-page='true'] .navLinks {
     display: grid;
-    grid-template-columns: 52px 108px 88px 168px 46px 44px 54px;
+    grid-template-columns: 52px 108px 88px 54px 46px 44px 54px;
+  }
+  .nav[data-industrial-page='true']:is(:lang(en), :lang(es)) .navLinks {
+    flex-grow: 1;
+    justify-content: space-evenly;
   }
   .nav[data-industrial-page='true']:lang(fr) .navLinks {
     grid-template-columns: 64px 105px 116px 216px 52px 44px 80px;
@@ -5682,7 +5686,7 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
   .nav[data-industrial-page='true'] .logoText > * { font-stretch: 85%; }
   .nav[data-industrial-page='true'] .navLinks {
     gap: 10px;
-    grid-template-columns: 40px 91px 70px 132px 37px 32px 41px;
+    grid-template-columns: 40px 91px 70px 42px 37px 32px 41px;
   }
   .nav[data-industrial-page='true']:lang(fr) .navLinks {
     grid-template-columns: 50px 87px 92px 171px 40px 32px 62px;
@@ -5713,8 +5717,6 @@ body:has(.nav[data-industrial-page='true']) .quoteDrawerPanel .quoteSubmit:hover
 @media (min-width: 1024px) {
   .nav[data-industrial-page='true']:lang(es) .navLinks {
     grid-template-columns: repeat(7, max-content);
-    flex-grow: 1;
-    justify-content: space-evenly;
     gap: 8px;
   }
 }
