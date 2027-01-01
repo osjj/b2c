@@ -80,3 +80,26 @@ test('French FAQ headings accept accented, decomposed and abbreviated forms', ()
     assert.deepEqual(faq, [{ question: 'Quelle taille choisir ?', answer: 'Mesurez votre pied.' }])
   }
 })
+
+test('extracts Spanish FAQ sections with or without a topic in the heading', () => {
+  for (const heading of ['Preguntas frecuentes', 'Preguntas frecuentes sobre el EPP', 'PREGUNTAS FRECUENTES']) {
+    const items = extractFaqFromContent({
+      blocks: [
+        { type: 'header', data: { level: 2, text: heading } },
+        { type: 'paragraph', data: { text: '<strong>¿Qué talla elijo?</strong> Consulta la guía de tallas.' } },
+      ],
+    })
+    assert.deepEqual(items, [{ question: '¿Qué talla elijo?', answer: 'Consulta la guía de tallas.' }], heading)
+  }
+})
+
+test('ignores Spanish headings that only mention preguntas frecuentes', () => {
+  const items = extractFaqFromContent({
+    blocks: [
+      { type: 'header', data: { level: 2, text: 'Cómo responder a preguntas frecuentes' } },
+      { type: 'header', data: { level: 3, text: '¿Por dónde empezar?' } },
+      { type: 'paragraph', data: { text: 'Revisa la ficha técnica.' } },
+    ],
+  })
+  assert.deepEqual(items, [])
+})

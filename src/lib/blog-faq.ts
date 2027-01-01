@@ -58,7 +58,9 @@ export function extractFaqFromContent(
     const level = Number(block.data?.level ?? 2)
     if (level !== 2) return false
     const title = cleanText(String(block.data?.text ?? ''))
-    return /^(?:frequently asked questions|questions fréquentes|foire aux questions|faqs?)\b/iu.test(title.normalize('NFC'))
+    return /^(?:frequently asked questions|questions fréquentes|foire aux questions|preguntas frecuentes|faqs?)\b/iu.test(
+      title.normalize('NFC'),
+    )
   })
 
   if (faqStartIdx === -1) return []
